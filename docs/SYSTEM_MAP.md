@@ -172,6 +172,10 @@ Do not upgrade packages merely to match a tutorial.
 Health presentation lives in `website/admin-portal/health-model.mts` and connected
 admin Operations components. `lib/submissionJourney.ts` links mobile submission
 steps in the existing diagnostic timeline; it is not an aggregate analytics service.
+It also owns typed post/poll content validation and pre-upload phase attribution.
+`memberReadDiagnostics` retains request-scoped lifecycle evidence for both retry
+attempts; `reconcileQueries` cancels badge catalogues on suspension while preserving
+their successful Infinity caches. These mobile source changes require native qualification.
 `lib/submissionOutcomeCounts.ts` prepares bounded, memory-only submission and read
 observations. Default-off `MobileWorkflowReporting.tsx`/`mobileWorkflowReporter.ts`
 detach foreground batches; `contracts/mobileWorkflowTelemetry.ts` owns their fixed

@@ -1,5 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 
+// Catalogue reads still use native transport and must abort when unavailable.
+// Successfully cached catalogues retain their Infinity freshness on return.
+const CATALOGUE_QUERY_ROOTS = new Set(['badges', 'badgeCategories', 'badgeTiers']);
 const SERVER_QUERY_ROOTS = new Set([
   'upcomingDoji',
   'userEvent',
@@ -44,7 +47,8 @@ const COALESCE_WINDOW_MS = 1_500;
 
 export function isServerRead(query: { queryKey: readonly unknown[] }, isAdmin = false): boolean {
   const root = query.queryKey[0];
-  return root === 'admin' ? isAdmin : typeof root === 'string' && SERVER_QUERY_ROOTS.has(root);
+  return root === 'admin' ? isAdmin : typeof root === 'string' &&
+    (SERVER_QUERY_ROOTS.has(root) || CATALOGUE_QUERY_ROOTS.has(root));
 }
 
 /** Only lifecycle boundaries supersede recovery; ordinary realtime hints never cancel reads. */
@@ -83,7 +87,9 @@ export function reconcileAppQueries(
   state.inFlight = queryClient
     .invalidateQueries(
       {
-        predicate: query => isServerRead(query, options.isAdmin),
+        predicate: query => isServerRead(query, options.isAdmin) &&
+          (!CATALOGUE_QUERY_ROOTS.has(String(query.queryKey[0])) ||
+            query.state.status !== 'success' || query.state.isInvalidated),
         refetchType: 'active',
       },
       { cancelRefetch: false },

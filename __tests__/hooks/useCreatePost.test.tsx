@@ -3,7 +3,9 @@ import { act, cleanup, renderHook } from '@testing-library/react-native';
 import { notifyManager, QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { useCreatePost } from '../../hooks/useUserEvent';
 import { executeCommand } from '../../lib/commandGateway';
-import { filterContent } from '../../lib/contentFilter';
+import { ContentValidationError, filterContent } from '../../lib/contentFilter';
+import { apiFailureDetails } from '../../lib/apiFailureTelemetry';
+import { dojiSubmissionErrorCopy } from '../../lib/dojiSubmissionError';
 import { uploadPostMedia, uploadPostVideo } from '../../utils/upload';
 import { getCommittedPostReceipt } from '../../lib/dojiWriteReceipt';
 import { scheduleQueryInvalidation } from '../../lib/queryInvalidationBatcher';
@@ -19,7 +21,7 @@ jest.mock('../../stores/useAuthStore', () => ({
 jest.mock('../../lib/supabase');
 jest.mock('../../utils/upload', () => ({ uploadPostMedia: jest.fn(), uploadPostVideo: jest.fn() }));
 jest.mock('../../lib/commandGateway', () => ({ executeCommand: jest.fn() }));
-jest.mock('../../lib/contentFilter', () => ({ filterContent: jest.fn() }));
+jest.mock('../../lib/contentFilter', () => ({ ...jest.requireActual('../../lib/contentFilter'), filterContent: jest.fn() }));
 jest.mock('../../lib/dojiWriteReceipt', () => ({ getCommittedPostReceipt: jest.fn() }));
 jest.mock('../../lib/queryInvalidationBatcher', () => ({ scheduleQueryInvalidation: jest.fn() }));
 
@@ -225,11 +227,13 @@ test('blocked caption restores the previous event without uploading', async () =
   await act(async () => {
     await expect(
       result.current.mutateAsync({ ...payload, caption: 'blocked', photoUri: 'local' }),
-    ).rejects.toThrow('Blocked');
+    ).rejects.toEqual(new ContentValidationError('prohibited_language'));
   });
   expect(uploadPostMedia).not.toHaveBeenCalled();
   expect(command).not.toHaveBeenCalled();
   expect(client.getQueryData(key)).toEqual(previous);
+  expect(apiFailureDetails(result.current.error)).toMatchObject({ kind: 'validation', validation_reason: 'prohibited_language' });
+  expect(dojiSubmissionErrorCopy(result.current.error).title).toBe('Please edit your answer');
 });
 test('failed upload prevents completion and restores optimistic state', async () => {
   const previous = { id: 'event', status: 'open' };
@@ -244,6 +248,18 @@ test('failed upload prevents completion and restores optimistic state', async ()
   expect(command).not.toHaveBeenCalled();
   expect(getCommittedPostReceipt).not.toHaveBeenCalled();
   expect(client.getQueryData(key)).toEqual(previous);
+});
+
+test('unexpected validation exceptions retain their phase and are not disguised as policy rejection', async () => {
+  const failure = new TypeError('synthetic validator bug');
+  jest.mocked(filterContent).mockImplementationOnce(() => { throw failure; });
+  const { result } = setup();
+  await act(async () => {
+    await expect(result.current.mutateAsync({ ...payload, caption: 'private answer' })).rejects.toBe(failure);
+  });
+  expect(apiFailureDetails(failure).kind).toBe('unexpected');
+  expect(uploadPostMedia).not.toHaveBeenCalled();
+  expect(command).not.toHaveBeenCalled();
 });
 test('ambiguous command response checks the committed receipt, never inserts a duplicate', async () => {
   command.mockResolvedValue({ error: new Error('Gateway timeout'), data: null } as never);

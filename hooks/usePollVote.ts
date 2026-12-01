@@ -1,11 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/useAuthStore';
 import type { UserEvent } from '../types/database';
-import { filterContent } from '../lib/contentFilter';
 import { occurrenceCommandId, runSingleFlight } from '../lib/idempotency';
 import { scheduleQueryInvalidation } from '../lib/queryInvalidationBatcher';
 import { executeCommand } from '../lib/commandGateway';
-import { beginSubmissionJourney, submissionStep } from '../lib/submissionJourney';
+import { beginSubmissionJourney, submissionStep, validateSubmissionContent } from '../lib/submissionJourney';
 
 type VoteArgs = {
   challengeId: string;
@@ -29,11 +28,8 @@ export function usePollVote() {
       const commandId = variables.commandId ?? occurrenceCommandId('poll-vote', userEventId);
 
       return runSingleFlight(commandId, async () => {
-        if (customText) {
-          const check = filterContent(customText);
-          if (!check.ok) throw new Error(check.reason);
-        }
         const journey = beginSubmissionJourney(userId, userEventId);
+        validateSubmissionContent(journey, customText);
         submissionStep(journey, 'submit', 'started');
         const { error: voteErr } = await executeCommand('submit_poll_vote', {
           p_user_event_id: userEventId,

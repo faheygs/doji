@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { hasPendingPushRegistrationIncident, reportPushRegistrationRecovery } from '../../lib/pushRegistrationRecovery';
 import { MutationObserver, QueryClient, QueryObserver } from '@tanstack/react-query';
 import { ContentValidationError } from '../../lib/contentFilter';
+import { beginSubmissionJourney, validateSubmissionContent } from '../../lib/submissionJourney';
 import { mutationFailureOperation, safeDiagnosticOperation } from '../../lib/diagnosticOperations';
 import { diagnosticTimeline, recordDiagnosticOutcome } from '../../lib/mobileDiagnosticContext';
 import { apiFailureDetails, queryFailureOperation, reportApiFailure, sanitizeApiFailureEvent } from '../../lib/apiFailureTelemetry';
@@ -64,6 +65,22 @@ test.each(['empty_comment', 'prohibited_language'] as const)('typed validation %
 test('validation wording or arbitrary reason fields do not suppress unexpected failures', () => {
   expect(apiFailureDetails(new Error('Your message contains prohibited language.')).kind).toBe('unexpected');
   expect(apiFailureDetails({ reason: 'prohibited_language', message: 'private' })).not.toHaveProperty('validation_reason');
+});
+
+test.each(['createPost', 'pollVote'])('%s actual submission validation is rejected locally without an incident', async operation => {
+  const originalOS = Platform.OS; Platform.OS = 'ios';
+  try {
+    const mutation = new MutationObserver(queryClient, {
+      mutationKey: [operation], mutationFn: async () => {
+        validateSubmissionContent(beginSubmissionJourney('private-member', 'private-event'), 'this is fucking awful');
+      },
+    });
+    await expect(mutation.mutate()).rejects.toBeInstanceOf(ContentValidationError);
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(diagnosticTimeline().at(-1)?.data).toMatchObject({ operation, outcome: 'rejected', validation_reason: 'prohibited_language' });
+    expect(JSON.stringify([mockScope.setContext.mock.calls, jest.mocked(Sentry.addBreadcrumb).mock.calls]))
+      .not.toMatch(/private|fucking/);
+  } finally { Platform.OS = originalOS; }
 });
 
 test.each([undefined, [], ['private text'], [{ private: true }]])('unknown mutation keys stay private: %j', key => {

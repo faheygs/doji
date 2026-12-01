@@ -315,8 +315,11 @@ durable queue or automatic retry is added. Verified member authentication gates
 ingestion, but reported counts remain untrusted device evidence, not authoritative
 answers, rewards, sign-in measurements or a success rate. Missing reports remain
 unknown. Avatar upload acknowledgement does not mean profile save succeeded.
-Typed comment validation retains a fixed rejection reason in the bounded timeline,
+Typed comment, post and poll-answer validation retains a fixed rejection reason in the bounded timeline,
 not an unexpected-error alert; unclassified errors must remain reportable.
+Read incidents retain per-attempt wall time and lifecycle/network change counts,
+including the first failed attempt. These explain interruptions without claiming
+that OS connectivity proves server reachability or that every timeout is server-side.
 Recovery logs require a new confirmed registration acknowledgement, correlate the
 original event, expire with session/account/24 hours, and are capped at three per
 rolling hour. Source-map Debug IDs must match exact release artifacts.
@@ -324,6 +327,8 @@ rolling hour. Source-map Debug IDs must match exact release artifacts.
 Next-build read lifecycle pauses native reads while backgrounded or explicitly
 offline, with unknown connectivity permissive. Only the server-read allowlist is
 cancelled; cached data remains. Available foreground return reconciles once.
+Badge catalogues participate in cancellation/recovery; successful Infinity caches
+are preserved, while pending, failed or explicitly invalidated reads recover.
 Mutations retain immediate execution, not offline queueing. Announcement claims
 and notification bootstrap remain outside read cancellation.
 

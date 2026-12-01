@@ -4,7 +4,7 @@ import { notePushRegistrationIncident } from './pushRegistrationRecovery';
 import { submissionFailureContext } from './submissionJourney';
 import { Platform } from 'react-native';
 import { isCancelledError } from '@tanstack/react-query';
-import { readDiagnosticContext, readFailureDiagnostics } from './memberReadDiagnostics';
+import { readAttemptLifecycle, readDiagnosticContext, readFailureDiagnostics } from './memberReadDiagnostics';
 import { summarizeMemberRequestFailure } from './androidReadEvidence';
 import { androidTestLabStatus } from './androidTestEnvironment';
 import { diagnosticSessionIsCurrent, diagnosticTimeline, mobileDiagnosticSnapshot,
@@ -67,7 +67,7 @@ function safeRequestDetails(error: unknown) {
 export function apiAttemptDetails(error: unknown) {
   try {
     return { ...apiFailureDetails(error), error_type: safeErrorType(error),
-      ...safeRequestDetails(error), ...readFailureDiagnostics(error) };
+      ...safeRequestDetails(error), ...readFailureDiagnostics(error), ...readAttemptLifecycle(error) };
   } catch {
     return { kind: 'unexpected', error_type: 'unavailable' };
   }

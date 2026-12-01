@@ -45,7 +45,8 @@ function observe(root: string, read: (signal: AbortSignal) => Promise<unknown>) 
 }
 
 test('server reads abort, survive 31 minutes offline without errors, then refresh once', async () => {
-  const roots = ['feed', 'pollResults', 'pollVotersDetail', 'ownedShopItems', 'upcomingDoji', 'userEvent', 'notificationCenter', 'socialPhoneAlertCapabilities'];
+  const roots = ['feed', 'pollResults', 'pollVotersDetail', 'ownedShopItems', 'upcomingDoji', 'userEvent',
+    'notificationCenter', 'socialPhoneAlertCapabilities', 'mySuggestions', 'pollVotesCount', 'profilePost', 'userBadgeProgress'];
   const signals: AbortSignal[] = [];
   const late: ((value: { error: null; data: string }) => void)[] = [];
   const reads = roots.map(root => {

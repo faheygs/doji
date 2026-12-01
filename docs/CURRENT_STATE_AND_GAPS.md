@@ -6,6 +6,13 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Local mobile incident fixes are not released: post/poll content validation uses
+typed rejections with pre-upload stage context; badge catalogue reads participate
+in lifecycle cancellation/recovery without refetching successful Infinity caches.
+Read diagnostics retain lifecycle/network changes for each retry attempt. These
+changes do not establish the cause of every production network stall; native
+Staging qualification and a separately authorized release remain required.
+
 The approved production notification backend is deployed and enabled at reviewed
 source `7c7b9e0`: grouped own-post comments and late-friend participation, trailing
 batches, and exact seen/dismissed-source filtering. Relay version 77 is an isolated
