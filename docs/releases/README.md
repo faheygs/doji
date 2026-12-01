@@ -5,6 +5,9 @@ They are not current setup instructions or authorization to rerun old operations
 Use [current state](../CURRENT_STATE_AND_GAPS.md) and the [handbook](../README.md) first.
 Private artifacts remain ignored; source history is recoverable through Git.
 
+- [December 1 mobile network-stall investigation](MOBILE_NETWORK_STALLS_2026-12-01.md):
+  correlated gateway evidence, unreleased recovery fixes and qualification limits.
+
 ## November 17 production notification backend
 
 Reviewed main `7c7b9e0c6590836a981a0a0c097ccf850b48733d` passed all four jobs in

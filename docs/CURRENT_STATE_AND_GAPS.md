@@ -12,6 +12,10 @@ in lifecycle cancellation/recovery without refetching successful Infinity caches
 Read diagnostics retain lifecycle/network changes for each retry attempt. These
 changes do not establish the cause of every production network stall; native
 Staging qualification and a separately authorized release remain required.
+The [December 1 investigation](releases/MOBILE_NETWORK_STALLS_2026-12-01.md) records
+an exactly correlated fast origin response, Dev-against-Staging recovery checks,
+and a reproducible Dev native buffered-body error-handling defect. Release-native
+parity remains unverified; the wider Android stall is not yet reproduced or fixed.
 
 The approved production notification backend is deployed and enabled at reviewed
 source `7c7b9e0`: grouped own-post comments and late-friend participation, trailing
