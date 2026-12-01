@@ -620,6 +620,10 @@ comments, retaining user feedback without unexpected-error incidents. Read failu
 attempts retain wall duration and lifecycle/network deltas independently, so a
 foreground retry cannot erase evidence that the first attempt crossed background.
 The existing bounded event budget, privacy allowlist and account fences still apply.
+The pinned Android Expo transport preserves body errors through buffered and late
+stream readers using a hash-guarded native backport. Partial bytes are discarded
+on failure, not cached as success. Caller cancellation and existing deadlines
+remain authoritative; this adds neither retries nor a global client replacement.
 
 Portal delivery labels use the existing health model: watch at p95 >=1 second or
 any sample >5 seconds; degraded p95 >5 seconds requires >=20 samples; any sample

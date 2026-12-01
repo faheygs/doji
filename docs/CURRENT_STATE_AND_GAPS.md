@@ -14,8 +14,11 @@ changes do not establish the cause of every production network stall; native
 Staging qualification and a separately authorized release remain required.
 The [December 1 investigation](releases/MOBILE_NETWORK_STALLS_2026-12-01.md) records
 an exactly correlated fast origin response, Dev-against-Staging recovery checks,
-and a reproducible Dev native buffered-body error-handling defect. Release-native
-parity remains unverified; the wider Android stall is not yet reproduced or fixed.
+and a release-native buffered-body defect matched to production Android 35's
+compiled transport. The guarded upstream Android repair passed two local release
+fault runs (72 checks) and full-app profile/catalogue, background/resume and
+offline/reconnect checks against Staging on the emulator. The wider physical-device
+ten-read stall is not yet reproduced or proven fixed; production is unchanged.
 
 The approved production notification backend is deployed and enabled at reviewed
 source `7c7b9e0`: grouped own-post comments and late-friend participation, trailing

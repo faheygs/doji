@@ -107,3 +107,76 @@ requests failing before headers, and those have not been reproduced here.
 
 Production, Sentry issue status, backend configuration, release policy and installed
 Staging build 14 remain unchanged. Paid builds and release remain separately gated.
+
+## Release-native comparison and repair
+
+The retained production 1.0.15 (35) AAB SHA-256 is
+`564951c9290f9a5886a6ef6524f8dcd0133ccf2a1ee93edeaaac3001a2783a89`.
+Its compiled Expo classes confirm both buffered waiters accept only completion
+and the response pump overwrites an error with completion. This matches the
+pinned source, not merely the older installed Dev client.
+
+The narrow repair follows the Android error-path changes in
+[Expo PR 49324](https://github.com/expo/expo/pull/49324), merged as
+`cc8beba505624f652de77ac197fc20033b1cd01d`. It rejects failed buffered/late-stream
+reads, preserves the error state and discards partial buffered bytes. It does not
+include unrelated JS body-consumption changes or upgrade the SDK. All three
+native sources are validated before writes; unknown versions or source edits
+fail the build. SDK 57.0.34 does not contain this Android fix.
+
+The separate `com.doji.transportprobe` release package uses the locked native
+graph, Hermes and Expo fetch without a Dev inspector or header workaround. Its
+synthetic entry has no account credentials and permits network only to loopback.
+The fixture checks text, array buffer, immediate/delayed streams, cancellation,
+short disconnected bodies, subsequent healthy reads and twenty concurrent reads.
+
+| Artifact | SHA-256 | Result |
+| --- | --- | --- |
+| Baseline release probe | `b7c1128981112d03d82e5d9783d113a9f72d14fdc0425fee345fd9b5d4c70aab` | 5 incorrect partial successes / 36 checks |
+| Repaired release probe | `d7b090701afdb7ee9e26bc149e3e13f0ad51ffe037db6bb121d4eda204426286` | 0 failures / 36 checks, twice |
+
+The baseline failed text/array-buffer cancellation and truncation, plus a reader
+attached after disconnection. Repaired faults rejected in 164–447 ms; all 56
+healthy reads across both repaired runs succeeded. No watchdog expired. The
+fixture watchdog is four seconds and is not an application timeout change.
+
+These are Android API 36 x86_64 local release controls, not an ARM Samsung radio,
+carrier or HTTP/2 reproduction. They prove this defect and repair, not the cause
+of the entire ten-read incident. Full member-app Staging lifecycle qualification
+is tracked separately; neither production nor installed Staging build 14 changed.
+
+Source checks passed: 324 suites / 5,734 tests, full root typechecking, lint, size
+and hygiene. The complete 17-area coverage/release CI gate has not been rerun for
+this unmerged native candidate. A repeat against the patched installed dependency
+passed all 19 focused native-patch/lifecycle tests. No cloud builds or production
+changes occurred.
+
+## Full Staging-backed release app
+
+Local APK SHA-256
+`3a0fff7dac7f3b8d2c93d630a247927784159be2792452b16c2cb1dfe20a5440`
+contains the complete member entry, release Hermes bundle and repaired native
+transport. Compiled identity is `com.doit.challengeapp.development`, version
+1.0.15/code 1, non-debuggable. That existing emulator-only identity and public
+local signing key permit account-preserving installation and same-version rollback;
+this is not a store-signed Staging/production release. Preview-profile Staging
+database/gateways were validated, OTA disabled, push/reporting off. The relevant
+native dependency graph matches production; identity, x86_64 hardware and disabled
+delivery/media flags are explicit qualification differences.
+
+The synthetic `@iphonetest1` session survived installation. Profile and badge
+catalogue loaded, background/home/foreground recovered, and cached content stayed
+visible with both emulator Wi-Fi and cellular disabled. A newly opened friends
+list waited while offline and populated with the synthetic Staging friends after
+reconnection, without closing the sheet, refreshing or restarting the app. Both
+connections were restored. The bounded runtime error read contained no fatal
+Android runtime or JavaScript error entries; this is not an assertion of zero
+Sentry events or physical-device acceptance.
+
+The original Dev APK (SHA-256
+`ad6ddf4184b82d4ad2aafabb5509de181085714dab6614b7eb6f10017b928dd`)
+was restored without clearing account data. Installed Staging remains 1.0.15/code
+14, last updated November 16. The credential-free probe was removed and its
+loopback server/mapping stopped; Metro's 8081 mapping remains. Private APKs and
+bounded synthetic results are retained for rollback/reproduction. The native
+repair is in the retained release candidate, not retrofitted into the old Dev APK.

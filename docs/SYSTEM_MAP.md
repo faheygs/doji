@@ -131,6 +131,10 @@ is still gated; see [mobile staging ownership and acceptance](MOBILE_STAGING.md)
 `scripts/mobile-dev.mts` owns local Metro startup from the editing checkout,
 external public-client configuration validation and explicit trusted-LAN mode for
 Android/iPhone Dev clients. It never builds, submits or activates delivery gates.
+`plugins/android-read-diagnostics/fetchBodyRepair.cts` owns the hash-guarded Expo
+57 Android body-error backport, applied during native prebuild. The local-only
+`scripts/android-transport-probe` qualifies it in release mode with credential-free
+loopback faults; it is not the member app or a deployable artifact.
 The `supabase/overlays/staging_mobile_signup_v1.sql` adds default-off,
 staging-only test-alias admission before the existing minimum-age hook. Its owned
 database fixture is `scripts/database/staging-mobile-signup.mts`; it does not

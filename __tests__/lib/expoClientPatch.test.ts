@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 const { instrumentExpoClient } = require('../../plugins/android-read-diagnostics/expoClientPatch.cts');
+const { originalFetchModule, repairNativeResponse, repairResponseSink } = require('../../plugins/android-read-diagnostics/fetchBodyRepair.cts');
 const source = readFileSync('node_modules/expo/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt', 'utf8');
 const version = require('expo/package.json').version;
 const stagingHost = 'ohrcupagdoilkwhecict.supabase.co';
@@ -18,8 +19,31 @@ test('patches only the pinned Expo Android fetch builder and is idempotent', () 
   expect(result).toContain(`.newBuilder()\n${line}      .addInterceptor(OkHttpFileUrlInterceptor`);
   expect(instrumentExpoClient(result, version, host, gateway)).toBe(result);
   expect(result).not.toContain('setOkHttpClientFactory');
-  // No SDK behavior changes beyond the single passive observer attachment.
-  expect(result.replace(line, '')).toBe(source.replace(/\r\n/g, '\n').replace(line, ''));
+  // Only the passive observer and reviewed upstream body-error repair differ.
+  expect(originalFetchModule(result).replace(line, '')).toBe(originalFetchModule(source).replace(line, ''));
+  expect(result.match(/promise.reject\(response.error/g)).toHaveLength(2);
+});
+
+test('preserves native failures and rejects late readers with strict source guards', () => {
+  const native = readFileSync('node_modules/expo/android/src/main/java/expo/modules/fetch/NativeResponse.kt', 'utf8');
+  const fixed = repairNativeResponse(native, version);
+  expect(repairNativeResponse(fixed, version)).toBe(fixed);
+  expect(fixed).toContain('throw error?.toCodedException() ?: FetchUnknownException()');
+  expect(fixed).toContain('if (this@NativeResponse.state == ResponseState.ERROR_RECEIVED)');
+  expect(fixed).toContain('sink.discard()');
+  expect(fixed).toContain('withContext(NonCancellable + Dispatchers.IO)');
+  expect(() => repairNativeResponse(native, '57.0.34')).toThrow('compatibility');
+  expect(() => repairNativeResponse(native + '\n// unrelated edit', version)).toThrow('source changed');
+  expect(() => repairNativeResponse(fixed.replace('return@launch', 'return'), version)).toThrow();
+});
+
+test('releases partial buffered bytes without allocating another buffer', () => {
+  const source = readFileSync('node_modules/expo/android/src/main/java/expo/modules/fetch/ResponseSink.kt', 'utf8');
+  const fixed = repairResponseSink(source, version);
+  expect(fixed).toContain('fun discard() {\n    bodyQueue.clear()');
+  expect(repairResponseSink(fixed, version)).toBe(fixed);
+  expect(() => repairResponseSink(source, '58.1.0')).toThrow('compatibility');
+  expect(() => repairResponseSink(source + '\n// unknown change', version)).toThrow('source changed');
 });
 
 test('fails closed on SDK upgrades, unknown edits and duplicate observers', () => {
@@ -57,4 +81,21 @@ test('generates the Expo helper from the reviewed Java source without a global c
     expect(helper).not.toContain('setOkHttpClientFactory');
     for (const [path] of writes.mock.calls) expect(path).toMatch(/expo[\\/]android[\\/]src/);
   } finally { writes.mockRestore(); }
+});
+
+test('validates every native source before writing any dependency file', () => {
+  const fs = require('node:fs');
+  const read = fs.readFileSync;
+  const writes = jest.spyOn(fs, 'writeFileSync').mockImplementation(() => {});
+  const reads = jest.spyOn(fs, 'readFileSync').mockImplementation((...args: any[]) => {
+    const value = read(...args);
+    return String(args[0]).endsWith('ResponseSink.kt') ? value + '\n// incompatible' : value;
+  });
+  try {
+    jest.isolateModules(() => {
+      expect(() => require('../../plugins/android-read-diagnostics/expoClientPatch.cts')
+        .patchExpoClient(process.cwd(), host, gateway)).toThrow('source changed');
+    });
+    expect(writes).not.toHaveBeenCalled();
+  } finally { reads.mockRestore(); writes.mockRestore(); }
 });
