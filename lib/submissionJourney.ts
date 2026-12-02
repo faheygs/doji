@@ -1,7 +1,8 @@
 import { newCommandId } from './idempotency';
 import { diagnosticSessionIsCurrent, mobileDiagnosticSnapshot, recordSubmissionStep } from './mobileDiagnosticContext';
+import { ContentValidationError, filterContent } from './contentFilter';
 
-type Phase = 'upload' | 'submit' | 'receipt' | 'feed';
+type Phase = 'validation' | 'upload' | 'submit' | 'receipt' | 'feed';
 type Journey = {
   id: string; session: unknown; actor: string; occurrence: string; started: number;
   confirmed: boolean; rendered: boolean;
@@ -16,6 +17,18 @@ export function beginSubmissionJourney(actor: string, occurrence: string): Journ
   if (valid(current) && current.actor === actor && current.occurrence === occurrence) return current;
   return current = { id: newCommandId('diag'), session: mobileDiagnosticSnapshot().session_id,
     actor, occurrence, started: Date.now(), confirmed: false, rendered: false };
+}
+
+/** Start evidence before local validation; a rejected answer is not a failed write. */
+export function validateSubmissionContent(journey: Journey, text?: string | null): void {
+  submissionStep(journey, 'validation', 'started');
+  try {
+    if (text && !filterContent(text).ok) throw new ContentValidationError('prohibited_language');
+  } catch (error) {
+    submissionStep(journey, 'validation', 'failed', error);
+    throw error;
+  }
+  submissionStep(journey, 'validation', 'confirmed');
 }
 
 export function submissionStep(journey: Journey, phase: Phase, outcome: 'started' | 'confirmed' | 'failed', error?: unknown): void {

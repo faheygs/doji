@@ -4,7 +4,6 @@ import { useAuthStore } from '../stores/useAuthStore';
 import type { UserEvent } from '../types/database';
 import { uploadPostMedia, uploadPostVideo } from '../utils/upload';
 import type { PreparedPostImage } from '../utils/upload';
-import { filterContent } from '../lib/contentFilter';
 import { syncServerClock } from '../lib/serverClock';
 import { occurrenceCommandId, runSingleFlight } from '../lib/idempotency';
 import { scheduleQueryInvalidation } from '../lib/queryInvalidationBatcher';
@@ -12,7 +11,7 @@ import { runMemberRead } from '../lib/runMemberRead';
 import { getCommittedPostReceipt } from '../lib/dojiWriteReceipt';
 import { executeCommand } from '../lib/commandGateway';
 import { atSubmissionStage } from '../lib/dojiSubmissionError';
-import { beginSubmissionJourney, submissionStep } from '../lib/submissionJourney';
+import { beginSubmissionJourney, submissionStep, validateSubmissionContent } from '../lib/submissionJourney';
 
 export function useUserEvent() {
   const session = useAuthStore((s) => s.session);
@@ -59,12 +58,8 @@ export function useCreatePost() {
         payload.commandId ?? occurrenceCommandId('complete-doji', payload.userEventId);
 
       return runSingleFlight(commandId, async () => {
-        if (payload.caption) {
-          const check = filterContent(payload.caption);
-          if (!check.ok) throw new Error(check.reason);
-        }
-
         const journey = beginSubmissionJourney(userId, payload.userEventId);
+        validateSubmissionContent(journey, payload.caption);
         submissionStep(journey, 'upload', 'started');
         const [photoUrl, frontPhotoUrl, videoUrl] = await atSubmissionStage('upload', () => Promise.all([
           payload.photoUri

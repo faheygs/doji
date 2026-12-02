@@ -166,14 +166,27 @@ artifact expecting it to be an offline demo; use the prototype above instead.
 
 ### Everyday Android and iPhone Fast Refresh
 
-Use the same working checkout for editing and Metro. On the owner's machine that
-is `D:/ChallengeApp/DoIt`, not a temporary qualification worktree. The maintained
+Use the same working checkout for editing and Metro. Everyday work uses
+`D:/ChallengeApp/DoIt`; an isolated incident candidate may run from its own reviewed
+worktree when the owner checkout has unrelated edits. Confirm the printed source
+path before testing; do not copy older owner source into that candidate. The maintained
 launcher resolves its repository root, prints it, validates staging-only client
 settings, and ignores repository `.env` files and inherited provider credentials.
 Save the approved public development configuration outside Git at
 `%LOCALAPPDATA%/Doji/mobile-development.env` (Windows) or
 `~/.config/doji/mobile-development.env` (macOS/Linux). An explicit absolute
 `DOJI_MOBILE_DEV_ENV_FILE` or `--env-file` can select another external file.
+
+If that external file is absent, first check the configured override and existing
+approved local setup. The authenticated EAS **development** project environment
+also holds the public Staging anon key and Staging Sentry DSN. Recover only those
+two client values into memory (not terminal output), combine them with the reviewed
+`eas.json` development profile and verified local native-build settings, and run
+the launcher's `developmentEnvironment` validation before creating the absent file.
+Do not overwrite an existing file, dump the full provider environment, substitute
+production `.env.local`, change remote variables or request a new cloud build.
+Ask the owner for secure recovery only if these existing sources are unavailable
+or fail validation; never ask them to paste credential values.
 
 ```powershell
 npm run dev:mobile -- --check

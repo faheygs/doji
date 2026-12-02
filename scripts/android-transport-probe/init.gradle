@@ -1,0 +1,31 @@
+// Explicit local qualification only; never loaded by an EAS/store build.
+gradle.beforeProject { project ->
+  project.plugins.withId('com.android.library') {
+    def stagingRoot = System.getenv('DOJI_NATIVE_PROBE_BUILD_ROOT')
+    if (stagingRoot) project.android.externalNativeBuild.cmake.buildStagingDirectory = new File(stagingRoot, project.name)
+  }
+  project.plugins.withId('com.android.application') {
+    def stagingRoot = System.getenv('DOJI_NATIVE_PROBE_BUILD_ROOT')
+    if (stagingRoot) project.android.externalNativeBuild.cmake.buildStagingDirectory = new File(stagingRoot, project.name)
+  }
+  if (project.path == ':app') {
+    project.afterEvaluate {
+      def probe = new File(project.rootDir.parentFile, 'scripts/android-transport-probe')
+      def h2Path = System.getenv('DOJI_TRANSPORT_PROBE_H2_FIXTURE')
+      def h2 = h2Path ? new File(h2Path) : null
+      if (h2 && (!h2.isAbsolute() || !new File(h2, 'res/raw/probe_certificate.pem').isFile() || !new File(h2, 'res/xml/probe_network_security.xml').isFile()))
+        throw new GradleException('HTTP/2 probe requires an absolute private TLS fixture directory')
+      project.android.defaultConfig.applicationId = 'com.doji.transportprobe'
+      project.android.defaultConfig.versionCode = 1
+      project.android.defaultConfig.versionName = h2 ? 'h2-local-only' : 'local-only'
+      project.android.sourceSets.release.manifest.srcFile(new File(probe, 'AndroidManifest.xml'))
+      project.android.sourceSets.release.res.srcDir(new File(h2 ?: probe, 'res'))
+      project.android.buildTypes.release.signingConfig = project.android.signingConfigs.debug
+      project.extensions.getByName('react').entryFile.set(new File(probe, h2 ? 'h2-entry.tsx' : 'entry.tsx'))
+      // No provider identity or uploads in this credential-free loopback probe.
+      project.tasks.configureEach { task ->
+        if (task.name.toLowerCase().contains('sentry') || task.name.endsWith('GoogleServices')) task.enabled = false
+      }
+    }
+  }
+}

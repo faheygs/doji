@@ -176,6 +176,9 @@ Native lifecycle suspension is separate from realtime invalidation: background o
 explicit offline state pauses reads and cancels only the server-read allowlist.
 Unknown network state permits reads; it is not a reachability probe. Available
 foreground return performs one account/QueryClient-scoped reconciliation.
+The badge definition/category/tier catalogues are included in cancellation.
+Their successful Infinity caches are not invalidated on every return; interrupted
+initial reads, failed reads and explicitly invalidated catalogues reconcile normally.
 Mutations remain immediate with existing retry rules, not an offline command queue.
 Announcement claims and notification bootstrap are excluded from read cancellation.
 These lifecycle changes remain next-build source; check recorded release state.
@@ -607,11 +610,26 @@ oversized sets stay unqualified. Inspection never restores moderated content,
 activates/closes a Doji or proves alarm delivery. Collector integration remains gated.
 
 Submission diagnostics reuse the existing 24-step, session-scoped mobile timeline.
-An in-memory journey distinguishes upload, command, receipt lookup and feed display;
+An in-memory journey distinguishes local validation, upload, command, receipt lookup and feed display;
 it expires after fifteen minutes and never emits account IDs, answers or media paths.
 Only a confirmed command/receipt permits “Your answer was submitted” after a feed
 failure. An optimistic cache update is not confirmation. This is incident context,
 not a complete success-rate collector; events already captured cannot gain later steps.
+Post and poll-answer content rejections use the same typed validation contract as
+comments, retaining user feedback without unexpected-error incidents. Read failure
+attempts retain wall duration and lifecycle/network deltas independently, so a
+foreground retry cannot erase evidence that the first attempt crossed background.
+The existing bounded event budget, privacy allowlist and account fences still apply.
+The pinned Android Expo transport preserves body errors through buffered and late
+stream readers using a hash-guarded native backport. Partial bytes are discarded
+on failure, not cached as success. Caller cancellation and existing deadlines
+remain authoritative; this adds neither retries nor a global client replacement.
+The Expo client attaches a per-call recovery listener only to HTTPS GET/HEAD
+member database/gateway reads when the provider has no existing listener. After
+an acquired HTTP/2 call is canceled and fails, OkHttp's public pool API evicts idle
+connections. Active commands/uploads remain allocated and are not interrupted;
+this does not force recovery while another call still holds a dead connection.
+Healthy pooling, provider timeouts and retry policy remain unchanged.
 
 Portal delivery labels use the existing health model: watch at p95 >=1 second or
 any sample >5 seconds; degraded p95 >5 seconds requires >=20 samples; any sample

@@ -95,6 +95,19 @@ export function readDiagnosticContext(error: unknown): Runtime | undefined {
   return context ? { ...context } : undefined;
 }
 
+/** Retain lifecycle evidence for BOTH attempts, not only the terminal retry.
+ * Never attach another account's settlement snapshot or the full runtime object.
+ */
+export function readAttemptLifecycle(error: unknown): Runtime {
+  const context = readDiagnosticContext(error);
+  const result: Runtime = {};
+  for (const key of ['wall_elapsed_ms', 'lifecycle_changes_during_request',
+    'network_changes_during_request', 'session_changed'] as const) {
+    if (context?.[key] !== undefined) result[key] = context[key];
+  }
+  return result;
+}
+
 /** Exact allowlisted response hints, not a claim about which system caused failure. */
 function responseHints(response: Response, method: string): Partial<ReadDiagnostics> {
   const hints: Partial<ReadDiagnostics> = {};

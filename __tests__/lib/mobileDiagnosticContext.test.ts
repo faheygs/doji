@@ -95,6 +95,10 @@ test('web has no installation storage, native context or timeline collection', a
 test('submission counters are detached, native-only and cleared across account boundaries', () => {
   context.setDiagnosticActor('private-user-A');
   const id = 'diag:synthetic-submission-12345';
+  context.recordSubmissionStep(id, 'validation', 'started', 0);
+  context.recordSubmissionStep(id, 'validation', 'failed', 1);
+  expect(context.submissionOutcomeSnapshot().rows).toEqual([]);
+  expect(context.diagnosticTimeline().at(-1)?.data).toMatchObject({ phase: 'validation', outcome: 'failed' });
   context.recordSubmissionStep(id, 'submit', 'started', 0);
   context.recordSubmissionStep(id, 'submit', 'failed', 10);
   context.recordSubmissionStep(id, 'receipt', 'confirmed', 20);

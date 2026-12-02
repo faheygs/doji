@@ -30,7 +30,9 @@
 !/plugins/android-read-diagnostics
 /plugins/android-read-diagnostics/*
 !/plugins/android-read-diagnostics/DojiReadResponseHints.java
+!/plugins/android-read-diagnostics/DojiReadConnectionRecovery.java
 !/plugins/android-read-diagnostics/expoClientPatch.cts
+!/plugins/android-read-diagnostics/fetchBodyRepair.cts
 !/app.json
 !/app.config.ts
 !/babel.config.cts

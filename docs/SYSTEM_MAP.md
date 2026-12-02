@@ -131,6 +131,12 @@ is still gated; see [mobile staging ownership and acceptance](MOBILE_STAGING.md)
 `scripts/mobile-dev.mts` owns local Metro startup from the editing checkout,
 external public-client configuration validation and explicit trusted-LAN mode for
 Android/iPhone Dev clients. It never builds, submits or activates delivery gates.
+`plugins/android-read-diagnostics/fetchBodyRepair.cts` owns the hash-guarded Expo
+57 Android body-error backport, applied during native prebuild.
+`DojiReadConnectionRecovery.java` in the same plugin owns the Expo-only,
+read-scoped HTTP/2 cancel/idle-pool recovery policy. The local-only
+`scripts/android-transport-probe` qualifies both in release mode with credential-free
+HTTP/1.1 and TLS HTTP/2 loopback faults; it is not a deployable member artifact.
 The `supabase/overlays/staging_mobile_signup_v1.sql` adds default-off,
 staging-only test-alias admission before the existing minimum-age hook. Its owned
 database fixture is `scripts/database/staging-mobile-signup.mts`; it does not
@@ -143,9 +149,9 @@ iPhone Staging signup; recovery mail and complete workflows remain unqualified.
 
 | Layer | Audited source version or family | Role |
 | --- | --- | --- |
-| Expo | 57.0.33 | Native toolchain and modules; source patch, not a new store binary |
+| Expo | 57.0.34 | Native toolchain and modules; source patch, not a new store binary |
 | React Native / React | 0.86.3 / 19.2.3 | Native rendering and UI |
-| Expo Router | 57.0.31 | Route groups, protected stack, five main tabs and deep links |
+| Expo Router | 57.0.32 | Route groups, protected stack, five main tabs and deep links |
 | TypeScript | Root 6.0.3; Worker package separate | Strict app, portal, tooling, fixture and contract checks |
 | TanStack Query | 5.100.9 | Server cache, paging, invalidation, bounded recovery |
 | Zustand | Root lockfile | Limited auth/navigation/challenge/celebration state, not database truth |
@@ -157,7 +163,7 @@ iPhone Staging signup; recovery mail and complete workflows remain unqualified.
 | Database | Supabase Postgres, RLS/RPCs, Vault, `pg_net` | State, authorization, receipts and outbox |
 | Edge | Supabase Deno TypeScript functions | Privileged integrations with handler-owned authorization |
 | Orchestrator | Cloudflare Worker and Durable Objects | Alarms, relay, fanout, maintenance, health and member gateways |
-| React web | React 19.3.0, MUI 9.4.0, Vite 8.3.4, Next 16.4.3, TanStack Query 5.104.1 | Vite admin/business SPAs, Next static public site, shared MUI/Emotion theme |
+| React web | React 19.3.0, MUI 9.4.0, Vite 8.3.4, Next 16.4.5, TanStack Query 5.104.1 | Vite admin/business SPAs, Next static public site, shared MUI/Emotion theme |
 | Retained browser contracts | HTML/CSS/TypeScript, esbuild registry | Auth/application/safety adapters, legal content and exact proxy/artifact packaging still used by React |
 | Independent identity runtime | `jose` 6.2.8, `pg` 8.16.3, WorkOS APIs | Verified external identities and restricted durable sessions |
 | Quality | Jest, React Native Testing Library, Playwright/axe, ESLint, Prettier, Supabase tests | Unit, contract, accessibility, browser and database checks |
@@ -172,6 +178,10 @@ Do not upgrade packages merely to match a tutorial.
 Health presentation lives in `website/admin-portal/health-model.mts` and connected
 admin Operations components. `lib/submissionJourney.ts` links mobile submission
 steps in the existing diagnostic timeline; it is not an aggregate analytics service.
+It also owns typed post/poll content validation and pre-upload phase attribution.
+`memberReadDiagnostics` retains request-scoped lifecycle evidence for both retry
+attempts; `reconcileQueries` cancels badge catalogues on suspension while preserving
+their successful Infinity caches. These mobile source changes require native qualification.
 `lib/submissionOutcomeCounts.ts` prepares bounded, memory-only submission and read
 observations. Default-off `MobileWorkflowReporting.tsx`/`mobileWorkflowReporter.ts`
 detach foreground batches; `contracts/mobileWorkflowTelemetry.ts` owns their fixed

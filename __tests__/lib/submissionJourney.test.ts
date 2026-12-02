@@ -4,11 +4,27 @@ jest.mock('../../lib/mobileDiagnosticContext', () => ({
   diagnosticSessionIsCurrent: (session: unknown) => session === mockSession,
   recordSubmissionStep: jest.fn(),
 }));
-import { awaitingSubmissionFeed, beginSubmissionJourney, confirmedSubmission, observeSubmissionFeed, submissionFailureContext, submissionStep } from '../../lib/submissionJourney';
+import { awaitingSubmissionFeed, beginSubmissionJourney, confirmedSubmission, observeSubmissionFeed, submissionFailureContext, submissionStep, validateSubmissionContent } from '../../lib/submissionJourney';
+import { ContentValidationError } from '../../lib/contentFilter';
 import { recordSubmissionStep } from '../../lib/mobileDiagnosticContext';
 let mockSession = 'initial';
 beforeEach(() => { jest.useFakeTimers(); mockSession += 'x'; jest.clearAllMocks(); });
 afterEach(() => jest.useRealTimers());
+
+test('local validation has an attributed phase without confirming a submission or retaining the answer', () => {
+  const journey = beginSubmissionJourney('private-member', 'private-event');
+  for (const text of [undefined, null, '', 'A walk outside']) {
+    expect(() => validateSubmissionContent(journey, text)).not.toThrow();
+  }
+  expect(confirmedSubmission('private-member', 'private-event')).toBe(false);
+  let failure: unknown;
+  try { validateSubmissionContent(journey, 'this is fucking awful'); } catch (error) { failure = error; }
+  expect(failure).toBeInstanceOf(ContentValidationError);
+  expect(submissionFailureContext(failure)).toMatchObject({ phase: 'validation', submission_confirmed: false });
+  expect(recordSubmissionStep).toHaveBeenLastCalledWith(journey.id, 'validation', 'failed', 0);
+  expect(JSON.stringify([submissionFailureContext(failure), jest.mocked(recordSubmissionStep).mock.calls]))
+    .not.toMatch(/private|fucking|walk outside/);
+});
 
 test('only server confirmation permits successful submission copy; retries retain one journey', () => {
   const journey = beginSubmissionJourney('private-member', 'private-event');

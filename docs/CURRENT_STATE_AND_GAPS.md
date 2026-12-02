@@ -6,6 +6,35 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Android 1.0.16/code 36 is allocated for the owner's approved closed-Alpha release;
+it is not yet built or submitted. PR #114 retains all release gates. Required Expo
+57 patch alignment moves the source to 57.0.34; its three guarded Android fetch
+sources match the previously qualified hashes. Release-native requalification
+passed 136 fault checks plus full-app Staging reconnect/background acceptance;
+the approved local tooling dependency repair passes its security audit and runtime
+regression, with fresh exact-head CI still required.
+Separately approved web security patch alignment and the automatic
+admin-Staging pipeline do not authorize production web/backend deployment.
+See the [December 2 preparation record](releases/ANDROID_NETWORK_RELEASE_2026-12-02.md).
+
+Local mobile incident fixes are not released: post/poll content validation uses
+typed rejections with pre-upload stage context; badge catalogue reads participate
+in lifecycle cancellation/recovery without refetching successful Infinity caches.
+Read diagnostics retain lifecycle/network changes for each retry attempt. These
+changes do not establish the cause of every production network stall; native
+Staging qualification and a separately authorized release remain required.
+The [December 1 investigation](releases/MOBILE_NETWORK_STALLS_2026-12-01.md) records
+an exactly correlated fast origin response, Dev-against-Staging recovery checks,
+and a release-native buffered-body defect matched to production Android 35's
+compiled transport. The guarded upstream Android repair passed two local release
+fault runs (72 checks) and full-app profile/catalogue, background/resume and
+offline/reconnect checks against Staging on the emulator. A second release-native
+control reproduced repeated before-header stalls through reuse of a blackholed
+HTTP/2 connection. Cancel-triggered idle-pool recovery passed the simple comparison
+and two concurrent fault runs; full candidate qualification is recorded in the
+same investigation. Physical Samsung incident attribution remains unproven;
+these source changes are not deployed to production.
+
 The approved production notification backend is deployed and enabled at reviewed
 source `7c7b9e0`: grouped own-post comments and late-friend participation, trailing
 batches, and exact seen/dismissed-source filtering. Relay version 77 is an isolated

@@ -98,10 +98,10 @@ export function recordDiagnosticOutcome(operation: string, outcome: 'failed' | '
 }
 
 /** Fixed workflow steps only. No member, occurrence, media path or answer is retained. */
-export function recordSubmissionStep(id: string, phase: 'upload' | 'submit' | 'receipt' | 'feed',
+export function recordSubmissionStep(id: string, phase: 'validation' | 'upload' | 'submit' | 'receipt' | 'feed',
   outcome: 'started' | 'confirmed' | 'failed' | 'rendered', elapsedMs: number): void {
   if (!native() || !validId(id) || !Number.isFinite(elapsedMs)) return;
-  submissionCounts.record(phase, outcome === 'failed' ? 'request_failed' : outcome, Date.now());
+  if (phase !== 'validation') submissionCounts.record(phase, outcome === 'failed' ? 'request_failed' : outcome, Date.now());
   record('submission', { journey_id: id, phase, outcome, elapsed_ms: bounded(elapsedMs) });
 }
 /** Separate from Sentry context: aggregate transport/ingestion is not enabled. */

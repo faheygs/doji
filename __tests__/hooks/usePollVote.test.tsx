@@ -3,7 +3,9 @@ import { act, cleanup, renderHook } from '@testing-library/react-native';
 import { notifyManager, QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { usePollVote } from '../../hooks/usePollVote';
 import { executeCommand } from '../../lib/commandGateway';
-import { filterContent } from '../../lib/contentFilter';
+import { ContentValidationError, filterContent } from '../../lib/contentFilter';
+import { apiFailureDetails } from '../../lib/apiFailureTelemetry';
+import { dojiSubmissionErrorCopy } from '../../lib/dojiSubmissionError';
 import { scheduleQueryInvalidation } from '../../lib/queryInvalidationBatcher';
 
 const mockFetchProfile = jest.fn();
@@ -15,7 +17,7 @@ jest.mock('../../stores/useAuthStore', () => ({
     }),
 }));
 jest.mock('../../lib/commandGateway', () => ({ executeCommand: jest.fn() }));
-jest.mock('../../lib/contentFilter', () => ({ filterContent: jest.fn() }));
+jest.mock('../../lib/contentFilter', () => ({ ...jest.requireActual('../../lib/contentFilter'), filterContent: jest.fn() }));
 jest.mock('../../lib/queryInvalidationBatcher', () => ({ scheduleQueryInvalidation: jest.fn() }));
 
 const command = jest.mocked(executeCommand);
@@ -170,13 +172,15 @@ test('blocked text restores the previous event and never writes', async () => {
   jest.mocked(filterContent).mockReturnValue({ ok: false, reason: 'Content blocked' });
   const { result } = setup();
   await act(async () => {
-    await expect(result.current.mutateAsync({ ...args, customText: 'blocked' })).rejects.toThrow(
-      'Content blocked',
+    await expect(result.current.mutateAsync({ ...args, customText: 'blocked' })).rejects.toEqual(
+      new ContentValidationError('prohibited_language'),
     );
   });
   expect(client.getQueryData(key)).toEqual(previous);
   expect(command).not.toHaveBeenCalled();
   expect(mockFetchProfile).not.toHaveBeenCalled();
+  expect(apiFailureDetails(result.current.error)).toMatchObject({ kind: 'validation', validation_reason: 'prohibited_language' });
+  expect(dojiSubmissionErrorCopy(result.current.error).title).toBe('Please edit your answer');
 });
 
 test.each([true, false])(
