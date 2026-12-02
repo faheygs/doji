@@ -21,6 +21,17 @@ test('patched quoting preserves normal arguments without executing them', () => 
   assert.deepEqual(quote.parse(quote.quote(args)), args);
 });
 
+test('Miniflare resolves the reviewed WebSocket security repair', () => {
+  const toolingRequire = createRequire(new URL('../infra/doji-orchestrator/package.json', import.meta.url));
+  const miniflareRequire = createRequire(toolingRequire.resolve('miniflare'));
+  const installed = miniflareRequire('ws/package.json') as { version: string };
+  const pkg = toolingRequire('./package.json') as { overrides: { miniflare: { ws: string } } };
+  // Miniflare pins a vulnerable release; keep this narrow override until upstream
+  // adopts the GHSA-37g9-w4hg-h9qr repair and its runtime regression passes.
+  assert.equal(installed.version, pkg.overrides.miniflare.ws);
+  assert.equal(installed.version, '8.23.1');
+});
+
 test('archived test artifacts are ignored on both host path formats', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
     jest: { testPathIgnorePatterns: string[]; modulePathIgnorePatterns: string[] };

@@ -24,7 +24,7 @@ including Expo 57.0.34 and Router 57.0.32. All three normalized Android fetch so
 hashes are unchanged from 57.0.33, so only the reviewed SDK-version guard changes.
 Expo Doctor passed 21/21 after alignment, as did root typecheck, lint, size and
 hygiene and 19 focused transport/lifecycle tests. Release-native requalification
-and fresh exact-head CI remain required.
+passed below; fresh exact-head CI remains required.
 
 The owner separately approved targeted web security updates and the normal automatic
 admin-Staging pipeline. Next 16.4.5 and React Router 7.18.5 are the smallest published
@@ -40,7 +40,37 @@ References: [React Router security patch](https://github.com/remix-run/react-rou
 
 The [December 1 investigation](MOBILE_NETWORK_STALLS_2026-12-01.md) retains the original
 before/after release-native controls and full Staging member-app acceptance. Expo
-patch alignment requires repeating release-runtime controls before cloud dispatch.
+57.0.34 patch alignment was requalified in release mode on December 2:
+
+- Two HTTP/2 fault runs passed 32 checks each, including recovery through a new
+  connection, subsequent reuse, and exactly one execution of the synthetic write.
+- Two buffered-body fault runs passed 36 checks each, including truncation,
+  cancellation, streaming and concurrent healthy reads: 136 checks total.
+- The full Staging-bound member release retained the synthetic account and loaded
+  profile, badge catalogue and friends. An uncached friends list remained loading
+  while offline and populated after reconnecting without navigation or refresh;
+  background/resume preserved the account and populated view. Process-scoped
+  AndroidRuntime/ReactNativeJS error capture was empty. Reporting was disabled;
+  no participation, messages, push or balance writes were performed.
+- The original Dev 1.0.8 APK was restored, the probe app removed and probe loopback
+  mappings removed. Installed Staging was not replaced. Private APKs and JSON
+  results remain in the December 2 native evidence directory outside Git.
+
+Web qualification passed typecheck, lint, production/connected builds, artifact
+checks and 160 browser tests (two configured skips). One local Windows Vitest
+configuration-fixture test failed; its direct Node control passed and Linux
+web-migration CI passed at `1cd13f8`. Do not describe that local unit suite as green.
+CI run `46926080328` passed the database and web jobs and application tests, Expo
+Doctor and root audit, but stopped at the separate orchestrator tooling audit:
+Miniflare pins vulnerable `ws` 8.21.0. The owner approved a narrowly scoped tooling
+fix: a Miniflare-only npm override selects `ws` 8.23.1 while retaining Wrangler,
+Miniflare and workerd versions. Clean install, zero-finding tooling audit, strict
+Worker typecheck and the real-workerd synthetic monitor regression passed. A
+dependency regression verifies actual Miniflare resolution. No Worker code,
+bindings or deployed service changed. Fresh exact-head CI remains required.
+Root audit retains noncritical findings and
+web audit retains moderate development-tool findings.
+
 Physical Samsung radio/carrier attribution remains unproven. No new production
 incident is marked resolved merely because local controls pass.
 
