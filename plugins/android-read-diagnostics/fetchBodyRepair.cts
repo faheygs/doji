@@ -1,7 +1,7 @@
 const { createHash }: typeof import('node:crypto') = require('node:crypto');
 
 // Narrow Android backport of expo/expo#49324 (cc8beba505624f652de77ac197fc20033b1cd01d).
-// The SDK 57.0.33 body consumers otherwise return partial success after an I/O
+// The SDK 57.0.34 body consumers otherwise return partial success after an I/O
 // failure. No client/pool/timeouts/retries change. Retire after SDK qualification.
 const responseHash = 'dc0ef1165d12c1634bc0503bee9029a118c13561b38f9cea1d1d3b4d2f739e57';
 const sinkHash = '0cd13c9e1707aab6970072ec40cc311ea6b555801e6a79c5867b05fd4d08a7c3';
@@ -46,7 +46,7 @@ function repairFetchModule(source: string): string {
 }
 
 function repairNativeResponse(source: string, version: string): string {
-  if (version !== '57.0.33') throw Error('Expo response repair requires SDK source compatibility review');
+  if (version !== '57.0.34') throw Error('Expo response repair requires SDK source compatibility review');
   let original = source.replace(/\r\n/g, '\n');
   for (const [before, after] of responseEdits) original = original.replace(after, before);
   if (createHash('sha256').update(original).digest('hex') !== responseHash) {
@@ -57,7 +57,7 @@ function repairNativeResponse(source: string, version: string): string {
 }
 
 function repairResponseSink(source: string, version: string): string {
-  if (version !== '57.0.33') throw Error('Expo sink repair requires SDK source compatibility review');
+  if (version !== '57.0.34') throw Error('Expo sink repair requires SDK source compatibility review');
   const original = source.replace(/\r\n/g, '\n').replace(discard, '');
   if (createHash('sha256').update(original).digest('hex') !== sinkHash) {
     throw Error('Expo sink source changed: review body repair before building');

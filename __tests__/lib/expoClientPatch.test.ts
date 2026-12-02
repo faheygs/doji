@@ -35,7 +35,7 @@ test('preserves native failures and rejects late readers with strict source guar
   expect(fixed).toContain('if (this@NativeResponse.state == ResponseState.ERROR_RECEIVED)');
   expect(fixed).toContain('sink.discard()');
   expect(fixed).toContain('withContext(NonCancellable + Dispatchers.IO)');
-  expect(() => repairNativeResponse(native, '57.0.34')).toThrow('compatibility');
+  expect(() => repairNativeResponse(native, '57.0.35')).toThrow('compatibility');
   expect(() => repairNativeResponse(native + '\n// unrelated edit', version)).toThrow('source changed');
   expect(() => repairNativeResponse(fixed.replace('return@launch', 'return'), version)).toThrow();
 });
@@ -50,7 +50,7 @@ test('releases partial buffered bytes without allocating another buffer', () => 
 });
 
 test('fails closed on SDK upgrades, unknown edits and duplicate observers', () => {
-  for (const unreviewed of ['57.0.28', '57.0.29', '57.0.30', '57.0.31', '57.0.32', '57.0.34', '58.0.0'])
+  for (const unreviewed of ['57.0.28', '57.0.29', '57.0.30', '57.0.31', '57.0.32', '57.0.33', '57.0.35', '58.0.0'])
     expect(() => instrumentExpoClient(source, unreviewed, host, gateway)).toThrow('compatibility');
   expect(() => instrumentExpoClient(source + '\n// unrelated modification', version, host, gateway)).toThrow('source changed');
   const result = instrumentExpoClient(source, version, host, gateway);

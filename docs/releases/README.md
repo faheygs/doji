@@ -5,6 +5,8 @@ They are not current setup instructions or authorization to rerun old operations
 Use [current state](../CURRENT_STATE_AND_GAPS.md) and the [handbook](../README.md) first.
 Private artifacts remain ignored; source history is recoverable through Git.
 
+- [December 2 Android network-recovery release preparation](ANDROID_NETWORK_RELEASE_2026-12-02.md):
+  candidate allocation, dependency/security gates and separate release boundaries.
 - [December 1 mobile network-stall investigation](MOBILE_NETWORK_STALLS_2026-12-01.md):
   correlated gateway evidence, unreleased recovery fixes and qualification limits.
 

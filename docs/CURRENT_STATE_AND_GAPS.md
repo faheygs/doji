@@ -6,6 +6,14 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Android 1.0.16/code 36 is allocated for the owner's approved closed-Alpha release;
+it is not yet built or submitted. PR #114 retains all release gates. Required Expo
+57 patch alignment moves the source to 57.0.34; its three guarded Android fetch
+sources match the previously qualified hashes. Native requalification remains a
+release gate. Separately approved web security patch alignment and the automatic
+admin-Staging pipeline do not authorize production web/backend deployment.
+See the [December 2 preparation record](releases/ANDROID_NETWORK_RELEASE_2026-12-02.md).
+
 Local mobile incident fixes are not released: post/poll content validation uses
 typed rejections with pre-upload stage context; badge catalogue reads participate
 in lifecycle cancellation/recovery without refetching successful Infinity caches.
