@@ -17,8 +17,12 @@ an exactly correlated fast origin response, Dev-against-Staging recovery checks,
 and a release-native buffered-body defect matched to production Android 35's
 compiled transport. The guarded upstream Android repair passed two local release
 fault runs (72 checks) and full-app profile/catalogue, background/resume and
-offline/reconnect checks against Staging on the emulator. The wider physical-device
-ten-read stall is not yet reproduced or proven fixed; production is unchanged.
+offline/reconnect checks against Staging on the emulator. A second release-native
+control reproduced repeated before-header stalls through reuse of a blackholed
+HTTP/2 connection. Cancel-triggered idle-pool recovery passed the simple comparison
+and two concurrent fault runs; full candidate qualification is recorded in the
+same investigation. Physical Samsung incident attribution remains unproven;
+these source changes are not deployed to production.
 
 The approved production notification backend is deployed and enabled at reviewed
 source `7c7b9e0`: grouped own-post comments and late-friend participation, trailing

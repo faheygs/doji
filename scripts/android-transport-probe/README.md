@@ -31,3 +31,42 @@ in private qualification evidence; do not commit binaries or provider payloads.
 These HTTP/1.1 loopback controls do not prove physical Samsung/carrier/HTTP2
 behavior or explain every production timeout. Qualification must also include
 the actual Staging app, lifecycle transitions and authenticated authorized reads.
+
+## HTTP/2 dead-route control
+
+`h2-server.mts ABSOLUTE_PRIVATE_FIXTURE_DIRECTORY` binds TLS origin 18791,
+TCP fault proxy 18790 and result receiver 18789, all on loopback. It drops both
+directions on an existing connection after partial response headers/body while
+leaving new connections reachable. It rejects credentials and unknown paths,
+and retains bounded synthetic receipts in that private directory.
+
+Supply a short-lived self-signed certificate with IP SAN `127.0.0.1` as
+`res/raw/probe_certificate.pem` and its private key as `key.pem` in that directory.
+The fixture's `res/xml/probe_network_security.xml` must have an empty base trust
+store, allow only `127.0.0.1`, and trust only `@raw/probe_certificate` for that
+domain. Never install its certificate in the workstation/system trust store or
+disable hostname verification. Use existing local certificate tooling; no
+cloud service, production credential or account is required.
+
+Set `DOJI_TRANSPORT_PROBE_H2_FIXTURE` to that directory for `init.gradle`; it selects
+`h2-entry.tsx` and the private TLS resources. Reverse only 18790 and 18789. The
+generated Expo client's member-host allowlist must be replaced with `127.0.0.1`
+and an empty gateway **only in this probe's disposable generated dependency**;
+restore it before any member build. Baseline replaces the recovery builder with
+the original provider `newBuilder()`. Do not weaken the committed source guard
+or add loopback to a member release's allowlist. Retain before/after APK hashes.
+
+The HTTP/2 suite exercises caller cancellation with the unchanged eight-second
+read budget, subsequent healthy reads, an active synthetic POST during another
+stream's cancellation, a concurrent dead-connection burst, and twenty recovery
+reads. Faults must reject, not resolve partial content or hit the watchdog.
+Verify the server received the synthetic command exactly once. Recovery must
+open a fresh connection and then reuse it for healthy reads.
+
+`ConnectionRecoveryControls.java` in the native network lab can also be compiled
+with the pinned OkHttp/Okio/Kotlin JVM dependencies and run against this fixture,
+passing the certificate path. Its 32 controls exercise the actual helper's
+allowlist, provider-listener preservation, unchanged deadlines/retry policy,
+HTTP/2 recovery and active-command preservation. They do not replace the Expo
+release-runtime controls or physical-device acceptance. Remove probe mappings,
+installation and disposable keys after testing; keep bounded rollback evidence.

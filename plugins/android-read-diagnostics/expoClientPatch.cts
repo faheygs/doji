@@ -14,14 +14,14 @@ const SOURCE_HASH = '3c766cf8a30f00a91f3a6116aa9e7f6a44f26d7fe2179cd7c114cbbfb56
 function instrumentExpoClient(source:string, version:string, host:string, gatewayHost:string):string {
   if (version !== VERSION) throw new Error('Expo fetch diagnostics require SDK source compatibility review');
   const line = `      .addInterceptor(DojiReadResponseHints("${host}", "${gatewayHost}")) // Doji passive read observer\n`;
-  const normalized = originalFetchModule(source);
+  const anchor = 'OkHttpClientProvider.createClient(reactContext)\n      .newBuilder()\n';
+  const recovery = `DojiReadConnectionRecovery.builder(OkHttpClientProvider.createClient(reactContext), "${host}", "${gatewayHost}")\n`;
+  const normalized = originalFetchModule(source).replace(recovery, anchor);
   const original = normalized.replace(line, '');
   const hash = createHash('sha256').update(original).digest('hex');
   if (hash !== SOURCE_HASH) throw new Error('Expo fetch source changed: review diagnostics before building');
-  if (normalized.includes(line)) return repairFetchModule(normalized);
-  const anchor = 'OkHttpClientProvider.createClient(reactContext)\n      .newBuilder()\n';
   if (original.split(anchor).length !== 2) throw new Error('Expected one Expo fetch client builder');
-  return repairFetchModule(original.replace(anchor, anchor + line));
+  return repairFetchModule(original.replace(anchor, recovery + line));
 }
 
 function patchExpoClient(projectRoot:string, host:string, gatewayHost:string):void {
@@ -41,7 +41,10 @@ function patchExpoClient(projectRoot:string, host:string, gatewayHost:string):vo
   const sinkPatched = repairResponseSink(sinkSource, version);
   const helper = readFileSync(join(__dirname, 'DojiReadResponseHints.java'), 'utf8');
   if (!helper.startsWith('package com.doji.network;')) throw new Error('Unexpected diagnostic helper package');
+  const recovery = readFileSync(join(__dirname, 'DojiReadConnectionRecovery.java'), 'utf8');
+  if (!recovery.startsWith('package expo.modules.fetch;')) throw new Error('Unexpected recovery helper package');
   writeFileSync(join(directory, 'DojiReadResponseHints.java'), helper.replace('package com.doji.network;', 'package expo.modules.fetch;'));
+  writeFileSync(join(directory, 'DojiReadConnectionRecovery.java'), recovery);
   if (source !== patched) writeFileSync(sourcePath, patched);
   if (responseSource !== responsePatched) writeFileSync(responsePath, responsePatched);
   if (sinkSource !== sinkPatched) writeFileSync(sinkPath, sinkPatched);

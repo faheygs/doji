@@ -132,9 +132,11 @@ is still gated; see [mobile staging ownership and acceptance](MOBILE_STAGING.md)
 external public-client configuration validation and explicit trusted-LAN mode for
 Android/iPhone Dev clients. It never builds, submits or activates delivery gates.
 `plugins/android-read-diagnostics/fetchBodyRepair.cts` owns the hash-guarded Expo
-57 Android body-error backport, applied during native prebuild. The local-only
-`scripts/android-transport-probe` qualifies it in release mode with credential-free
-loopback faults; it is not the member app or a deployable artifact.
+57 Android body-error backport, applied during native prebuild.
+`DojiReadConnectionRecovery.java` in the same plugin owns the Expo-only,
+read-scoped HTTP/2 cancel/idle-pool recovery policy. The local-only
+`scripts/android-transport-probe` qualifies both in release mode with credential-free
+HTTP/1.1 and TLS HTTP/2 loopback faults; it is not a deployable member artifact.
 The `supabase/overlays/staging_mobile_signup_v1.sql` adds default-off,
 staging-only test-alias admission before the existing minimum-age hook. Its owned
 database fixture is `scripts/database/staging-mobile-signup.mts`; it does not

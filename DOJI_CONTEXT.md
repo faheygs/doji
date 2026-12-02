@@ -322,8 +322,11 @@ including the first failed attempt. These explain interruptions without claiming
 that OS connectivity proves server reachability or that every timeout is server-side.
 Android native prebuild includes a source-hash-guarded Expo 57 body-error repair:
 interrupted buffered responses must reject, never return partial success. It
-does not change read deadlines, retries or connection pools; Metro alone cannot
-apply it. Native qualification and deployment are separate from source readiness.
+does not change read deadlines or retries. Canceled HTTP/2 GET/HEAD reads to the
+member endpoint allowlist also evict idle Expo connections, preventing reuse of
+a dead route; active calls are not closed. Provider listeners are preserved and
+other clients are unchanged. Metro alone cannot apply these native changes.
+Native qualification and deployment are separate from source readiness.
 Recovery logs require a new confirmed registration acknowledgement, correlate the
 original event, expire with session/account/24 hours, and are capped at three per
 rolling hour. Source-map Debug IDs must match exact release artifacts.

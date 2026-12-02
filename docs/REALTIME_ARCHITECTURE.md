@@ -624,6 +624,12 @@ The pinned Android Expo transport preserves body errors through buffered and lat
 stream readers using a hash-guarded native backport. Partial bytes are discarded
 on failure, not cached as success. Caller cancellation and existing deadlines
 remain authoritative; this adds neither retries nor a global client replacement.
+The Expo client attaches a per-call recovery listener only to HTTPS GET/HEAD
+member database/gateway reads when the provider has no existing listener. After
+an acquired HTTP/2 call is canceled and fails, OkHttp's public pool API evicts idle
+connections. Active commands/uploads remain allocated and are not interrupted;
+this does not force recovery while another call still holds a dead connection.
+Healthy pooling, provider timeouts and retry policy remain unchanged.
 
 Portal delivery labels use the existing health model: watch at p95 >=1 second or
 any sample >5 seconds; degraded p95 >5 seconds requires >=20 samples; any sample

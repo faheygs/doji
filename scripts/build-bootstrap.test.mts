@@ -37,6 +37,7 @@ test('mobile source archive retains the typed Babel config and diagnostic plugin
     'app.config.ts',
     'plugins/android-read-diagnostics/expoClientPatch.cts',
     'plugins/android-read-diagnostics/fetchBodyRepair.cts',
+    'plugins/android-read-diagnostics/DojiReadConnectionRecovery.java',
     'scripts/verify-build-env.mjs',
   ]) {
     assert.ok(ignore.split(/\r?\n/).includes(`!/${file}`), `Mobile archive omits ${file}`);
