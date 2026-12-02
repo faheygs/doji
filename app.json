@@ -2,7 +2,7 @@
   "expo": {
     "name": "Doji",
     "slug": "doit-challenge-app",
-    "version": "1.0.15",
+    "version": "1.0.16",
     "orientation": "default",
     "icon": "./assets/icon-ios.png",
     "scheme": "doit",
@@ -32,7 +32,7 @@
       },
       "package": "com.doit.challengeapp",
       "softwareKeyboardLayoutMode": "resize",
-      "versionCode": 35
+      "versionCode": 36
     },
     "web": {
       "favicon": "./assets/icon.png"
