@@ -7,6 +7,7 @@ import { assertBootstrapCurrent, compileBootstrap, verifyBootstrap } from './bui
 import './test-mobile-variants.mts';
 import './test-mobile-candidate.mts';
 import './test-mobile-dev.mts';
+import './test-ios-camera-comparison.mts';
 
 test('staging icon matches its maintained deterministic generator', () => {
   const result = spawnSync(process.execPath, ['scripts/mobile-staging-icon.mts'], {
@@ -34,6 +35,10 @@ test('mobile source archive retains the typed Babel config and diagnostic plugin
     'babel.config.cts',
     'plugins/withAndroidReadDiagnostics.cts',
     'plugins/mobileEnvironment.cts',
+    'plugins/withIOSCameraComparison.cts',
+    'plugins/ios-camera-comparison/policy.cts',
+    'plugins/ios-camera-comparison/pickerPatch.cts',
+    'plugins/ios-camera-comparison/DojiCameraProbe.swift',
     'app.config.ts',
     'plugins/android-read-diagnostics/expoClientPatch.cts',
     'plugins/android-read-diagnostics/fetchBodyRepair.cts',

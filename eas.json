@@ -54,6 +54,24 @@
       "android": { "resourceClass": "medium", "buildType": "apk" },
       "ios": { "resourceClass": "m-medium", "simulator": false }
     },
+    "staging-camera-baseline": {
+      "extends": "preview",
+      "node": "24.18.0",
+      "autoIncrement": false,
+      "buildArtifactPaths": ["ios/build/*.app.dSYM.zip"],
+      "ios": { "resourceClass": "m-medium", "simulator": false, "buildConfiguration": "Release" },
+      "env": {
+        "DOJI_IOS_CAMERA_COMPARISON": "baseline",
+        "DOJI_STAGING_BUILD_NUMBER": "54",
+        "DOJI_IOS_CAMERA_MARKERS": "off",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      }
+    },
+    "staging-camera-candidate": {
+      "extends": "staging-camera-baseline",
+      "node": "24.18.0",
+      "env": { "DOJI_IOS_CAMERA_COMPARISON": "candidate", "DOJI_STAGING_BUILD_NUMBER": "55" }
+    },
     "production": {
       "node": "24.18.0",
       "autoIncrement": false,

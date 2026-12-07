@@ -305,6 +305,10 @@ Sentry uses allowlisted operational evidence and pseudonymous diagnostic
 installation/session IDs, never names, credentials, raw bodies, full URLs or
 arbitrary private messages. Preserve grouping and event budgets. Android native
 hints/Test Lab markers are diagnostic, not identity or root-cause proof.
+Explicit Staging iOS camera-comparison artifacts skip Sentry initialization and
+uploads in both arms. Their optional local native phase markers default off and
+require a separately approved build-time window; no remote collection is added.
+This diagnostic experiment does not qualify production behavior or a hang fix.
 Mutation fallback reports use allowlisted action names, never full keys or inputs.
 Next-build submission counters keep only a bounded, session-cleared 15-minute
 in-memory window of device-reported phase attempts and fixed workflow reads. Query

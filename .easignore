@@ -27,6 +27,12 @@
 /plugins/*
 !/plugins/withAndroidReadDiagnostics.cts
 !/plugins/mobileEnvironment.cts
+!/plugins/withIOSCameraComparison.cts
+!/plugins/ios-camera-comparison
+/plugins/ios-camera-comparison/*
+!/plugins/ios-camera-comparison/policy.cts
+!/plugins/ios-camera-comparison/pickerPatch.cts
+!/plugins/ios-camera-comparison/DojiCameraProbe.swift
 !/plugins/android-read-diagnostics
 /plugins/android-read-diagnostics/*
 !/plugins/android-read-diagnostics/DojiReadResponseHints.java
