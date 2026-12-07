@@ -49,6 +49,12 @@ policy configuration and native installation are distinct states. See the
 
 ## Product surfaces
 
+`plugins/withIOSCameraComparison.cts` and `plugins/ios-camera-comparison/` own the
+opt-in Staging iOS picker A/B patch and bounded, default-off local markers.
+`app.config.ts` validates the isolated profiles; `app/_layout.tsx` suppresses Sentry
+initialization only for explicit comparison artifacts. Ordinary native behavior is
+unchanged. See the [comparison gates](releases/IOS_CAMERA_COMPARISON_2026-12-07.md).
+
 | Surface | Address or entry | Source and packaging | Identity |
 | --- | --- | --- | --- |
 | Member app | iOS/Android Doji; `doit` deep links | `app/`, `components/`, `hooks/`, `lib/`; Expo/EAS | Supabase Auth; no WorkOS member migration |

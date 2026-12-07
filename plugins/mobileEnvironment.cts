@@ -17,7 +17,11 @@ const destinations = {
 
 function variantFor(env: Environment): Variant {
   const profile = env.EAS_BUILD_PROFILE;
-  const expected = profile === 'preview' ? 'staging' : profile;
+  const expected = ['preview', 'staging-camera-baseline', 'staging-camera-candidate'].includes(
+    profile ?? '',
+  )
+    ? 'staging'
+    : profile;
   const variant = env.DOJI_APP_VARIANT || expected || 'development';
   if (
     !['development', 'staging', 'production'].includes(variant) ||

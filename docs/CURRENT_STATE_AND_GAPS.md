@@ -6,6 +6,12 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+The Staging-only iOS camera comparison is prepared, not built or device-qualified.
+It isolates one native picker workaround difference on reviewed main, using the
+existing Expo direct-install identity. Collection is off; builds and diagnostic
+capture require separate owner approval. It does not establish the iPhone hang's
+cause or change production. See the [comparison record](releases/IOS_CAMERA_COMPARISON_2026-12-07.md).
+
 Android 1.0.16/code 36 is allocated for the owner's approved closed-Alpha release;
 it is not yet built or submitted. PR #114 retains all release gates. Required Expo
 57 patch alignment moves the source to 57.0.34; its three guarded Android fetch

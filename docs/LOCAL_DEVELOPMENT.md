@@ -35,6 +35,13 @@ npm run test:admin-health
 deployment. Do not replace it with an upgrade or blanket `npm audit fix`.
 For mobile unit tests and static checks, see [Testing and releases](TESTING_AND_RELEASES.md).
 
+## Staging iOS camera comparison
+
+For the separately gated iOS native picker A/B experiment, use the existing Expo
+direct-install route and [comparison protocol](releases/IOS_CAMERA_COMPARISON_2026-12-07.md).
+The `staging-camera-baseline` / `staging-camera-candidate` profiles are not normal
+Dev-server profiles. Their presence authorizes neither builds nor diagnostics.
+
 ## Android staging emulator
 
 The owner's Windows setup has Android Studio under `C:/Program Files/Android/Android Studio`,
