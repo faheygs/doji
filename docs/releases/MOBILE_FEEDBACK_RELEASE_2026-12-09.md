@@ -49,3 +49,38 @@ allowance/signing/version checks, then separately approved iOS/Android builds an
 store submission remain required. No build, merge, hosted change or production
 deployment is authorized by this preparation. The unreproduced iPhone camera hang
 is not claimed fixed. Earlier physical-phone Dev checks are not final-binary proof.
+
+## Build 56 Android acceptance and accessibility follow-up
+
+PR #116 merged as `3902ba201ece748c5b458f0824664ad1682d8a22`. The separately
+approved ordinary Staging pair completed as 1.0.16 (56), with no overage or
+production changes. Android build `2bc92c26-4171-40a9-80c5-cda3ba43bbe2` was
+installed on the API 36 emulator; iOS build
+`2cf5b953-cf30-4d26-a01d-d3ddebea155f` remains subject to owner device acceptance.
+
+Android's signed standalone binary passed required-field gating, profile save and
+offline cache retention, suggestion submission/readback, native camera capture and
+retake, and photo upload to the feed. An emulator-only offline upload failure kept
+the photo available for explicit retry. An offline comment retained its uncertain
+payload; reconnect did not submit it automatically, and explicit retry produced one
+comment. Offline reaction failure restored the prior selection; online retry saved
+the chosen reaction. Photo, comment count and reaction survived cold restart.
+Staging push delivery was freshly verified disabled before these synthetic writes;
+both emulator radios were restored afterward.
+
+The binary exposed a shared accessibility defect: React Native Android 0.86.3 can
+retain the native content description when an explicit loading label is removed.
+The follow-up keeps an explicit current action label in every state; rich children
+require their own label. In the existing Doji Dev client against Staging, native
+accessibility dumps verified `Submit to pool` after success, `Retry original idea`
+after failure, and `Submit to pool` after successful retry. No new native build was
+started. This source fix is **not included in build 56**.
+
+Follow-up local checks passed: 328 Jest suites / 5,812 tests (including 21 shared
+button tests), complete root typecheck, lint, size, hygiene and diff whitespace.
+These are local results, not protected exact-head CI or a new 17-budget coverage
+qualification. Private screenshots and accessibility dumps remain outside Git.
+No physical Android/TalkBack listening or affected-Samsung acceptance is claimed.
+The expired-window case was not rerun in build 56: the owner’s active multi-day
+iPhone test was left unchanged. Recovery/email, purchases and push delivery were
+not exercised. Review/CI and explicit approval still precede any replacement build.

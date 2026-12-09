@@ -15,9 +15,12 @@ import { Text } from './Text';
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
-type Props = {
+type ButtonLabel =
+  | { children: string | number | readonly (string | number)[]; accessibilityLabel?: string }
+  | { children: ReactNode; accessibilityLabel: string };
+
+type Props = ButtonLabel & {
   onPress: () => void;
-  children: React.ReactNode;
   variant?: Variant;
   size?: Size;
   loading?: boolean;
@@ -27,7 +30,6 @@ type Props = {
   fullWidth?: boolean;
   /** Shown to the left of the label (hidden while loading). */
   leftIcon?: ReactNode;
-  accessibilityLabel?: string;
 };
 
 export function Button({
@@ -44,6 +46,10 @@ export function Button({
   accessibilityLabel,
 }: Props) {
   const { colors } = useTheme();
+  // Android can retain a removed content description; explicitly restore the action name.
+  // Non-text children require their own label instead of guessing component contents.
+  const actionLabel = accessibilityLabel ?? React.Children.toArray(children).join('');
+  const spokenLabel = loading ? accessibilityLabel ?? loadingLabel ?? actionLabel : actionLabel;
 
   const handlePress = () => {
     if (disabled || loading) return;
@@ -92,7 +98,7 @@ export function Button({
       activeOpacity={0.85}
       disabled={disabled || loading}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? (loading ? loadingLabel ?? (typeof children === 'string' ? children : undefined) : undefined)}
+      accessibilityLabel={spokenLabel}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={[
         styles.base,
