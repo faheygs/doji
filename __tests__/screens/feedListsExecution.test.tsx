@@ -65,6 +65,7 @@ let mockFeed: Paged<Post>, mockFriends: Paged<FriendListRow>;
 let mockEvent: { data?: UserEvent; isLoading: boolean },
   mockUpcoming: { data?: { fires_at: string } };
 let mockRanks: {
+  isPending?: boolean; isPaused?: boolean;
   data?: LeaderboardEntry[];
   isLoading: boolean;
   isError: boolean;
@@ -472,7 +473,8 @@ it.each(['poll', 'wyr', 'photo', 'video', 'task', 'format', 'unknown'])(
     ).toBeTruthy();
   },
 );
-it.each(['empty', 'loading', 'transient', 'denied'])('rank handles %s reads and retry', (state) => {
+it.each(['empty', 'loading', 'paused', 'transient', 'denied'])('rank handles %s reads and retry', (state) => {
+  if (state === 'paused') { mockRanks.isPending = true; mockRanks.isPaused = true; }
   if (state === 'loading') mockRanks.isLoading = true;
   if (state === 'transient' || state === 'denied') {
     mockRanks.data = [rank(4)];
@@ -482,6 +484,10 @@ it.each(['empty', 'loading', 'transient', 'denied'])('rank handles %s reads and 
     });
   }
   const ui = render(shell(<Rank />));
+  if (state === 'paused') {
+    expect(ui.getByText('Waiting for a connection')).toBeTruthy();
+    expect(ui.queryByText("You're early")).toBeNull();
+  }
   if (state === 'empty') {
     expect(ui.getByText("You're early")).toBeTruthy();
     fireEvent.press(ui.getByText('All time'));

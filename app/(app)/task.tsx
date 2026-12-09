@@ -3,11 +3,14 @@ import { View, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Spacing, Radius } from '../../constants/theme';
+import { Spacing } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { TAB_SCREEN_SAFE_AREA_EDGES } from '../../lib/safeAreaLayout';
 import { Text } from '../../components/ui/Text';
 import { Input } from '../../components/ui/Input';
+import { Button } from '../../components/ui/Button';
+import { useParticipationAvailability } from '../../hooks/useParticipationAvailability';
+import { canSubmitChallenge } from '../../lib/participationGate';
 import { AppKeyboardAwareScrollView } from '../../components/ui/AppKeyboardAwareScrollView';
 import { IconClose } from '../../components/icons/Icons';
 import { useUserEvent, useCreatePost } from '../../hooks/useUserEvent';
@@ -23,13 +26,14 @@ export default function TaskScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { data: userEvent, isLoading, isError, refetch } = useUserEvent();
-  const createPost = useCreatePost();
+  const createPost = useCreatePost(userEvent?.id);
+  const available = useParticipationAvailability(userEvent);
   const [answer, setAnswer] = useState('');
   const [submitError, setSubmitError] = useState<{ title?: string; message: string } | null>(null);
 
   const challenge = userEvent?.challenge;
   const answerValidation = useMemo(() => required(answer, 'Enter an answer.'), [answer]);
-  const canSubmit = answerValidation.ok && !createPost.isPending;
+  const canSubmit = (createPost.uncertain || (available && answerValidation.ok)) && !createPost.isPending;
 
   useEffect(() => {
     if (isLoading) return;
@@ -41,12 +45,12 @@ export default function TaskScreen() {
   }, [isLoading, userEvent, router]);
 
   const handleSubmit = useCallback(async () => {
-    if (!userEvent || !answer.trim()) return;
+    if (!userEvent || createPost.isPending || (!createPost.uncertain && (!canSubmitChallenge(userEvent) || !answer.trim()))) return;
     setSubmitError(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
     createPost.mutate(
-      {
+      createPost.pendingInput ?? {
         userEventId: userEvent.id,
         photoUri: null,
         frontPhotoUri: null,
@@ -89,13 +93,6 @@ export default function TaskScreen() {
         title: { textAlign: 'center' },
         inputWrap: { flex: 1, minHeight: 120 },
         footer: { width: '100%', paddingVertical: Spacing.lg },
-        submitButton: {
-          width: '100%',
-          height: 52,
-          borderRadius: Radius.md,
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
       }),
     [colors],
   );
@@ -160,7 +157,8 @@ export default function TaskScreen() {
             <View style={styles.inputWrap}>
               <Input
                 placeholder="Type your answer..."
-                value={answer}
+                value={createPost.pendingInput?.caption ?? answer}
+                editable={!createPost.locked && !createPost.isPending}
                 onChangeText={(value) => {
                   setAnswer(value);
                   setSubmitError(null);
@@ -175,29 +173,18 @@ export default function TaskScreen() {
             {submitError ? (
               <InlineFeedback title={submitError.title} message={submitError.message} />
             ) : null}
+            {createPost.uncertain && !submitError ? <InlineFeedback message="Submission not confirmed. Retry your original answer or return to the feed to check its status." /> : null}
             <View style={styles.footer}>
-              <TouchableOpacity
+              <Button
                 onPress={handleSubmit}
+                accessibilityLabel={createPost.uncertain ? 'Retry original answer' : 'Submit answer'}
                 disabled={!canSubmit}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel="Submit answer"
-                accessibilityState={{ disabled: !canSubmit, busy: createPost.isPending }}
-                style={[
-                  styles.submitButton,
-                  {
-                    backgroundColor: canSubmit ? colors.primary : colors.surfaceMuted,
-                  },
-                ]}
+                loading={createPost.isPending}
+                loadingLabel="Submitting answer…"
+                fullWidth
               >
-                {createPost.isPending ? (
-                  <ActivityIndicator color={colors.onPrimary} />
-                ) : (
-                  <Text variant="label" color={canSubmit ? colors.onPrimary : colors.textTertiary}>
-                    Submit Answer
-                  </Text>
-                )}
-              </TouchableOpacity>
+                {createPost.uncertain ? 'Retry original answer' : 'Submit Answer'}
+              </Button>
             </View>
           </View>
         </AppKeyboardAwareScrollView>

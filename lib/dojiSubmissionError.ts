@@ -8,6 +8,10 @@ export type DojiSubmissionErrorCopy = {
 type SubmissionStage = 'upload' | 'submit';
 const stages = new WeakMap<object, SubmissionStage>();
 
+export function isUploadFailure(error: unknown): boolean {
+  return Boolean(error && typeof error === 'object' && stages.get(error) === 'upload');
+}
+
 /** Preserve the original failure and its diagnostic evidence, not a new wrapper. */
 export async function atSubmissionStage<T>(stage: SubmissionStage, work: () => Promise<T>): Promise<T> {
   try { return await work(); }
@@ -75,7 +79,7 @@ export function dojiSubmissionErrorCopy(error: unknown): DojiSubmissionErrorCopy
   }
 
   return {
-    title: "Couldn't submit",
-    message: 'Doji couldn’t complete this request. Return to the feed to check your status, or try this answer again.',
+    title: 'We couldn’t confirm your submission',
+    message: 'Doji didn’t return a confirmation. You can retry this same answer or return to the feed to check its status.',
   };
 }

@@ -134,11 +134,20 @@ test('empty sheets and confirmed sends do not accumulate permanent recovery cach
   empty.unmount();
   expect(client.getQueryData(['commentSubmission', 'self', 'post'])).toBeUndefined();
   let finish!: (row: Comment) => void;
-  mutateAsync.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  mutateAsync.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
   const pending = setup();
-  act(() => { pending.result.current.submit('Hello', null, null); });
+  act(() => {
+    pending.result.current.submit('Hello', null, null);
+  });
   pending.unmount();
   expect(client.getQueryData(['commentSubmission', 'self', 'post'])).toBeDefined();
-  await act(async () => { finish(receipt); });
+  await act(async () => {
+    finish(receipt);
+  });
   expect(client.getQueryData(['commentSubmission', 'self', 'post'])).toBeUndefined();
 });

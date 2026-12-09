@@ -80,6 +80,7 @@ test('manual edge reads are single-flight and refused offline', async () => {
     await work;
   });
   act(() => onlineManager.setOnline(false));
+  expect(result.current.isPaused).toBe(true);
   await act(async () => result.current.load('latest'));
   expect(read).toHaveBeenCalledTimes(2);
 });

@@ -317,7 +317,7 @@ it.each([false, true])('handles clear-history failure=%s without losing feedback
   const ui = render(<NotificationSheet {...props} />);
   await act(async () => fireEvent.press(ui.getByText('Clear notifications')));
   expect(clear).toHaveBeenCalledTimes(1);
-  expect(Boolean(ui.queryByText("Couldn't update notifications. Try again."))).toBe(fail);
+  expect(Boolean(ui.queryByText('Clearing notifications could not be confirmed. Check your connection before trying again.'))).toBe(fail);
   ui.rerender(<NotificationSheet {...props} isClearing />);
   fireEvent.press(ui.getByRole('button', { disabled: true }));
   expect(clear).toHaveBeenCalledTimes(1);
@@ -339,7 +339,7 @@ it.each([false, true])('handles swipe dismissal failure=%s with exact item key',
   const actionUI = render(actions);
   await act(async () => fireEvent.press(actionUI.getByText('Dismiss')));
   expect(dismiss).toHaveBeenCalledWith('notification');
-  expect(Boolean(ui.queryByText("Couldn't update notifications. Try again."))).toBe(fail);
+  expect(Boolean(ui.queryByText('Dismissing this notification could not be confirmed. Check your connection before trying again.'))).toBe(fail);
 });
 it.each(['comment', 'comment_like', 'mention', 'comment_reply', 'poll_vote'] as const)(
   'opens %s actor separately from its destination',

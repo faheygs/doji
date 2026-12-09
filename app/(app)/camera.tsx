@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { View, TouchableOpacity, Platform, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera } from 'expo-camera';
@@ -24,6 +24,8 @@ import { ConnectedDojiContributorCredit } from '../../components/challenge/DojiC
 import { InlineFeedback } from '../../components/ui/InlineFeedback';
 import { cameraScreenStyles as styles } from '../../components/challenge/cameraScreenStyles';
 import { preparePostImage } from '../../utils/upload';
+import { useParticipationAvailability } from '../../hooks/useParticipationAvailability';
+import { canSubmitChallenge } from '../../lib/participationGate';
 type FlowStep = 'chooseSource' | 'preview';
 const pickerQuality = 1 as const;
 export default function CameraScreen() {
@@ -31,7 +33,9 @@ export default function CameraScreen() {
   const { colors } = useTheme();
   const [flowStep, setFlowStep] = useState<FlowStep>('chooseSource');
   const [caption, setCaption] = useState('');
-  const [libraryBusy, setLibraryBusy] = useState(false);
+  const [mediaAction, setMediaAction] = useState<'camera' | 'library' | null>(null);
+  const mediaBusy = useRef(false);
+  const libraryBusy = mediaAction !== null;
   const [actionError, setActionError] = useState<{ title?: string; message: string } | null>(null);
   const {
     data: userEvent,
@@ -48,7 +52,8 @@ export default function CameraScreen() {
     setCapturedVideoUri,
     clearCaptures,
   } = useChallengeStore();
-  const createPost = useCreatePost();
+  const createPost = useCreatePost(userEvent?.id);
+  const available = useParticipationAvailability(userEvent);
   const challenge = userEvent?.challenge;
   const needPhoto = challenge?.requires_photo ?? true;
   const needVideo = challenge?.requires_video ?? false;
@@ -56,6 +61,16 @@ export default function CameraScreen() {
   useEffect(() => {
     clearCaptures();
   }, [clearCaptures]);
+
+  useEffect(() => {
+    const original = createPost.pendingInput;
+    if (!original) return;
+    if (original.photoUri && typeof original.photoUri !== 'string') setCapturedPhoto(original.photoUri);
+    if (original.frontPhotoUri && typeof original.frontPhotoUri !== 'string') setCapturedFrontPhoto(original.frontPhotoUri);
+    setCapturedVideoUri(original.videoUri);
+    setCaption(original.caption);
+    setFlowStep('preview');
+  }, [createPost.pendingInput, setCapturedPhoto, setCapturedFrontPhoto, setCapturedVideoUri]);
 
   useEffect(() => {
     if (userEventLoading) return;
@@ -72,9 +87,10 @@ export default function CameraScreen() {
   }, [userEvent, userEventLoading, userEventFetching, router]);
 
   const pickFromLibrary = useCallback(async () => {
-    if (!userEvent || libraryBusy) return;
+    if (!userEvent || mediaBusy.current) return;
+    mediaBusy.current = true;
     setActionError(null);
-    setLibraryBusy(true);
+    setMediaAction('library');
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
@@ -130,10 +146,10 @@ export default function CameraScreen() {
         message: 'The photo could not be prepared. Try again or choose a different photo.',
       });
     } finally {
-      setLibraryBusy(false);
+      mediaBusy.current = false;
+      setMediaAction(null);
     }
   }, [
-    libraryBusy,
     userEvent,
     needPhoto,
     needVideo,
@@ -143,9 +159,10 @@ export default function CameraScreen() {
   ]);
 
   const openCameraCapture = useCallback(async () => {
-    if (!userEvent || libraryBusy) return;
+    if (!userEvent || mediaBusy.current) return;
+    mediaBusy.current = true;
     setActionError(null);
-    setLibraryBusy(true);
+    setMediaAction('camera');
     try {
       let photoReady = Boolean(capturedPhoto);
       const cameraPermission = await ImagePicker.requestCameraPermissionsAsync();
@@ -201,10 +218,10 @@ export default function CameraScreen() {
         message: 'The phone camera could not finish the capture. Try again or use your library.',
       });
     } finally {
-      setLibraryBusy(false);
+      mediaBusy.current = false;
+      setMediaAction(null);
     }
   }, [
-    libraryBusy,
     capturedPhoto,
     capturedVideoUri,
     needPhoto,
@@ -216,6 +233,7 @@ export default function CameraScreen() {
   ]);
 
   const handleRetake = () => {
+    if (createPost.locked || createPost.isPending) return;
     clearCaptures();
     setCaption('');
     setActionError(null);
@@ -223,23 +241,23 @@ export default function CameraScreen() {
   };
 
   const handlePost = async () => {
-    if (!userEvent) return;
+    if (!userEvent || createPost.isPending || (!createPost.uncertain && !canSubmitChallenge(userEvent))) return;
     setActionError(null);
-    if (challenge?.requires_photo && !capturedPhoto) {
+    if (!createPost.uncertain && challenge?.requires_photo && !capturedPhoto) {
       setActionError({ message: 'Add the required photo before sharing.' });
       return;
     }
-    if (challenge?.requires_video && !capturedVideoUri) {
+    if (!createPost.uncertain && challenge?.requires_video && !capturedVideoUri) {
       setActionError({ message: 'Add the required video before sharing.' });
       return;
     }
-    if (challenge?.requires_text && !caption.trim()) {
+    if (!createPost.uncertain && challenge?.requires_text && !caption.trim()) {
       setActionError({ message: 'Add the required caption before sharing.' });
       return;
     }
 
     createPost.mutate(
-      {
+      createPost.pendingInput ?? {
         userEventId: userEvent.id,
         photoUri: capturedPhoto,
         frontPhotoUri: capturedFrontPhoto,
@@ -267,7 +285,7 @@ export default function CameraScreen() {
     if (!captionRequired) return { ok: true as const };
     return required(caption, 'Add a caption for this challenge.');
   }, [captionRequired, caption]);
-  const canPost = canPreview && (!captionRequired || captionValidation.ok) && !createPost.isPending;
+  const canPost = (createPost.uncertain || (available && canPreview && (!needPhoto || Boolean(capturedPhoto)) && (!needVideo || Boolean(capturedVideoUri)) && captionValidation.ok)) && !createPost.isPending;
 
   if (userEventLoading) {
     return (
@@ -295,7 +313,7 @@ export default function CameraScreen() {
     );
   }
 
-  if (flowStep === 'chooseSource') {
+  if (flowStep === 'chooseSource' && !createPost.uncertain) {
     const webHint = Platform.OS === 'web' ? 'Use your photo library.' : '';
     return (
       <SafeAreaView
@@ -337,7 +355,8 @@ export default function CameraScreen() {
                 onPress={() => void openCameraCapture()}
                 fullWidth
                 size="lg"
-                loading={libraryBusy}
+                loading={mediaAction === 'camera'}
+                loadingLabel="Opening camera…"
                 disabled={libraryBusy}
               >
                 Use phone camera
@@ -348,7 +367,8 @@ export default function CameraScreen() {
               variant={Platform.OS === 'web' ? 'primary' : 'secondary'}
               fullWidth
               size="lg"
-              loading={libraryBusy}
+              loading={mediaAction === 'library'}
+              loadingLabel="Opening library…"
               disabled={libraryBusy}
             >
               Choose from library
@@ -372,6 +392,7 @@ export default function CameraScreen() {
             <View style={styles.previewHeader}>
               <TouchableOpacity
                 onPress={handleRetake}
+                disabled={createPost.locked || createPost.isPending}
                 hitSlop={16}
                 style={styles.previewHeaderBtn}
                 accessibilityRole="button"
@@ -425,6 +446,7 @@ export default function CameraScreen() {
                 captionRequired ? 'Add a caption (required)…' : 'Add a caption... (optional)'
               }
               value={caption}
+              editable={!createPost.locked && !createPost.isPending}
               onChangeText={(value) => {
                 setCaption(value);
                 setActionError(null);
@@ -435,14 +457,16 @@ export default function CameraScreen() {
               hint={captionRequired ? 'Caption required for this challenge' : undefined}
             />
             {actionError ? <InlineFeedback {...actionError} /> : null}
+            {createPost.uncertain && !actionError ? <InlineFeedback message="Submission not confirmed. Retry your original photo and caption or return to the feed to check its status." /> : null}
             <Button
               onPress={handlePost}
               loading={createPost.isPending}
+              loadingLabel="Posting…"
               fullWidth
               size="lg"
               disabled={!canPost}
             >
-              Share
+              {createPost.uncertain ? 'Retry original post' : 'Share'}
             </Button>
           </View>
         </AppKeyboardAwareScrollView>

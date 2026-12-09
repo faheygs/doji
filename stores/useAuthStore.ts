@@ -96,7 +96,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   signOut: async () => {
     const signedOutUserId = get().session?.user?.id;
-    closeRealtimeConnection();
     try {
       if (!isEmployeeSession(get().session)) {
         const { unregisterCurrentPushInstallation } = await import('../lib/pushNotifications');
@@ -106,8 +105,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Signing out must still succeed if token cleanup is temporarily offline.
       // A later registration atomically transfers ownership away from this user.
     }
-    // Sign out this installation only, preserving the member's other devices.
-    await supabase.auth.signOut({ scope: 'local' });
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    closeRealtimeConnection();
     cancelScheduledInvalidations(queryClient);
     queryClient.clear();
     if (signedOutUserId) {

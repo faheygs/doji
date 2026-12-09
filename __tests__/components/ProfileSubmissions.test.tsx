@@ -55,3 +55,12 @@ test('shared recovery control preserves feedback and prevents duplicate retry ta
   view.rerender(<ReadFailureFeedback message="Could not load friends." retrying={false} onRetry={retry} />);
   fireEvent.press(view.getByLabelText('Try loading again')); expect(retry).toHaveBeenCalledTimes(1);
 });
+
+test('offline pending submissions do not spin indefinitely and retain previously loaded history', () => {
+  const view = render(<ProfileSubmissions {...defaults} isPending isPaused />);
+  expect(view.getByText('Waiting for a connection')).toBeTruthy();
+  expect(view.queryByLabelText('Loading submissions')).toBeNull();
+  view.rerender(<ProfileSubmissions {...defaults} data={data} isPaused />);
+  expect(view.getByText('My saved idea')).toBeTruthy();
+  expect(view.getByText('Waiting for a connection')).toBeTruthy();
+});

@@ -307,7 +307,7 @@ describe.each([false, true])('profile settings dark=%s', (dark) => {
     const ui = render(shell(<Shop />));
     fireEvent.press(ui.UNSAFE_getAllByType(ShopCatalogCard)[1]);
     await act(async () => ui.UNSAFE_getByType(PurchaseConfirmSheet).props.onConfirm());
-    expect(ui.getByText(/Could not complete this purchase/)).toBeTruthy();
+    expect(ui.getByText(/Purchase could not be confirmed/)).toBeTruthy();
     act(() => ui.UNSAFE_getByType(PurchaseConfirmSheet).props.onClose());
     expect(ui.UNSAFE_getByType(PurchaseConfirmSheet).props.visible).toBe(false);
     await act(async () => ui.UNSAFE_getByType(PurchaseConfirmSheet).props.onConfirm());

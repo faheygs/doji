@@ -117,7 +117,7 @@ export default function AppearanceScreen() {
       } else if (isShopItemOwned(owned, key)) {
         // The equip RPC owns cosmetic authorization and the optimistic profile
         // patch; do not issue a second profile command for the same choice.
-        void equip.mutateAsync(key).catch(() => {});
+        void equip.mutateAsync(key).catch(() => setSaveError('Could not confirm your appearance change. Check your connection and current appearance before trying again.'));
       }
     },
     [setAccentTheme, equip, owned, blocked],

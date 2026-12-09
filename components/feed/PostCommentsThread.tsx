@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   type TextInput,
   ActivityIndicator,
-  Platform,
   Keyboard,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,9 +20,12 @@ import { AppTextInput } from '../ui/AppTextInput';
 import { Avatar } from '../ui/Avatar';
 import { IconHeartSmall, IconMoreVertical } from '../icons/Icons';
 import { InlineFeedback } from '../ui/InlineFeedback';
+import { PausedReadFeedback } from '../ui/PausedReadFeedback';
 import { MentionAutocomplete } from '../comments/MentionAutocomplete';
 import { CommentBody } from '../comments/CommentBody';
 import { CommentActionSheet } from '../comments/CommentActionSheet';
+import { CommentEditRecovery } from '../comments/CommentEditRecovery';
+import { filterContent } from '../../lib/contentFilter';
 import { InlineCommentList } from '../comments/InlineCommentList';
 import { inlineCommentPagingEnabled } from '../../lib/inlineCommentFeature';
 import type { CommentPageRow } from '../../lib/commentWindow';
@@ -50,7 +52,6 @@ import { useAppDialog } from '../../contexts/DialogContext';
 import { ListRowsSkeleton } from '../ui/LoadingSkeletons';
 import { useCommentSubmission } from '../../hooks/useCommentSubmission';
 import { useCommentPostScroll } from '../../hooks/useCommentPostScroll';
-import { filterContent } from '../../lib/contentFilter';
 import {
   buildCommentRows,
   replyRootId,
@@ -285,6 +286,7 @@ function PostCommentsThreadBody({
   const me = useAuthStore((s) => s.session?.user?.id);
   const {
     data: commentPages,
+    isPending, isPaused,
     isLoading,
     isError,
     error,
@@ -316,10 +318,11 @@ function PostCommentsThreadBody({
   useEffect(() => {
     if (!INLINE_COMMENT_PAGING_ENABLED) submission.acknowledge(new Set(comments.map(comment => comment.id)));
   }, [INLINE_COMMENT_PAGING_ENABLED, comments, submission]);
-  const editComment = useEditComment();
+  const editComment = useEditComment(postId);
   const deleteComment = useDeleteComment();
   const { mutateAsync: toggleLike } = useToggleCommentLike();
   const [draft, setDraft] = useState('');
+  const [restoredReply, setRestoredReply] = useState<{ parentId: string | null; replyToCommentId: string | null } | null>(null);
   const [replyingTo, setReplyingTo] = useState<CommentWithMeta | null>(null);
   const [editingComment, setEditingComment] = useState<CommentWithMeta | null>(null);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
@@ -342,6 +345,7 @@ function PostCommentsThreadBody({
   const isPostOwner = Boolean(me && postOwnerId && me === postOwnerId);
   const composerLocked = (commentsDisabled && !isPostOwner) || (INLINE_COMMENT_PAGING_ENABLED && !windowReadable);
 
+
   useEffect(() => {
     if (!fetchEnabled && embedInSheet) {
       Keyboard.dismiss();
@@ -363,6 +367,7 @@ function PostCommentsThreadBody({
   );
 
   const onReply = useCallback((c: CommentWithMeta) => {
+    setRestoredReply(null);
     setComposerError('');
     setEditingComment(null);
     setReplyingTo(c);
@@ -381,6 +386,7 @@ function PostCommentsThreadBody({
   }, [onReport, openReport]);
 
   const onEdit = useCallback((c: CommentWithMeta) => {
+    setRestoredReply(null);
     setComposerError('');
     setReplyingTo(null);
     setEditingComment(c);
@@ -391,7 +397,9 @@ function PostCommentsThreadBody({
 
   const onDelete = useCallback(
     (c: CommentWithMeta) => {
-      deleteComment.mutate({ postId, commentId: c.id, feedAudience });
+      setComposerError('');
+      void deleteComment.mutateAsync({ postId, commentId: c.id, feedAudience })
+        .catch(() => setComposerError('Comment deletion could not be confirmed. Check your connection and whether the comment is still visible before trying again.'));
     },
     [deleteComment, feedAudience, postId],
   );
@@ -445,6 +453,7 @@ function PostCommentsThreadBody({
     setReplyingTo(null);
     setEditingComment(null);
     setDraft('');
+    setRestoredReply(null);
     setMentionQuery(null);
   }, []);
 
@@ -460,15 +469,17 @@ function PostCommentsThreadBody({
 
   const send = useCallback(() => {
     const rawBody = draft.trim();
-    if (!rawBody || addComment.isPending || submission.busy || editComment.isPending || composerLocked) return;
+    if (!rawBody || addComment.isPending || submission.busy || editComment.isPending || editComment.uncertain || composerLocked) return;
     if (editingComment) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       editComment.mutate(
         { postId, commentId: editingComment.id, body: rawBody },
         {
-          onSuccess: cancelComposerState,
-          onError: (err: Error) => {
-            setComposerError(err.message || 'Could not save your comment. Try again.');
+          onSuccess: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            cancelComposerState();
+          },
+          onError: () => {
+            setComposerError('Comment update could not be confirmed. Your edit is still here; check your connection and the comment before trying again.');
           },
         },
       );
@@ -476,7 +487,7 @@ function PostCommentsThreadBody({
     }
     const check = filterContent(rawBody);
     if (!check.ok) { setComposerError(check.reason); return; }
-    const submitted = submission.submit(rawBody, replyingTo ? replyRootId(replyingTo) : null, replyingTo?.id ?? null);
+    const submitted = submission.submit(rawBody, restoredReply?.parentId ?? (replyingTo ? replyRootId(replyingTo) : null), restoredReply?.replyToCommentId ?? replyingTo?.id ?? null);
     if (submitted) {
       if (!replyingTo) setScrollToSubmission(submitted);
       Haptics.selectionAsync();
@@ -494,6 +505,7 @@ function PostCommentsThreadBody({
     cancelComposerState,
     finishPostedComposer,
     submission,
+    restoredReply,
   ]);
 
   const styles = useMemo(
@@ -524,28 +536,24 @@ function PostCommentsThreadBody({
         inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.sm },
         input: {
           flex: 1,
-          minHeight: 44,
+          minHeight: 48,
           maxHeight: 120,
           borderWidth: StyleSheet.hairlineWidth,
           borderColor: colors.hairline,
           borderRadius: Radius.md,
           paddingHorizontal: Spacing.sm,
-          paddingVertical: Platform.OS === 'ios' ? Spacing.sm : Spacing.xs,
+          paddingVertical: 13,
           color: colors.text,
           backgroundColor: colors.background,
           fontSize: 16,
+          lineHeight: 20,
+          textAlignVertical: 'top',
+          includeFontPadding: false,
         },
         inputActive: {
           borderColor: colors.primary,
           borderWidth: 1.5,
         },
-        send: {
-          paddingHorizontal: Spacing.md,
-          paddingVertical: Spacing.sm,
-          borderRadius: Radius.md,
-          backgroundColor: colors.primary,
-        },
-        sendDisabled: { opacity: 0.45 },
         lockedNote: {
           paddingVertical: Spacing.sm,
           alignItems: 'center',
@@ -629,7 +637,7 @@ function PostCommentsThreadBody({
           replyTargetId={replyingTo ? replyRootId(replyingTo) : undefined}
           renderComment={renderInlineComment} onAvailability={setWindowReadable}
           submissions={submission.entries} onObserved={submission.acknowledge} scrollToSubmission={scrollToSubmission} />
-      ) : isLoading ? (
+      ) : isPending && isPaused ? <PausedReadFeedback paused subject="comments" /> : isLoading ? (
         <ListRowsSkeleton rows={4} label="Loading comments" />
       ) : blockingReadError ? (
         <View style={[styles.flex1, styles.centered]}>
@@ -698,7 +706,7 @@ function PostCommentsThreadBody({
           </View>
         ) : (
           <>
-            {replyingTo ? (
+            {replyingTo || restoredReply?.parentId ? (
               <View style={styles.replyBanner}>
                 <Text
                   variant="micro"
@@ -706,7 +714,7 @@ function PostCommentsThreadBody({
                   numberOfLines={1}
                   style={{ flex: 1, fontWeight: '600' }}
                 >
-                  Replying to {replyingTo.profile?.username ?? 'user'}
+                  {replyingTo ? `Replying to ${replyingTo.profile?.username ?? 'user'}` : 'Editing your failed reply'}
                 </Text>
                 <TouchableOpacity onPress={cancelComposerState} accessibilityRole="button">
                   <Text variant="micro" color={colors.primary} style={{ fontWeight: '600' }}>
@@ -752,38 +760,42 @@ function PostCommentsThreadBody({
                 style={[styles.input, inputBorderStyle]}
                 multiline
                 maxLength={MAX_LEN}
-                editable={!composerLocked && !addComment.isPending && !editComment.isPending && Boolean(me)}
+                editable={!composerLocked && !addComment.isPending && !editComment.isPending && !editComment.uncertain && Boolean(me)}
               />
-              <TouchableOpacity
+              <Button
                 onPress={send}
-                disabled={composerLocked || !draft.trim() || composerBusy || !me}
-                style={[styles.send, (composerLocked || !draft.trim() || composerBusy || !me) && styles.sendDisabled]}
-                accessibilityRole="button"
+                size="sm"
+                disabled={composerLocked || !draft.trim() || composerBusy || editComment.uncertain || !me}
+                loading={editComment.isPending}
+                loadingLabel="Saving…"
                 accessibilityLabel={editingComment ? 'Save comment' : 'Send comment'}
               >
-                {editComment.isPending ? (
-                  <ActivityIndicator color={colors.onPrimary} size="small" />
-                ) : (
-                  <Text variant="label" style={{ color: colors.onPrimary }}>
-                    {editingComment ? 'Save' : 'Post'}
-                  </Text>
-                )}
-              </TouchableOpacity>
+                {editingComment ? 'Save' : 'Post'}
+              </Button>
             </View>
-            {composerError ? (
+            <CommentEditRecovery mutation={editComment} onSaved={() => { setComposerError(''); cancelComposerState(); }} />
+            {composerError && !editComment.uncertain ? (
               <InlineFeedback message={composerError} testID="comment-composer-error" />
             ) : null}
             {submission.entries.filter(entry => entry.state === 'unconfirmed').map(entry => (
               <View key={entry.key} style={{ gap: Spacing.xs }}>
-                <InlineFeedback message="Couldn’t confirm this comment. Retry sends the same comment, without creating a duplicate." />
+                <InlineFeedback message={entry.feedback ?? 'Couldn’t confirm this comment. Retry sends the same comment, without creating a duplicate.'} />
                 <Text variant="bodySmall" numberOfLines={3}>{entry.variables.body}</Text>
                 <Button size="sm" variant="secondary" onPress={() => submission.retry(entry.key)} disabled={composerLocked}>Retry comment</Button>
               </View>
             ))}
             {submission.entries.filter(entry => entry.state === 'rejected').map(entry => (
               <View key={entry.key} style={{ gap: Spacing.xs }}>
-                <InlineFeedback message="This comment wasn’t accepted. Check whether comments are available and review your text." />
+                <InlineFeedback message={entry.feedback ?? 'This comment wasn’t accepted. Check whether comments are available and review your text.'} />
                 <Text variant="bodySmall" numberOfLines={3}>{entry.variables.body}</Text>
+                <Button size="sm" variant="secondary" disabled={Boolean(draft) || composerBusy || composerLocked} onPress={() => {
+                  setDraft(entry.variables.body);
+                  setReplyingTo(null);
+                  setEditingComment(null);
+                  setRestoredReply({ parentId: entry.variables.parentId ?? null, replyToCommentId: entry.variables.replyToCommentId ?? null });
+                  submission.dismiss(entry.key);
+                  focusComposer();
+                }}>Edit failed comment</Button>
                 <Button size="sm" variant="secondary" onPress={() => submission.dismiss(entry.key)}>Dismiss failed comment</Button>
               </View>
             ))}
@@ -792,7 +804,7 @@ function PostCommentsThreadBody({
               color={draft.length >= MAX_LEN ? colors.error : colors.textTertiary}
               style={styles.composerHint}
             >
-              {draft.trim().length === 0 && draft.length > 0
+              {restoredReply?.parentId ? 'Editing your failed reply · ' : ''}{draft.trim().length === 0 && draft.length > 0
                 ? 'Comment cannot be empty'
                 : `${draft.length}/${MAX_LEN}`}
             </Text>

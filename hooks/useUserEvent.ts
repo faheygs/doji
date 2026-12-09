@@ -10,7 +10,8 @@ import { scheduleQueryInvalidation } from '../lib/queryInvalidationBatcher';
 import { runMemberRead } from '../lib/runMemberRead';
 import { getCommittedPostReceipt } from '../lib/dojiWriteReceipt';
 import { executeCommand } from '../lib/commandGateway';
-import { atSubmissionStage } from '../lib/dojiSubmissionError';
+import { atSubmissionStage, isUploadFailure } from '../lib/dojiSubmissionError';
+import { useActionIntent } from './useActionIntent';
 import { beginSubmissionJourney, submissionStep, validateSubmissionContent } from '../lib/submissionJourney';
 
 export function useUserEvent() {
@@ -44,12 +45,13 @@ type CreatePostPayload = {
   commandId?: string;
 };
 
-export function useCreatePost() {
+export function useCreatePost(userEventId?: string) {
   const queryClient = useQueryClient();
   const session = useAuthStore((s) => s.session);
   const fetchProfile = useAuthStore((s) => s.fetchProfile);
+  const intent = useActionIntent<CreatePostPayload>(`createPost:${userEventId ?? 'current'}`);
 
-  return useMutation({
+  const mutation = useMutation({
     mutationKey: ['createPost'],
     mutationFn: async (payload: CreatePostPayload) => {
       const userId = session?.user?.id;
@@ -57,7 +59,11 @@ export function useCreatePost() {
       const commandId =
         payload.commandId ?? occurrenceCommandId('complete-doji', payload.userEventId);
 
-      return runSingleFlight(commandId, async () => {
+      return intent.run(payload, async (payload, commandId, isCurrent, retrying) => runSingleFlight(commandId, async () => {
+        if (retrying) {
+          const receipt = await getCommittedPostReceipt(payload.userEventId).catch(() => null);
+          if (receipt) return receipt;
+        }
         const journey = beginSubmissionJourney(userId, payload.userEventId);
         validateSubmissionContent(journey, payload.caption);
         submissionStep(journey, 'upload', 'started');
@@ -84,19 +90,19 @@ export function useCreatePost() {
           p_video_url: videoUrl,
           p_visibility: 'friends',
           p_idempotency_key: commandId,
-        });
+        }, { expectedUserId: userId, isCurrent });
 
-        if (postError) {
+        if (postError || !post?.id) {
           submissionStep(journey, 'submit', 'failed', postError);
           submissionStep(journey, 'receipt', 'started');
           const committedPost = await getCommittedPostReceipt(payload.userEventId).catch(() => null);
           if (committedPost) { submissionStep(journey, 'receipt', 'confirmed'); return committedPost; }
           submissionStep(journey, 'receipt', 'failed');
-          throw postError;
+          throw postError ?? new Error('Post confirmation was missing.');
         }
         submissionStep(journey, 'submit', 'confirmed');
         return post;
-      });
+      }), { commandId, rejected: isUploadFailure });
     },
     onSuccess: (_post, payload) => {
       const userId = session?.user?.id;
@@ -128,4 +134,5 @@ export function useCreatePost() {
       void fetchProfile(userId);
     },
   });
+  return { ...mutation, pendingInput: intent.pendingInput, uncertain: intent.uncertain, locked: intent.locked };
 }

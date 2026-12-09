@@ -28,6 +28,8 @@ import { useDismissOnRouteBlur } from '../../hooks/useDismissOnRouteBlur';
 import { AppSheetModal } from '../ui/AppSheetModal';
 import { ListRowsSkeleton } from '../ui/LoadingSkeletons';
 import { SkeletonSwap } from '../ui/SkeletonSwap';
+import { InlineFeedback } from '../ui/InlineFeedback';
+import { actionFailureMessage } from '../../lib/actionFeedback';
 
 type Props = {
   visible: boolean;
@@ -168,8 +170,10 @@ export function CommentLikesSheet({ visible, commentId, onClose }: Props) {
               variant={isPending ? 'ghost' : 'primary'}
               style={styles.addBtn}
               disabled={isPending || sendRequest.isPending}
+              loading={sendRequest.isPending && sendRequest.variables?.addresseeId === item.user_id}
+              loadingLabel="Sending request…"
               onPress={() => {
-                if (isPending || !item.user_id) return;
+                if (isPending || sendRequest.isPending || !item.user_id) return;
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 sendRequest.mutate({ addresseeId: item.user_id }, {
                   onSuccess: () => {
@@ -212,6 +216,7 @@ export function CommentLikesSheet({ visible, commentId, onClose }: Props) {
             </TouchableOpacity>
           </View>
 
+          {sendRequest.isError ? <InlineFeedback message={actionFailureMessage('Friend request', sendRequest.error)} /> : null}
           <SkeletonSwap
             loading={isPending}
             skeleton={<ListRowsSkeleton rows={4} label="Loading likes" />}

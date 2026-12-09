@@ -10,6 +10,7 @@ import { BuyInSheet } from '../../components/economy/BuyInSheet';
 import { KeyboardToolbarProvider } from '../../contexts/KeyboardToolbarContext';
 import { InlineFeedback } from '../../components/ui/InlineFeedback';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { Button } from '../../components/ui/Button';
 import type { Challenge, UserEvent, PollOption } from '../../types/database';
 import { occurrenceCommandId } from '../../lib/idempotency';
 
@@ -71,7 +72,7 @@ const options = [
 ] as PollOption[];
 const forceSubmit = async (ui: ReturnType<typeof render>) => {
   const button = ui
-    .UNSAFE_getAllByType(TouchableOpacity)
+    .UNSAFE_getAllByType(Button)
     .find((x) => /Submit|Pick an option/.test(x.props.accessibilityLabel ?? ''));
   await act(async () => button!.props.onPress());
 };
@@ -200,6 +201,21 @@ describe.each([false, true])('challenge forms dark=%s', (dark) => {
     expect(mockRead.refetch).toHaveBeenCalled();
   });
 });
+it.each([
+  ['task', Task, 'Type your answer...'],
+  ['format', Format, 'Type your answer…'],
+] as const)('disables %s submit when the server-clock window expires while mounted', (kind, Screen, placeholder) => {
+  mockRead.data = event(kind, { answer_rule: { type: 'exact_word_count', count: 2 } });
+  mockRead.data.expires_at = new Date(Date.now() + 2000).toISOString();
+  const ui = render(shell(<Screen />));
+  fireEvent.changeText(ui.getByPlaceholderText(placeholder), 'hello world');
+  expect(ui.getByLabelText('Submit answer')).not.toBeDisabled();
+  act(() => jest.advanceTimersByTime(3000));
+  expect(ui.getByLabelText('Submit answer')).toBeDisabled();
+  fireEvent.press(ui.getByLabelText('Submit answer'));
+  expect(mockPost.mutate).not.toHaveBeenCalled();
+});
+
 it.each([Task, Format, Poll])('shows loading and redirects mismatched challenge type', (Screen) => {
   mockRead.isLoading = true;
   const ui = render(shell(<Screen />));
@@ -366,9 +382,7 @@ describe('challenge entry', () => {
       act(() => jest.advanceTimersByTime(50));
       expect(mockRouter.push).toHaveBeenCalledTimes(error ? 0 : 1);
       if (error)
-        expect(ui.UNSAFE_getByType(BuyInSheet).props.error).toBe(
-          error instanceof Error ? 'denied' : 'Try again.',
-        );
+        expect(ui.UNSAFE_getByType(BuyInSheet).props.error).toMatch(/Joining Doji could not be confirmed/);
       act(() => ui.UNSAFE_getByType(BuyInSheet).props.onClose());
       expect(ui.UNSAFE_getByType(BuyInSheet).props.visible).toBe(false);
     },

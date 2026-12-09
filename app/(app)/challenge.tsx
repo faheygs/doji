@@ -19,6 +19,7 @@ import { useSparksBalance } from '../../hooks/useSparks';
 import { SPARKS_BUY_IN_COST } from '../../constants/sparks';
 import { LiveSparksPill } from '../../components/economy/SparksPill';
 import { BuyInSheet } from '../../components/economy/BuyInSheet';
+import { actionFailureMessage } from '../../lib/actionFeedback';
 import { ChallengeTimer } from '../../components/challenge/ChallengeTimer';
 import { challengeEntryHref } from '../../lib/routes';
 import { useDojiContributor } from '../../hooks/useDojiContributor';
@@ -73,7 +74,7 @@ export default function ChallengeScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       requestAnimationFrame(handleStartChallenge);
     } catch (e) {
-      setBuyInError(e instanceof Error ? e.message : 'Try again.');
+      setBuyInError(actionFailureMessage('Joining Doji', e));
     }
   };
 

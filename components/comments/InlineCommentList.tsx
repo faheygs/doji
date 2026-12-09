@@ -29,6 +29,7 @@ import type { FeedAudience } from '../../lib/feedAudience';
 import { Spacing } from '../../constants/theme';
 import { Text } from '../ui/Text';
 import { Button } from '../ui/Button';
+import { PausedReadFeedback } from '../ui/PausedReadFeedback';
 import { InlineReplyWindow, type ReplyController } from './InlineReplyWindow';
 import type { CommentSubmission } from '../../hooks/useCommentSubmission';
 import { useSubmittedCommentRows } from '../../hooks/useSubmittedCommentRows';
@@ -154,7 +155,7 @@ export function InlineCommentList({
             <Button variant="secondary" size="sm" onPress={() => replies.get(item.rootId)?.retry()}>
               Retry replies
             </Button>
-          ) : submissions.some(entry => entry.row.parent_id === item.rootId && (entry.state === 'sending' || entry.state === 'unconfirmed')) ? null : !item.state?.data || item.state.isPaging ? (
+          ) : item.state?.isPaused ? <PausedReadFeedback paused subject="replies" /> : submissions.some(entry => entry.row.parent_id === item.rootId && (entry.state === 'sending' || entry.state === 'unconfirmed')) ? null : !item.state?.data || item.state.isPaging ? (
             <ActivityIndicator accessibilityLabel="Loading replies" color={colors.textSecondary} />
           ) : null}
         </View>
@@ -164,7 +165,7 @@ export function InlineCommentList({
   );
   if (!root.data || denied) return (
     <View testID="comment-read-status" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.md, gap: Spacing.sm }}>
-      {root.isError ? (
+      {root.isPaused ? <PausedReadFeedback paused subject="comments" /> : root.isError ? (
         <>
           <Text variant="bodySmall" color={colors.textSecondary} style={{ textAlign: 'center' }}>
             Couldn't load comments.

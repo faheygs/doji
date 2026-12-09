@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Toast from 'react-native-toast-message';
 import * as Haptics from 'expo-haptics';
 import { Spacing, Radius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Text } from '../ui/Text';
-import { Button } from '../ui/Button';
+import { actionFailureMessage } from '../../lib/actionFeedback';
+import { ReportSubmissionFooter } from './ReportSubmissionFooter';
 import { KeyboardSafeSheet } from '../ui/KeyboardSafeSheet';
 import { AppTextInput } from '../ui/AppTextInput';
 import { IconCheck, IconChevronRight, IconShield } from '../icons/Icons';
@@ -48,7 +49,7 @@ export function ReportSheet(props: Props) {
         : (targetKind ?? null);
   const { colors } = useTheme();
   const router = useRouter();
-  const report = useReportContent();
+  const report = useReportContent([reportedUserId, postId, commentId, pollVoteId].join(':'));
   const blockUser = useBlockUser();
   const resetReport = report.reset;
   const resetBlock = blockUser.reset;
@@ -167,18 +168,18 @@ export function ReportSheet(props: Props) {
 
   const submit = useCallback(
     (selectedDetail: ReportReasonDetail, selectedNotes?: string) => {
-      if (!target || !reason || submitInFlight.current) return;
+      if (submitInFlight.current || (!report.uncertain && (!target || !reason))) return;
       submitInFlight.current = true;
       setSubmitError('');
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       report.mutate(
-        {
+        report.pendingInput ?? {
           reportedUserId,
           postId,
           commentId,
           pollVoteId,
-          targetKind: target,
-          reason,
+          targetKind: target!,
+          reason: reason!,
           reasonDetail: selectedDetail,
           notes: selectedNotes,
         },
@@ -188,7 +189,7 @@ export function ReportSheet(props: Props) {
             setStep('success');
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           },
-          onError: () => setSubmitError('Could not submit this report. Please try again.'),
+          onError: (error) => setSubmitError(actionFailureMessage('Report submission', error)),
           onSettled: () => { submitInFlight.current = false; },
         },
       );
@@ -220,31 +221,16 @@ export function ReportSheet(props: Props) {
         afterDismiss.current = null;
         action?.();
       }}
-      onBack={canGoBack && !report.isPending ? goBack : undefined}
+      onBack={canGoBack && !report.isPending && !report.locked ? goBack : undefined}
       centeredHeader
       title={step === 'success' ? 'Report sent' : 'Report'}
       heightFraction={0.88}
       footer={
-        report.isPending || submitError || step === 'notes' || step === 'success' ? (
-          <View style={{ gap: Spacing.sm }}>
-            {report.isPending ? <InlineFeedback tone="info" message="Sending your report…" /> : null}
-            {submitError && step !== 'success' ? <InlineFeedback message={submitError} /> : null}
-            {step === 'notes' ? (
-              <Button
-                variant="danger"
-                fullWidth
-                loading={report.isPending}
-                disabled={notes.trim().length < 3 || report.isPending}
-                onPress={() => detail && submit(detail, notes)}
-              >
-                Submit report
-              </Button>
-            ) : step === 'success' ? (
-              <Button fullWidth onPress={resetAndClose}>
-                Done
-              </Button>
-            ) : null}
-          </View>
+        report.isPending || report.uncertain || submitError || step === 'notes' || step === 'success' ? (
+          <ReportSubmissionFooter pending={report.isPending} uncertain={report.uncertain} error={submitError}
+            step={step} notesValid={notes.trim().length >= 3} onDone={resetAndClose}
+            onRetry={() => { if (report.pendingInput) submit(report.pendingInput.reasonDetail, report.pendingInput.notes); }}
+            onSubmit={() => { if (detail) submit(detail, notes); }} />
         ) : undefined
       }
     >
@@ -260,6 +246,7 @@ export function ReportSheet(props: Props) {
           </View>
           <Pressable
             style={styles.targetCard}
+            disabled={report.locked || report.isPending}
             onPress={() => {
               setTarget('profile_photo');
               setStep('reason');
@@ -278,6 +265,7 @@ export function ReportSheet(props: Props) {
           </Pressable>
           <Pressable
             style={styles.targetCard}
+            disabled={report.locked || report.isPending}
             onPress={() => {
               setTarget('account');
               setStep('reason');
@@ -313,6 +301,7 @@ export function ReportSheet(props: Props) {
               <Pressable
                 key={option.value}
                 style={styles.row}
+                disabled={report.locked || report.isPending}
                 onPress={() => {
                   setReason(option.value);
                   setStep('detail');
@@ -343,7 +332,7 @@ export function ReportSheet(props: Props) {
               <Pressable
                 key={option.value}
                 style={styles.row}
-                disabled={report.isPending}
+                disabled={report.locked || report.isPending}
                 onPress={() => chooseDetail(option.value)}
               >
                 <View style={styles.rowCopy}>
@@ -368,7 +357,8 @@ export function ReportSheet(props: Props) {
           </View>
           <AppTextInput
             style={styles.notesInput}
-            value={notes}
+            value={report.pendingInput?.notes ?? notes}
+            editable={!report.locked && !report.isPending}
             onChangeText={setNotes}
             placeholder="Add a short explanation"
             placeholderTextColor={colors.textTertiary}
@@ -399,6 +389,8 @@ export function ReportSheet(props: Props) {
               <Pressable
                 style={styles.row}
                 disabled={blockUser.isPending}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: blockUser.isPending, busy: blockUser.isPending }}
                 onPress={() =>
                   blockUser.mutate(
                     { blockedUserId: reportedUserId },
@@ -407,12 +399,12 @@ export function ReportSheet(props: Props) {
                 }
               >
                 <View style={styles.rowCopy}>
-                  <Text variant="subhead">Block this account</Text>
+                  <Text variant="subhead">{blockUser.isPending ? 'Blocking account…' : 'Block this account'}</Text>
                   <Text variant="micro" color={colors.textSecondary}>
                     Remove their content from your Doji experience
                   </Text>
                 </View>
-                <IconChevronRight size={21} color={colors.textTertiary} />
+                {blockUser.isPending ? <ActivityIndicator accessible={false} color={colors.primary} /> : <IconChevronRight size={21} color={colors.textTertiary} />}
               </Pressable>
             ) : null}
             <Pressable

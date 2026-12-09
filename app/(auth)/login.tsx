@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
@@ -37,6 +37,8 @@ export default function LoginScreen() {
   const [tosAccepted, setTosAccepted] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
+  const authInFlight = useRef(false);
   const [feedback, setFeedback] = useState<InlineFeedbackData | null>(null);
   const styles = useLoginScreenStyles();
 
@@ -95,11 +97,14 @@ export default function LoginScreen() {
   }, [birthDateAssessment]);
 
   const handleForgotPassword = async () => {
+    if (authInFlight.current) return;
     setFeedback(null);
     if (!emailValidation.ok) {
       setFeedback({ tone: 'error', message: 'Enter a valid email address above first.' });
       return;
     }
+    authInFlight.current = true;
+    setResettingPassword(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email));
       if (error) throw error;
@@ -114,10 +119,14 @@ export default function LoginScreen() {
         title: 'Could not send reset email',
         message: formatAuthError(err),
       });
+    } finally {
+      authInFlight.current = false;
+      setResettingPassword(false);
     }
   };
 
   const handleSubmit = async () => {
+    if (authInFlight.current) return;
     setFeedback(null);
     if (!emailValidation.ok) {
       setFeedback({ tone: 'error', message: emailValidation.message });
@@ -143,6 +152,7 @@ export default function LoginScreen() {
       return;
     }
 
+    authInFlight.current = true;
     setLoading(true);
     try {
       const normalizedEmail = normalizeEmail(email);
@@ -187,6 +197,7 @@ export default function LoginScreen() {
         message: formatAuthError(err),
       });
     } finally {
+      authInFlight.current = false;
       setLoading(false);
     }
   };
@@ -294,16 +305,16 @@ export default function LoginScreen() {
 
           {mode === 'signIn' ? (
             <>
-              <TouchableOpacity
-                onPress={handleForgotPassword}
-                style={styles.switchMode}
-                accessibilityRole="button"
+              <Button
                 accessibilityLabel="Forgot password"
+                onPress={handleForgotPassword}
+                variant="ghost"
+                disabled={!emailValidation.ok || loading}
+                loading={resettingPassword}
+                loadingLabel="Sending reset link…"
               >
-                <Text variant="body" color={colors.link}>
-                  Forgot password?
-                </Text>
-              </TouchableOpacity>
+                Forgot password?
+              </Button>
               <View style={styles.switchMode}>
                 <AuthLegalLinks prefix="By signing in you agree to our" />
               </View>
@@ -311,7 +322,9 @@ export default function LoginScreen() {
           ) : null}
 
           <TouchableOpacity
+            disabled={loading || resettingPassword}
             onPress={() => {
+              if (authInFlight.current) return;
               if (mode === 'signIn') showSignUp();
               else showSignIn();
             }}
@@ -331,14 +344,15 @@ export default function LoginScreen() {
             <Button
               onPress={mode === 'signUp' && signupStep === 'age' ? handleAgeContinue : handleSubmit}
               loading={loading}
+              loadingLabel={mode === 'signIn' ? 'Signing in…' : 'Creating account…'}
               fullWidth
               size="lg"
               disabled={
-                mode === 'signIn'
+                resettingPassword || (mode === 'signIn'
                   ? !signInOk
                   : signupStep === 'age'
                     ? !birthDateAssessment.ok
-                    : !signUpOk
+                    : !signUpOk)
               }
             >
               {mode === 'signIn'

@@ -80,7 +80,7 @@ test.each([200, 504])('old/new actual Supabase POST sends the same request and p
   }
   expect(dispatches[1]).toEqual(dispatches[0]);
 });
-test.each([true, false])('old/new keyed friend command has identical 504 retry behavior (recovery=%s)', async recover => {
+test.each([true, false])('explicit retry preserves the historical keyed request without automatic replay (recovery=%s)', async recover => {
   const dispatches: unknown[][] = [];
   for (const execute of [legacyCommands.executeCommand, executeCommand]) {
     const sent: unknown[] = []; dispatches.push(sent);
@@ -89,9 +89,15 @@ test.each([true, false])('old/new keyed friend command has identical 504 retry b
       const success = recover && sent.length === 2;
       return new Response(success ? '{"id":"synthetic-friendship"}' : 'Gateway Timeout', { status: success ? 200 : 504 });
     });
-    const pending = execute('request_friendship', { p_addressee_id: 'synthetic-user', p_idempotency_key: 'synthetic-intent' });
+    const args = { p_addressee_id: 'synthetic-user', p_idempotency_key: 'synthetic-intent' };
+    const pending = execute('request_friendship', args);
     await jest.advanceTimersByTimeAsync(250);
-    const result = await pending;
+    let result = await pending;
+    if (execute === executeCommand) {
+      expect(result.error).toMatchObject({ status: 504 });
+      expect(sent).toHaveLength(1);
+      result = await execute('request_friendship', args);
+    }
     expect(Boolean(result.error)).toBe(!recover);
     expect(sent).toHaveLength(2);
     expect(jest.getTimerCount()).toBe(0);

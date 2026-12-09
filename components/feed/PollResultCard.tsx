@@ -27,6 +27,8 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { Text } from '../ui/Text';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
+import { InlineFeedback } from '../ui/InlineFeedback';
+import { actionFailureMessage } from '../../lib/actionFeedback';
 import { ReadFailureFeedback } from '../ui/ReadFailureFeedback';
 import { fetchPollSummary, fetchPollVotersPage } from '../../lib/pollQueries';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -535,6 +537,10 @@ function PollResultCardImpl({
               </GestureDetector>
               <FlatList
                 data={modalVoters}
+                ListHeaderComponent={<>
+                  {toggleVoteLike.isError ? <InlineFeedback message={actionFailureMessage('Answer reaction update', toggleVoteLike.error)} /> : null}
+                  {sendRequest.isError ? <InlineFeedback message={actionFailureMessage('Friend request', sendRequest.error)} /> : null}
+                </>}
                 removeClippedSubviews={false}
                 keyExtractor={(item) => item.user_id}
                 style={{ flex: 1 }}
@@ -606,6 +612,8 @@ function PollResultCardImpl({
                           variant={isPending ? 'ghost' : 'primary'}
                           style={styles.addBtn}
                           disabled={isPending || sendRequest.isPending}
+                          loading={sendRequest.isPending && sendRequest.variables?.addresseeId === item.user_id}
+                          loadingLabel="Sending…"
                           onPress={() => {
                             if (isPending) return;
                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

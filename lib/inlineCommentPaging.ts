@@ -12,6 +12,7 @@ export type InlineWindowState = {
   isFetching: boolean;
   isPaging: boolean;
   isLoading: boolean;
+  isPaused?: boolean;
 };
 export type InlineCommentRow =
   | { key: string; kind: 'comment'; rootId: string; comment: CommentPageRow; reply: boolean }

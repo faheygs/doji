@@ -8,6 +8,9 @@ import { Spacing, Radius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { TAB_SCREEN_SAFE_AREA_EDGES } from '../../lib/safeAreaLayout';
 import { Text } from '../../components/ui/Text';
+import { Button } from '../../components/ui/Button';
+import { useParticipationAvailability } from '../../hooks/useParticipationAvailability';
+import { canSubmitChallenge } from '../../lib/participationGate';
 import { IconClose } from '../../components/icons/Icons';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { AppTextInput } from '../../components/ui/AppTextInput';
@@ -33,7 +36,8 @@ export default function PollScreen() {
     isError: eventError,
     refetch: refetchEvent,
   } = useUserEvent();
-  const pollVote = usePollVote();
+  const pollVote = usePollVote(userEvent?.id);
+  const available = useParticipationAvailability(userEvent);
   const [selected, setSelected] = useState<string | null>(null);
   const [otherText, setOtherText] = useState('');
   const [submitError, setSubmitError] = useState<{ title?: string; message: string } | null>(null);
@@ -63,7 +67,7 @@ export default function PollScreen() {
     () => (isWouldYouRather ? options.filter((option) => !option.is_other) : options),
     [isWouldYouRather, options],
   );
-  const selectedOption = visibleOptions.find((o) => o.id === selected);
+  const selectedOption = visibleOptions.find((o) => o.id === (pollVote.pendingInput?.optionId ?? selected));
   const isOtherSelected = Boolean(selectedOption?.is_other);
 
   useEffect(() => {
@@ -77,8 +81,8 @@ export default function PollScreen() {
   const handleVote = useCallback(async () => {
     if (submitLockRef.current) return;
     setSubmitError(null);
-    if (!selected || !challengeId || !userEvent) return;
-    if (isOtherSelected && !otherText.trim()) {
+    if (!challengeId || !userEvent || (!pollVote.uncertain && (!selected || !canSubmitChallenge(userEvent)))) return;
+    if (!pollVote.uncertain && isOtherSelected && !otherText.trim()) {
       setSubmitError({ message: 'Type an answer for Other.' });
       return;
     }
@@ -88,9 +92,9 @@ export default function PollScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
     pollVote.mutate(
-      {
+      pollVote.pendingInput ?? {
         challengeId,
-        optionId: selected,
+        optionId: selected!,
         optionIndex,
         userEventId: userEvent.id,
         customText: isOtherSelected ? otherText.trim() : null,
@@ -120,7 +124,7 @@ export default function PollScreen() {
   }, [isOtherSelected, otherText]);
 
   const canSubmit =
-    Boolean(selected) && (!isOtherSelected || otherValidation?.ok === true) && !pollVote.isPending;
+    (pollVote.uncertain || (available && Boolean(selectedOption) && (!isOtherSelected || otherValidation?.ok === true))) && !pollVote.isPending;
 
   const styles = useMemo(
     () =>
@@ -257,12 +261,14 @@ export default function PollScreen() {
           <ConnectedDojiContributorCredit eventId={userEvent?.daily_event_id} />
           <View style={styles.optionsList}>
             {visibleOptions.map((opt) => {
-              const isSelected = selected === opt.id;
+              const isSelected = (pollVote.pendingInput?.optionId ?? selected) === opt.id;
               return (
                 <TouchableOpacity
                   key={opt.id}
+                  disabled={pollVote.locked || pollVote.isPending}
                   onPress={() => {
                     Haptics.selectionAsync();
+                    if (pollVote.locked || pollVote.isPending) return;
                     setSelected(opt.id);
                     setSubmitError(null);
                     if (!opt.is_other) setOtherText('');
@@ -270,7 +276,7 @@ export default function PollScreen() {
                   activeOpacity={0.85}
                   accessibilityRole="radio"
                   accessibilityLabel={opt.text}
-                  accessibilityState={{ checked: isSelected }}
+                  accessibilityState={{ checked: isSelected, disabled: pollVote.locked || pollVote.isPending }}
                   style={[
                     styles.option,
                     {
@@ -292,7 +298,8 @@ export default function PollScreen() {
             {isOtherSelected ? (
               <View style={{ width: '100%' }}>
                 <AppTextInput
-                  value={otherText}
+                  value={pollVote.pendingInput?.customText ?? otherText}
+                  editable={!pollVote.locked && !pollVote.isPending}
                   onChangeText={(value) => {
                     setOtherText(value);
                     setSubmitError(null);
@@ -326,29 +333,18 @@ export default function PollScreen() {
           {submitError ? (
             <InlineFeedback title={submitError.title} message={submitError.message} />
           ) : null}
+          {pollVote.uncertain && !submitError ? <InlineFeedback message="Vote not confirmed. Retry your original vote or return to the feed to check its status." /> : null}
           <View style={styles.footer}>
-            <TouchableOpacity
+            <Button
               onPress={handleVote}
+              accessibilityLabel={pollVote.uncertain ? 'Retry original vote' : selected ? 'Submit vote' : 'Pick an option before submitting'}
               disabled={!canSubmit}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel={selected ? 'Submit vote' : 'Pick an option before submitting'}
-              accessibilityState={{ disabled: !canSubmit, busy: pollVote.isPending }}
-              style={[
-                styles.voteButton,
-                {
-                  backgroundColor: canSubmit ? colors.primary : colors.surfaceMuted,
-                },
-              ]}
+              loading={pollVote.isPending}
+              loadingLabel="Submitting vote…"
+              fullWidth
             >
-              {pollVote.isPending ? (
-                <ActivityIndicator color={colors.onPrimary} />
-              ) : (
-                <Text variant="label" color={canSubmit ? colors.onPrimary : colors.textTertiary}>
-                  {selected ? 'Submit Vote' : 'Pick an option'}
-                </Text>
-              )}
-            </TouchableOpacity>
+              {pollVote.uncertain ? 'Retry original vote' : selected ? 'Submit Vote' : 'Pick an option'}
+            </Button>
           </View>
         </AppKeyboardAwareScrollView>
       </View>

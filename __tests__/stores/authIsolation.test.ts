@@ -7,7 +7,6 @@ import { executeCommand } from '../../lib/commandGateway';
 import { runMemberRead } from '../../lib/runMemberRead';
 import { waitForProfileRetry, profileCacheKey } from '../../lib/profileFetchPolicy';
 import { shouldAutoCompleteOnboarding } from '../../lib/onboardingGate';
-import { filterContent } from '../../lib/contentFilter';
 import { unregisterCurrentPushInstallation } from '../../lib/pushNotifications';
 import { queryClient } from '../../lib/queryClient';
 import { queryCacheStorageKey } from '../../lib/queryPersistence';
@@ -22,7 +21,6 @@ jest.mock('../../lib/profileFetchPolicy', () => ({
   waitForProfileRetry: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('../../lib/onboardingGate', () => ({ shouldAutoCompleteOnboarding: jest.fn() }));
-jest.mock('../../lib/contentFilter', () => ({ filterContent: jest.fn() }));
 jest.mock('../../lib/pushNotifications', () => ({ unregisterCurrentPushInstallation: jest.fn() }));
 jest.mock('../../lib/realtimeClient', () => ({ closeRealtimeConnection: jest.fn() }));
 jest.mock('../../lib/queryClient', () => ({ queryClient: { clear: jest.fn() } }));
@@ -61,7 +59,6 @@ beforeEach(() => {
   jest.mocked(AsyncStorage.setItem).mockResolvedValue();
   jest.mocked(AsyncStorage.removeItem).mockResolvedValue();
   jest.mocked(shouldAutoCompleteOnboarding).mockReturnValue(false);
-  jest.mocked(filterContent).mockReturnValue({ ok: true });
   jest.mocked(waitForProfileRetry).mockResolvedValue();
   jest.mocked(unregisterCurrentPushInstallation).mockResolvedValue();
   jest.mocked(reportOperationalFailure).mockImplementation(() => {});
@@ -105,6 +102,15 @@ test('employee sign-out does not unregister a member push endpoint', async () =>
   await useAuthStore.getState().signOut();
   expect(unregisterCurrentPushInstallation).not.toHaveBeenCalled();
   expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+});
+
+test('a rejected local sign-out is surfaced without falsely clearing the member session', async () => {
+  const before = useAuthStore.getState().session;
+  const failure = new Error('Auth unavailable');
+  jest.mocked(supabase.auth.signOut).mockResolvedValueOnce({ error: failure } as never);
+  await expect(useAuthStore.getState().signOut()).rejects.toBe(failure);
+  expect(useAuthStore.getState().session).toBe(before);
+  expect(queryClient.clear).not.toHaveBeenCalled();
 });
 
 test('already signed-out cleanup does not remove a fabricated account cache', async () => {
@@ -255,12 +261,9 @@ test('late onboarding response cannot repopulate a signed-out profile', async ()
 });
 
 test.each(['username', 'display_name', 'bio'] as const)(
-  'blocked %s never reaches profile write',
+  '%s retains the original content validation before the profile command',
   async (field) => {
-    jest.mocked(filterContent).mockReturnValue({ ok: false, reason: 'Blocked content' });
-    await expect(useAuthStore.getState().updateProfile({ [field]: 'synthetic' })).rejects.toThrow(
-      'Blocked content',
-    );
+    await expect(useAuthStore.getState().updateProfile({ [field]: 'shit' })).rejects.toThrow();
     expect(command).not.toHaveBeenCalled();
   },
 );

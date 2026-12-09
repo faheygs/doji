@@ -268,5 +268,8 @@ it.each(['photo', 'video'])('revalidates required %s at submission', async (miss
   });
   await press(ui, 'Share');
   expect(mockPost.mutate).not.toHaveBeenCalled();
+  const share = ui.UNSAFE_getAllByType(Button).find(button => button.props.children === 'Share')!;
+  expect(share.props.disabled).toBe(true);
+  await act(async () => share.props.onPress());
   expect(ui.getByText(`Add the required ${missing} before sharing.`)).toBeTruthy();
 });

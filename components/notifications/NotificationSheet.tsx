@@ -39,11 +39,13 @@ import { CommentLikeGroupNotificationCard } from './CommentLikeGroupNotification
 import { useNotificationSheetStyles } from './useNotificationSheetStyles';
 import { executeCommand } from '../../lib/commandGateway';
 import { ReadFailureFeedback } from '../ui/ReadFailureFeedback';
+import { PausedReadFeedback } from '../ui/PausedReadFeedback';
 type Props = {
   visible: boolean;
   onClose: () => void;
   items: NotificationCenterItem[];
   isLoading: boolean;
+  isPaused?: boolean;
   isClearing?: boolean;
   readError?: unknown;
   isRefetching?: boolean;
@@ -57,6 +59,7 @@ export function NotificationSheet({
   onClose,
   items,
   isLoading,
+  isPaused,
   isClearing = false,
   readError,
   isRefetching = false,
@@ -75,7 +78,7 @@ export function NotificationSheet({
   // entering the modal and retain the launch metrics as a cold-open fallback.
   const modalTopInset = Math.max(insets.top, initialWindowMetrics?.insets.top ?? 0);
   const modalBottomInset = Math.max(insets.bottom, initialWindowMetrics?.insets.bottom ?? 0);
-  const [actionError, setActionError] = useState(false);
+  const [actionError, setActionError] = useState('');
   const styles = useNotificationSheetStyles();
   const pendingActionRef = useRef<(() => void) | null>(null);
   const onItemsVisibleRef = useRef(onItemsVisible);
@@ -112,7 +115,7 @@ export function NotificationSheet({
   const finishDismiss = useCallback(() => {
     swipeableRefs.current.forEach((ref) => ref?.close());
     swipeableRefs.current.clear();
-    setActionError(false);
+    setActionError('');
     finishNotificationDismissal();
     const action = pendingActionRef.current;
     pendingActionRef.current = null;
@@ -148,11 +151,11 @@ export function NotificationSheet({
     [dismissThen, router, navigationOrigin],
   );
   const clearAll = useCallback(async () => {
-    setActionError(false);
+    setActionError('');
     try {
       await onClearHistory?.();
     } catch {
-      setActionError(true);
+      setActionError('Clearing notifications could not be confirmed. Check your connection before trying again.');
     }
   }, [onClearHistory]);
 
@@ -162,11 +165,11 @@ export function NotificationSheet({
         style={styles.dismissAction}
         onPress={async () => {
           swipeableRefs.current.get(key)?.close();
-          setActionError(false);
+          setActionError('');
           try {
             await onDismissItem?.(key);
           } catch {
-            setActionError(true);
+            setActionError('Dismissing this notification could not be confirmed. Check your connection before trying again.');
           }
         }}
         activeOpacity={0.8}
@@ -539,13 +542,13 @@ export function NotificationSheet({
               viewabilityConfig={attentionViewabilityConfig}
               keyboardDismissMode="on-drag"
               keyboardShouldPersistTaps="handled"
-              ListHeaderComponent={readError && onRetryRead ? (
+              ListHeaderComponent={isPaused ? <PausedReadFeedback paused subject="notifications" /> : readError && onRetryRead ? (
                 <ReadFailureFeedback
                   message={items.length ? 'Could not refresh notifications. Previously loaded activity is shown.' : 'Could not load notifications. Please try again.'}
                   retrying={isRefetching} onRetry={onRetryRead} />
               ) : null}
               ListEmptyComponent={
-                readError ? null : <View style={styles.empty}>
+                readError || isPaused || isLoading ? null : <View style={styles.empty}>
                   <IconBell size={44} color={colors.textTertiary} />
                   <Text variant="headingMedium">{"You're all caught up"}</Text>
                   <Text variant="bodySmall" color={colors.textSecondary} style={styles.emptySub}>
@@ -560,7 +563,7 @@ export function NotificationSheet({
           <View style={styles.footer}>
             {actionError ? (
               <Text variant="micro" color={colors.error} style={{ textAlign: 'center' }}>
-                Couldn&apos;t update notifications. Try again.
+                {actionError}
               </Text>
             ) : null}
             {onClearHistory && items.some((item) => item.kind !== 'friend_request') ? (
@@ -569,6 +572,7 @@ export function NotificationSheet({
                 variant="ghost"
                 size="sm"
                 loading={isClearing}
+                loadingLabel="Clearing notifications…"
                 fullWidth
               >
                 Clear notifications

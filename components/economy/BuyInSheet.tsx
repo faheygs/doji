@@ -65,17 +65,17 @@ export function BuyInSheet({
   const footer = (
     <View style={styles.actions}>
       {error ? <InlineFeedback title="Buy-in did not complete" message={error} /> : null}
-      <Button onPress={onConfirm} loading={loading} disabled={sparksBalance < SPARKS_BUY_IN_COST}>
+      <Button onPress={onConfirm} loading={loading} loadingLabel="Joining Doji…" disabled={sparksBalance < SPARKS_BUY_IN_COST}>
         Buy in for {SPARKS_BUY_IN_COST} Sparks
       </Button>
-      <Button variant="ghost" onPress={onClose}>
+      <Button variant="ghost" onPress={onClose} disabled={loading}>
         Cancel
       </Button>
     </View>
   );
 
   return (
-    <KeyboardSafeSheet visible={visible} onClose={onClose} title="" footer={footer}>
+    <KeyboardSafeSheet visible={visible} onClose={() => { if (!loading) onClose(); }} title="" footer={footer}>
       <Text variant="heading" style={styles.title}>
         Buy into today&apos;s Doji
       </Text>

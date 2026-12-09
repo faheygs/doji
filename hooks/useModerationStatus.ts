@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { executeCommand } from '../lib/commandGateway';
-import { newCommandId } from '../lib/idempotency';
+import { useActionIntent } from './useActionIntent';
 import { runAbortableQuery } from '../lib/requestSignal';
 import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -31,19 +31,22 @@ export function useModerationStatus() {
 export function useSubmitModerationAppeal() {
   const queryClient = useQueryClient();
   const userId = useAuthStore((state) => state.session?.user?.id);
-  return useMutation({
+  const intent = useActionIntent<{ decisionId: string; statement: string }>('moderation-appeal');
+  const mutation = useMutation({
     mutationKey: ['submitModerationAppeal'],
-    mutationFn: async (input: { decisionId: string; statement: string }) => {
+    mutationFn: async (input: { decisionId: string; statement: string }) => intent.run(input, async (input, commandId, isCurrent) => {
+      if (!userId) throw new Error('Not authenticated');
       const { data, error } = await executeCommand('submit_moderation_appeal', {
         p_decision_id: input.decisionId,
         p_statement: input.statement,
-        p_idempotency_key: newCommandId('moderation-appeal'),
-      });
+        p_idempotency_key: commandId,
+      }, { expectedUserId: userId, isCurrent });
       if (error) throw error;
       return data;
-    },
+    }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['moderationStatus', userId] });
     },
   });
+  return { ...mutation, pendingInput: intent.pendingInput, uncertain: intent.uncertain, locked: intent.locked };
 }

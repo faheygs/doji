@@ -222,7 +222,7 @@ export default function MyProfileScreen() {
         <ProfileSubmissions
           data={suggestionsQuery.data}
           error={suggestionsQuery.error}
-          isPending={suggestionsQuery.isPending}
+          isPending={suggestionsQuery.isPending} isPaused={suggestionsQuery.isPaused}
           isFetching={suggestionsQuery.isFetching}
           onRetry={() => void suggestionsQuery.refetch({ cancelRefetch: false })}
         />

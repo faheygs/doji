@@ -31,6 +31,9 @@ jest.mock('../../lib/queryInvalidationBatcher', () => ({ scheduleQueryInvalidati
 const command = jest.mocked(executeCommand);
 const refresh = jest.mocked(refreshPostEngagement);
 let client: QueryClient;
+// Recovery state is separate from server-owned records; a failed write retains
+// its intent while every optimistic change to those records must roll back.
+const recordCaches = () => client.getQueriesData({ predicate: query => query.queryKey[0] !== 'actionIntent' });
 const post = {
   id: 'post-a',
   comment_count: 2,
@@ -210,7 +213,7 @@ describe.each(['add', 'edit', 'delete', 'reaction'] as const)('%s command', (ope
     expect(command).toHaveBeenCalledWith(commandName, {
       ...payload,
       p_idempotency_key: vars.commandId,
-    });
+    }, ...(operation === 'edit' ? [{ expectedUserId: 'member-a', isCurrent: expect.any(Function) }] : []));
     expect(vars.commandId).toEqual(expect.any(String));
     if (operation === 'add')
       expect(client.getQueryData<InfiniteData<Comment[]>>(commentsKey)!.pages[0][0]).toMatchObject({
@@ -239,7 +242,7 @@ describe.each(['add', 'edit', 'delete', 'reaction'] as const)('%s command', (ope
     '%s failure restores all touched cache entries',
     async (failure) => {
       seed();
-      const before = client.getQueriesData({});
+      const before = recordCaches();
       if (failure === 'envelope')
         command.mockResolvedValueOnce({ data: null, error: new Error('offline') } as never);
       else command.mockRejectedValueOnce(new Error('offline'));
@@ -247,7 +250,7 @@ describe.each(['add', 'edit', 'delete', 'reaction'] as const)('%s command', (ope
       await act(async () => {
         await expect(result.current[operation].mutateAsync(variables())).rejects.toThrow('offline');
       });
-      expect(client.getQueriesData({})).toEqual(before);
+      expect(recordCaches()).toEqual(before);
       expect(refresh).not.toHaveBeenCalled();
     },
   );
@@ -276,7 +279,7 @@ describe.each(['add', 'edit', 'delete', 'reaction'] as const)('%s command', (ope
       if (scenario === 'signed-out') mockState.session = null;
       const { result } = setup();
       if (scenario === 'stale-callback') mockState.session = { user: { id: 'member-b' } };
-      const before = client.getQueriesData({});
+      const before = recordCaches();
       const changes: unknown[] = [];
       const unsubscribe = client.getQueryCache().subscribe((event) => {
         if (event.type === 'updated' && event.action.type === 'success')
@@ -291,7 +294,7 @@ describe.each(['add', 'edit', 'delete', 'reaction'] as const)('%s command', (ope
       unsubscribe();
       expect(command).not.toHaveBeenCalled();
       expect(changes).toEqual([]);
-      expect(client.getQueriesData({})).toEqual(before);
+      expect(recordCaches()).toEqual(before);
       expect(scheduleQueryInvalidation).not.toHaveBeenCalled();
     },
   );
@@ -319,7 +322,7 @@ describe.each(['add', 'edit', 'delete', 'reaction'] as const)('%s command', (ope
           ['feed', 'day', 'everyone', 'member-b', 'full'],
           pages([{ ...post, reaction_count: 40 }]),
         );
-      const next = client.getQueriesData({});
+      const next = recordCaches();
       rerender({});
       const invalidate = jest.spyOn(client, 'invalidateQueries');
       await act(async () => {
@@ -330,7 +333,8 @@ describe.each(['add', 'edit', 'delete', 'reaction'] as const)('%s command', (ope
         await pending;
         jest.advanceTimersByTime(1500);
       });
-      expect(client.getQueriesData({})).toEqual(next);
+      expect(recordCaches()).toEqual(next);
+      expect(client.getQueriesData({ predicate: query => query.queryKey[0] === 'actionIntent' }).every(([, data]) => data === null)).toBe(true);
       expect(refresh).not.toHaveBeenCalled();
       expect(invalidate).not.toHaveBeenCalled();
       expect(scheduleQueryInvalidation).not.toHaveBeenCalled();
@@ -345,7 +349,7 @@ describe.each(['add', 'edit', 'delete', 'reaction'] as const)('%s command', (ope
       await result.current[operation].mutateAsync(variables());
     });
     expect(command).toHaveBeenCalledTimes(1);
-    expect(client.getQueriesData({})).toEqual([]);
+    expect(recordCaches()).toEqual([]);
   });
 
   test('unloaded queries and missing post details are not fabricated by optimistic updates', async () => {
@@ -363,8 +367,31 @@ describe.each(['add', 'edit', 'delete', 'reaction'] as const)('%s command', (ope
   });
 });
 
+test('uncertain comment edit survives remount, blocks changed text and retries its original key', async () => {
+  seed();
+  command.mockRejectedValueOnce(new Error('offline'));
+  const first = setup();
+  await act(async () => {
+    await expect(first.result.current.edit.mutateAsync(variables())).rejects.toThrow('offline');
+  });
+  const original = command.mock.calls[0];
+  first.unmount();
+  const next = setup();
+  expect(next.result.current.edit.uncertain).toBe(true);
+  expect(next.result.current.edit.pendingInput?.body).toBe('Nice photo');
+  await act(async () => {
+    await expect(next.result.current.edit.mutateAsync({ ...variables(), body: 'Changed' })).rejects.toThrow('Retry the original');
+  });
+  expect(command).toHaveBeenCalledTimes(1);
+  expect(client.getQueryData<InfiniteData<Comment[]>>(commentsKey)!.pages[0][0].body).toBe('Original');
+  command.mockResolvedValueOnce({ data: null, error: null } as never);
+  await act(async () => { await next.result.current.edit.mutateAsync(next.result.current.edit.pendingInput!); });
+  expect(command.mock.calls[1]).toEqual(original);
+  expect(next.result.current.edit.uncertain).toBe(false);
+});
+
 describe.each(['add', 'edit'] as const)('%s content validation', (operation) => {
-  test.each(['   ', 'shit'])(
+  test.each(['   ', ''])(
     'invalid body %j never enters the visible cache or server command',
     async (body) => {
       seed();
@@ -376,15 +403,22 @@ describe.each(['add', 'edit'] as const)('%s content validation', (operation) => 
       });
       await act(async () => {
         const resultPromise = result.current[operation].mutateAsync({ ...variables(), body });
-        await expect(resultPromise).rejects.toThrow(body.trim() ? 'prohibited language' : 'cannot be empty');
+        await expect(resultPromise).rejects.toThrow('cannot be empty');
         await expect(resultPromise).rejects.toBeInstanceOf(ContentValidationError);
-        await expect(resultPromise).rejects.toMatchObject({ reason: body.trim() ? 'prohibited_language' : 'empty_comment' });
+        await expect(resultPromise).rejects.toMatchObject({ reason: 'empty_comment' });
       });
       unsubscribe();
       expect(changes).toEqual([]);
       expect(command).not.toHaveBeenCalled();
     },
   );
+});
+
+test.each(['add', 'edit'] as const)('%s restores original word rejection before writing', async operation => {
+  seed();
+  const { result } = setup();
+  await act(async () => { await expect(result.current[operation].mutateAsync({ ...variables(), body: 'shit' })).rejects.toMatchObject({ reason: 'prohibited_language' }); });
+  expect(command).not.toHaveBeenCalled();
 });
 
 test.each([null, 'root-comment'])(

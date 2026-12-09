@@ -323,7 +323,7 @@ test.each([new Error('upload failed'), 'opaque failure'])(
     });
     expect(result.current).toMatchObject({
       uploading: false,
-      error: failure instanceof Error ? failure.message : 'Could not upload photo',
+      error: 'Profile photo upload did not finish. Check your connection and try uploading the photo again.',
     });
     expect(mockUpdate).not.toHaveBeenCalled();
     expect(mockRemove).not.toHaveBeenCalled();

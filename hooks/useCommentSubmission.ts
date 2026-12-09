@@ -2,8 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo } from 'react';
 import { captureProfileAccount, useAuthStore } from '../stores/useAuthStore';
 import { createOptimisticComment } from '../lib/commentOptimism';
-import { filterContent } from '../lib/contentFilter';
 import { newCommandId } from '../lib/idempotency';
+import { actionFailureMessage, isDefiniteActionRejection } from '../lib/actionFeedback';
+import { filterContent } from '../lib/contentFilter';
 import type { Comment } from '../types/database';
 import type { FeedAudience } from '../lib/feedAudience';
 import type { AddCommentVars, useAddComment } from './useAddComment';
@@ -14,6 +15,7 @@ export type CommentSubmission = {
   row: Comment;
   state: 'sending' | 'unconfirmed' | 'rejected' | 'confirmed';
   account: ReturnType<typeof captureProfileAccount>;
+  feedback?: string;
 };
 const EMPTY: CommentSubmission[] = [];
 const unresolved = (entry: CommentSubmission) =>
@@ -82,13 +84,10 @@ export function useCommentSubmission(
         });
       })
       .catch((error: unknown) => {
-        const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
         update({
           ...entry,
-          state:
-            typeof code === 'string' && ['P0001', '23505', '23514', '22023', '42501'].includes(code)
-              ? 'rejected'
-              : 'unconfirmed',
+          feedback: actionFailureMessage('Comment submission', error),
+          state: isDefiniteActionRejection(error) ? 'rejected' : 'unconfirmed',
         });
       });
   };
@@ -114,9 +113,14 @@ export function useCommentSubmission(
     busy: entries.some(unresolved),
     submit(body: string, parentId: string | null, replyToCommentId: string | null) {
       const account = captureProfileAccount();
-      if (!uid || account.userId !== uid || !account.isCurrent() || current().some(unresolved))
+      if (
+        !uid ||
+        account.userId !== uid ||
+        !account.isCurrent() ||
+        current().some(unresolved)
+      )
         return false;
-      if (!body.trim() || !filterContent(body.trim()).ok) return false;
+      if (!body.trim() || !filterContent(body).ok) return false;
       const commandId = newCommandId('comment');
       const variables = Object.freeze({
         postId,

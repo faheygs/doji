@@ -173,6 +173,7 @@ export function ModerationReportCard({ report, busyAction, disabled, onAction }:
             variant="secondary"
             style={styles.actionButton}
             loading={busyAction === 'dismiss'}
+            loadingLabel="Dismissing…"
             disabled={disabled}
             onPress={() => onAction('dismiss')}
           >
@@ -184,6 +185,7 @@ export function ModerationReportCard({ report, busyAction, disabled, onAction }:
               variant="secondary"
               style={styles.actionButton}
               loading={busyAction === 'remove_content'}
+              loadingLabel="Removing…"
               disabled={disabled}
               onPress={() => onAction('remove_content')}
             >
@@ -197,6 +199,7 @@ export function ModerationReportCard({ report, busyAction, disabled, onAction }:
             variant="danger"
             fullWidth
             loading={busyAction === 'remove_and_ban'}
+            loadingLabel="Applying decision…"
             disabled={disabled}
             onPress={() => onAction('remove_and_ban')}
           >

@@ -6,6 +6,14 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+The retained mobile action-feedback fixes are isolated on
+`codex/mobile-feedback-release` for protected review. Shared loading/required-field
+controls, explicit uncertain-write recovery, action-specific errors and paused-read
+feedback are included. Original word validation is unchanged; moderation experiments,
+backend/portal changes and native camera-comparison changes are excluded.
+This is source preparation, not a build, production deployment or store release.
+See the [release scope and checks](releases/MOBILE_FEEDBACK_RELEASE_2026-12-09.md).
+
 The Staging-only iOS camera comparison is prepared, not built or device-qualified.
 It isolates one native picker workaround difference on reviewed main, using the
 existing Expo direct-install identity. Collection is off; builds and diagnostic

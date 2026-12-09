@@ -69,6 +69,12 @@ test('notification cold failure cannot claim all caught up and exposes a retry',
   expect(view.getByText("You're all caught up")).toBeTruthy();
 });
 
+test('paused notifications never claim all caught up', () => {
+  const view = render(<NotificationSheet visible items={[]} isLoading={false} isPaused onClose={jest.fn()} />);
+  expect(view.getByText('Waiting for a connection')).toBeTruthy();
+  expect(view.queryByText("You're all caught up")).toBeNull();
+});
+
 test('friends failure is not no-friends state; manual retry does not cancel an active request', () => {
   const view = render(<FriendsScreen />);
   expect(view.queryByText('No friends yet')).toBeNull();
@@ -84,6 +90,25 @@ test('failed friends pagination retries the same next page instead of triggering
   const view = render(<FriendsScreen />);
   fireEvent.press(view.getByLabelText('Try loading again'));
   expect(mockNext).toHaveBeenCalledWith({ cancelRefetch: false }); expect(mockRefetch).not.toHaveBeenCalled();
+});
+
+test('an offline pending friends read is not an empty result and recovers on reconnect', () => {
+  mockFriends = { ...mockFriends, isError: false, error: null, isPending: true, isPaused: true };
+  const view = render(<FriendsScreen />);
+  expect(view.getByText('Waiting for a connection')).toBeTruthy();
+  expect(view.queryByText('No friends yet')).toBeNull();
+  mockFriends = { ...mockFriends, isPending: false, isPaused: false, data: { pages: [[]] } };
+  view.rerender(<FriendsScreen />);
+  expect(view.queryByText('Waiting for a connection')).toBeNull();
+  expect(view.getByText('No friends yet')).toBeTruthy();
+});
+
+test('offline ownership reads explain why purchases are unavailable without claiming nothing is owned', () => {
+  mockOwned = { ...mockOwned, error: null, isPending: true, isPaused: true };
+  const view = render(<ShopScreen />);
+  expect(view.getByText('Waiting for a connection')).toBeTruthy();
+  expect(view.queryByText('Ocean theme')).toBeNull();
+  expect(mockPurchase).not.toHaveBeenCalled();
 });
 
 test('failed ownership read cannot misrepresent all items as unowned or open a purchase', () => {

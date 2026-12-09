@@ -8,6 +8,9 @@ export type AppDialogAction = {
   label: string;
   variant?: 'default' | 'cancel' | 'destructive';
   onPress?: () => void | Promise<void>;
+  disabled?: boolean;
+  loading?: boolean;
+  loadingLabel?: string;
 };
 
 export type AppDialogOptions = {
@@ -70,6 +73,9 @@ export function AppDialog({
               <Button
                 key={action.label}
                 onPress={() => void action.onPress?.()}
+                disabled={action.disabled}
+                loading={action.loading}
+                loadingLabel={action.loadingLabel}
                 variant={
                   action.variant === 'destructive'
                     ? 'danger'

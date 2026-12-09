@@ -9,6 +9,8 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ProfileAvatar } from '../ui/ProfileAvatar';
 import { Text } from '../ui/Text';
+import { InlineFeedback } from '../ui/InlineFeedback';
+import { actionFailureMessage } from '../../lib/actionFeedback';
 
 export function UserSearchResult({
   user,
@@ -35,6 +37,7 @@ export function UserSearchResult({
   const isPendingIn = friendshipStatus === 'pending_in';
 
   return (
+    <View>
     <Card style={styles.card} elevated>
       <TouchableOpacity
         onPress={() => {
@@ -65,11 +68,14 @@ export function UserSearchResult({
         <Button
           onPress={() => sendRequest.mutate({ addresseeId: user.id })}
           loading={sendRequest.isPending}
+          loadingLabel="Sending…"
           size="sm"
         >
           Add friend
         </Button>
       )}
     </Card>
+    {sendRequest.isError ? <InlineFeedback message={actionFailureMessage('Friend request', sendRequest.error)} /> : null}
+    </View>
   );
 }

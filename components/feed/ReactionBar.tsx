@@ -4,6 +4,8 @@ import * as Haptics from 'expo-haptics';
 import { Spacing, Radius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Text } from '../ui/Text';
+import { InlineFeedback } from '../ui/InlineFeedback';
+import { actionFailureMessage } from '../../lib/actionFeedback';
 import { REACTION_CONTROLS, IconComment } from '../icons/Icons';
 import { useToggleReaction } from '../../hooks/useFeed';
 import { reactionEmojiIconColors } from '../../lib/reactionColors';
@@ -166,6 +168,7 @@ function ReactionBarImpl({
   }, []);
   const commentMuted = blurred ? colors.textTertiary : colors.textSecondary;
   return (
+    <View>
     <View style={styles.container}>
       <View style={styles.reactions}>
         {REACTION_CONTROLS.map(({ emoji, Icon, label }) => {
@@ -186,6 +189,7 @@ function ReactionBarImpl({
                 accessibilityRole="button"
                 accessibilityLabel={`${label} reaction, ${count}. ${selected ? 'Selected.' : ''}`}
                 accessibilityState={{ selected, disabled: blurred || toggleReaction.isPending }}
+                disabled={blurred || toggleReaction.isPending}
                 hitSlop={2}
                 style={[
                   styles.iconButton,
@@ -241,6 +245,8 @@ function ReactionBarImpl({
         feedAudience={feedAudience}
         onClose={closeVoters}
       />
+    </View>
+    {toggleReaction.isError ? <InlineFeedback message={actionFailureMessage('Reaction update', toggleReaction.error)} /> : null}
     </View>
   );
 }

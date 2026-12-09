@@ -96,5 +96,6 @@ export function useCommentWindow(
     [client, enabled, key, refetch, viewerId],
   );
   const isPaging = query.isFetching && ['next', 'previous', 'tail'].includes(lastIntent);
-  return { ...query, load, lastIntent, isPaging, visibleIds, headRefreshAllowed, available };
+  return { ...query, load, lastIntent, isPaging, visibleIds, headRefreshAllowed, available,
+    isPaused: query.isPaused || (enabled && !!viewerId && !onlineManager.isOnline()) };
 }

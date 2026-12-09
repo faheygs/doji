@@ -5,6 +5,7 @@ import { occurrenceCommandId, runSingleFlight } from '../lib/idempotency';
 import { scheduleQueryInvalidation } from '../lib/queryInvalidationBatcher';
 import { executeCommand } from '../lib/commandGateway';
 import { beginSubmissionJourney, submissionStep, validateSubmissionContent } from '../lib/submissionJourney';
+import { useActionIntent } from './useActionIntent';
 
 type VoteArgs = {
   challengeId: string;
@@ -15,19 +16,21 @@ type VoteArgs = {
   commandId?: string;
 };
 
-export function usePollVote() {
+export function usePollVote(eventId?: string) {
   const qc = useQueryClient();
   const userId = useAuthStore((s) => s.session?.user?.id);
   const fetchProfile = useAuthStore((s) => s.fetchProfile);
+  const intent = useActionIntent<VoteArgs>(`pollVote:${eventId ?? 'current'}`);
 
-  return useMutation({
+  const mutation = useMutation({
     mutationKey: ['pollVote'],
     mutationFn: async (variables: VoteArgs) => {
-      const { optionId, userEventId, customText } = variables;
+      const { userEventId } = variables;
       if (!userId) throw new Error('Not authenticated');
       const commandId = variables.commandId ?? occurrenceCommandId('poll-vote', userEventId);
 
-      return runSingleFlight(commandId, async () => {
+      return intent.run(variables, async (original, commandId, isCurrent) => runSingleFlight(commandId, async () => {
+        const { optionId, customText } = original;
         const journey = beginSubmissionJourney(userId, userEventId);
         validateSubmissionContent(journey, customText);
         submissionStep(journey, 'submit', 'started');
@@ -36,10 +39,10 @@ export function usePollVote() {
           p_option_id: optionId,
           p_custom_text: customText?.trim() || null,
           p_idempotency_key: commandId,
-        });
+        }, { expectedUserId: userId, isCurrent });
         if (voteErr) { submissionStep(journey, 'submit', 'failed', voteErr); throw voteErr; }
         submissionStep(journey, 'submit', 'confirmed');
-      });
+      }), { commandId });
     },
     onSuccess: (_data, variables) => {
       if (!userId || useAuthStore.getState().session?.user.id !== userId) return;
@@ -75,4 +78,5 @@ export function usePollVote() {
       void fetchProfile(userId);
     },
   });
+  return { ...mutation, pendingInput: intent.pendingInput, uncertain: intent.uncertain, locked: intent.locked };
 }

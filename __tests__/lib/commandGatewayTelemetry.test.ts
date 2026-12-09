@@ -15,7 +15,7 @@ afterEach(() => { global.fetch = originalFetch;
   if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_COMMAND_GATEWAY_URL;
   else process.env.EXPO_PUBLIC_COMMAND_GATEWAY_URL = originalUrl;
 });
-test('one command retry preserves the key and reports the final HTTP failure with status', async () => {
+test('an unconfirmed report is returned without automatically replaying the write', async () => {
   process.env.EXPO_PUBLIC_COMMAND_GATEWAY_URL = 'https://audit.invalid';
   global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 500,
     text: async () => JSON.stringify({ code: '57014', message: 'canceling statement due to statement timeout' }) });
@@ -24,13 +24,11 @@ test('one command retry preserves the key and reports the final HTTP failure wit
     p_comment_id: null, p_poll_vote_id: null, p_target_kind: 'post', p_reason: 'spam_scam',
     p_reason_detail: 'spam', p_notes: null,
   });
-  expect(global.fetch).toHaveBeenCalledTimes(2);
-  const calls = (global.fetch as jest.Mock).mock.calls;
-  expect(calls[0][1].body).toBe(calls[1][1].body);
+  expect(global.fetch).toHaveBeenCalledTimes(1);
   expect(result.error).toMatchObject({ code: '57014', status: 500 });
   expect(reportApiFailure).toHaveBeenCalledTimes(1);
   expect(reportApiFailure).toHaveBeenCalledWith('command', 'submit_policy_report', result.error,
-    expect.objectContaining({ attempt_count: 2, attempts: expect.any(Array) }));
+    expect.objectContaining({ attempt_count: 1, attempts: expect.any(Array) }));
 });
 
 test('native generic abort preserves deadline classification after the bounded retry', async () => {

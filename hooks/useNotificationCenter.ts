@@ -367,6 +367,7 @@ export function useNotificationCenter(_options: { deferInitialLoad?: boolean } =
     unreadCount,
     badgeCount: unreadCount,
     isLoading: !prefsHydrated || snapshot.isLoading,
+    isPaused: snapshot.isPaused,
     readError: snapshot.error,
     isRefetching: snapshot.isFetching,
     retryRead: () => snapshot.refetch({ cancelRefetch: false }),

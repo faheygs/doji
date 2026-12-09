@@ -44,6 +44,7 @@ export const Input = forwardRef<TextInput, Props>(
       blurOnSubmit,
       onSubmitEditing,
       accessibilityLabel,
+      accessibilityHint,
       secureTextEntry,
       ...rest
     },
@@ -131,6 +132,7 @@ export const Input = forwardRef<TextInput, Props>(
               <AppTextInput
                 ref={ref}
                 accessibilityLabel={accessibilityLabel ?? label}
+                accessibilityHint={[accessibilityHint, helperText].filter(Boolean).join('. ') || undefined}
                 accessibilityState={{ disabled: rest.editable === false }}
                 style={[styles.input, styles.passwordInput, style]}
                 secureTextEntry={!passwordVisible}
@@ -164,6 +166,7 @@ export const Input = forwardRef<TextInput, Props>(
               key="field"
               ref={ref}
               accessibilityLabel={accessibilityLabel ?? label}
+              accessibilityHint={[accessibilityHint, helperText].filter(Boolean).join('. ') || undefined}
               accessibilityState={{ disabled: rest.editable === false }}
               style={[styles.input, error ? styles.inputError : undefined, style]}
               multiline={multiline}
@@ -180,9 +183,9 @@ export const Input = forwardRef<TextInput, Props>(
             />
           ),
           helperText ? (
-            <Text key="helper" variant="bodySmall" color={helperColor} style={styles.hintText}>
-              {helperText}
-            </Text>
+            <View key="helper" accessibilityLiveRegion="polite">
+              <Text variant="bodySmall" color={helperColor} style={styles.hintText}>{helperText}</Text>
+            </View>
           ) : null,
         ]}
       </View>

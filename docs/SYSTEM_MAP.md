@@ -1,5 +1,11 @@
 # System and code map
 
+Mobile action feedback uses shared `components/ui/Button.tsx`,
+`InlineFeedback` and `PausedReadFeedback`. `lib/actionFeedback.ts` supplies safe
+action-specific errors; `hooks/useActionIntent.ts` owns account-fenced, memory-only
+explicit retry for submissions and comment edits. Existing comment/profile recovery
+keeps its specialized contracts. These changes add no backend or moderation policy.
+
 This maps Doji's surfaces to code and services. Versions describe the audited
 **source lockfile**, not every installed store binary. See
 [Current state and gaps](CURRENT_STATE_AND_GAPS.md) for deployment qualifications.

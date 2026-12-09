@@ -21,6 +21,7 @@ const person = {
 };
 type RequestRow = { id: string; requester: typeof person | null; created_at: string };
 const mockBlocked = {
+  isPending: false, isPaused: false,
   data: undefined as { pages: Array<Array<typeof person>> } | undefined,
   isLoading: false,
   refetch: jest.fn(),
@@ -33,6 +34,7 @@ const mockBlocked = {
   error: null as unknown,
 };
 const mockRequests = {
+  isPending: false, isPaused: false,
   data: undefined as { pages: RequestRow[][] } | undefined,
   isLoading: false,
   refetch: jest.fn(),
@@ -44,7 +46,7 @@ const mockRequests = {
   isFetchNextPageError: false,
   error: null as unknown,
 };
-const mockUnblock = { mutate: jest.fn(), isPending: false };
+const mockUnblock = { mutate: jest.fn(), isPending: false, variables: undefined as { blockedUserId: string } | undefined };
 const mockRespond = { mutateAsync: jest.fn().mockResolvedValue(undefined), isPending: false, isError: false,
   variables: undefined as { friendshipId: string; accept: boolean; commandId?: string } | undefined };
 const mockBegin = jest.fn();
@@ -98,6 +100,7 @@ beforeEach(() => {
   mockBlocked.refetch.mockResolvedValue(undefined);
   for (const query of [mockBlocked, mockRequests]) {
     Object.assign(query, {
+      isPending: false, isPaused: false,
       isFetching: false,
       isError: false,
       isFetchNextPageError: false,
@@ -107,6 +110,7 @@ beforeEach(() => {
     query.fetchNextPage.mockResolvedValue(undefined);
   }
   mockUnblock.isPending = false;
+  mockUnblock.variables = undefined;
   mockRespond.isPending = false;
   mockRespond.isError = false;
   mockRespond.variables = undefined;
@@ -115,6 +119,13 @@ beforeEach(() => {
 describe.each(['blocked', 'requests'] as const)('%s read recovery', (kind) => {
   const query = kind === 'blocked' ? mockBlocked : mockRequests;
   const Screen = kind === 'blocked' ? BlockedUsersScreen : FriendRequestsScreen;
+  it('shows a paused read instead of claiming an empty result while offline', () => {
+    Object.assign(query, { isPending: true, isPaused: true });
+    const ui = render(<Screen />);
+    expect(ui.getByText('Waiting for a connection')).toBeTruthy();
+    expect(ui.UNSAFE_getByType(FlatList).props.ListEmptyComponent).toBeNull();
+    expect(ui.UNSAFE_queryByType(ActivityIndicator)).toBeNull();
+  });
   const empty = kind === 'blocked' ? "You haven't blocked anyone." : 'No pending friend requests';
   const message =
     kind === 'blocked'
@@ -238,6 +249,7 @@ test('unblock uses the selected identity; failure remains inline and retry clear
 test('pending unblock disables shared buttons against repeat presses', () => {
   mockBlocked.data = { pages: [[person]] };
   mockUnblock.isPending = true;
+  mockUnblock.variables = { blockedUserId: person.id };
   const view = render(<BlockedUsersScreen />);
   const buttons = view.getAllByRole('button');
   const busy = buttons.find((b) => b.props.accessibilityState?.busy);

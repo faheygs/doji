@@ -327,12 +327,33 @@ test.each([false, true])(
       p_decision_id: 'decision',
       p_statement: 'Please review',
       p_idempotency_key: expect.stringMatching(/^moderation-appeal:/),
-    });
+    }, { expectedUserId: 'member', isCurrent: expect.any(Function) });
     expect(invalidate).toHaveBeenCalledTimes(failure ? 0 : 1);
     if (!failure)
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['moderationStatus', 'member'] });
   },
 );
+
+test('an uncertain appeal retries only explicitly with the original statement and command key', async () => {
+  mockCommand.mockResolvedValueOnce({ data: null, error: new Error('timeout') });
+  const input = { decisionId: 'decision', statement: 'Please review the original evidence' };
+  const { result } = renderHook(useSubmitModerationAppeal, { wrapper: Wrapper });
+  await act(async () => {
+    await expect(result.current.mutateAsync(input)).rejects.toThrow('timeout');
+  });
+  const originalArgs = mockCommand.mock.calls[0][1];
+  expect(result.current.uncertain).toBe(true);
+  expect(mockCommand).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    await expect(result.current.mutateAsync({ ...input, statement: 'Different statement' }))
+      .rejects.toThrow('Retry the original request');
+  });
+  expect(mockCommand).toHaveBeenCalledTimes(1);
+  await act(async () => { await result.current.mutateAsync(input); });
+  expect(mockCommand).toHaveBeenCalledTimes(2);
+  expect(mockCommand.mock.calls[1][1]).toEqual(originalArgs);
+  expect(result.current.locked).toBe(false);
+});
 
 test.each([usePendingReports, usePendingSuggestions])(
   'legacy moderation reads are disabled for non-admin accounts and explicit disable',

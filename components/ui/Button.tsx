@@ -21,6 +21,7 @@ type Props = {
   variant?: Variant;
   size?: Size;
   loading?: boolean;
+  loadingLabel?: string;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   fullWidth?: boolean;
@@ -35,6 +36,7 @@ export function Button({
   variant = 'primary',
   size = 'md',
   loading = false,
+  loadingLabel,
   disabled = false,
   style,
   fullWidth = false,
@@ -90,20 +92,18 @@ export function Button({
       activeOpacity={0.85}
       disabled={disabled || loading}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? (loading ? loadingLabel ?? (typeof children === 'string' ? children : undefined) : undefined)}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={[
         styles.base,
         variantStyle,
         styles[size],
         fullWidth && styles.fullWidth,
-        (disabled || loading) && styles.disabled,
+        disabled && !loading && styles.disabled,
         style,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator size="small" color={spinnerColor} />
-      ) : (
+      {loading ? <ActivityIndicator accessible={false} size="small" color={spinnerColor} /> : (
         <View style={styles.labelRow}>
           {leftIcon ? <View style={styles.leadingIcon}>{leftIcon}</View> : null}
           <Text variant={size === 'sm' ? 'label' : 'headingMedium'} color={labelColor} style={styles.label}>
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   sm: {
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs + 2,
-    minHeight: 36,
+    minHeight: 48,
   },
   md: {
     paddingHorizontal: Spacing.lg,
@@ -149,6 +149,7 @@ const styles = StyleSheet.create({
   },
   label: {
     textAlign: 'center',
+    flexShrink: 1,
   },
   labelRow: {
     flexDirection: 'row',

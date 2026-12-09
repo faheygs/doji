@@ -34,7 +34,7 @@ export function SuggestionReviewSheet({ suggestion, busy, onApprove, onReject, o
       footer={
         <View style={styles.actions}>
           <Button variant="secondary" style={styles.action} onPress={onReject} disabled={busy}>Reject</Button>
-          <Button style={styles.action} onPress={onApprove} loading={busy} disabled={busy}>Approve</Button>
+          <Button style={styles.action} onPress={onApprove} loading={busy} loadingLabel="Approving…" disabled={busy}>Approve</Button>
         </View>
       }
     >

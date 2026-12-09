@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AccessibilityInfo, StyleSheet, View, type ViewStyle, type StyleProp } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View, type ViewStyle, type StyleProp } from 'react-native';
 import { Radius, Spacing } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Text } from './Text';
@@ -46,7 +46,7 @@ export function InlineFeedback({
   );
 
   React.useEffect(() => {
-    if (tone === 'error') void AccessibilityInfo.announceForAccessibility(title ? `${title}. ${message}` : message);
+    if (tone === 'error' && Platform.OS === 'ios') void AccessibilityInfo.announceForAccessibility(title ? `${title}. ${message}` : message);
   }, [message, title, tone]);
 
   return (
@@ -55,7 +55,7 @@ export function InlineFeedback({
       accessible
       style={[styles.container, style]}
       accessibilityRole={tone === 'error' ? 'alert' : undefined}
-      accessibilityLiveRegion={tone === 'error' ? 'assertive' : 'polite'}
+      accessibilityLiveRegion="polite"
     >
       {title ? (
         <Text variant="label" color={color}>
