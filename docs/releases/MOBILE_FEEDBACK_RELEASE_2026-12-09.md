@@ -84,3 +84,33 @@ No physical Android/TalkBack listening or affected-Samsung acceptance is claimed
 The expired-window case was not rerun in build 56: the owner’s active multi-day
 iPhone test was left unchanged. Recovery/email, purchases and push delivery were
 not exercised. Review/CI and explicit approval still precede any replacement build.
+
+## Version and build-number allocation
+
+PR #117 merged as `e7cea8fa4f0bf7f268d0461136c946c67ba7a5e4`; main quality
+run `48422878045` passed application, coverage, database and web-migration.
+The automatic admin-Staging run `48426222080` skipped package and deployment.
+The later standalone Android 56 expiry test used an isolated synthetic account:
+Share disabled at the server-authorized deadline without refresh, tapping it made
+no post, and foreground reconciliation kept it disabled. The owner's iPhone test
+window was unchanged. Its private receipt closes the earlier expiry-test gap.
+
+December 9 read-only store checks confirmed Apple 1.0.15 (109) as released and
+the latest upload, and Google Play 1.0.16 (36) as the latest uploaded closed-Alpha
+release. This source-only allocation uses **1.0.17 / iOS 110 / Android 37**, keeping
+the marketing version shared and advancing both previously used build counters.
+Only those three `app.json` values change; app identities, EAS profiles, bindings,
+dependencies, original word validation, moderation, backend and portal code do not.
+Staging's independently supplied build number remains separate; 57 is the next
+candidate after 56, subject to a fresh allocation check at approved dispatch.
+
+Production and Staging profile/My Submissions read grants, policies, reviewer
+relationship and helper definitions matched in read-only catalog checks; no SQL
+repair was needed or performed. Expo's signing metadata remained valid and the
+included credit readback was $37 remaining. These dated checks do not reserve
+capacity or replace fresh signing, credit and unused-number checks before builds.
+
+This allocation still requires its own exact-head/main checks and owner build
+approval. Build 56 lacks PR #117's label correction; final replacement-artifact
+acceptance remains required. No native build, store submission, minimum-version
+enforcement, production change or automatic retry is authorized by this PR.

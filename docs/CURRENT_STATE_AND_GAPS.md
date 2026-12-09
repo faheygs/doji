@@ -6,12 +6,15 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
-The retained mobile action-feedback fixes are isolated on
-`codex/mobile-feedback-release` for protected review. Shared loading/required-field
-controls, explicit uncertain-write recovery, action-specific errors and paused-read
-feedback are included. Original word validation is unchanged; moderation experiments,
-backend/portal changes and native camera-comparison changes are excluded.
-This is source preparation, not a build, production deployment or store release.
+The retained mobile action-feedback fixes merged through PR #116, followed by the
+shared accessibility-label correction in PR #117. Exact main `e7cea8f` passed all
+four quality jobs. The next source-only allocation prepares version 1.0.17,
+iOS 110 and Android 37 for protected review; no build or release is authorized.
+Shared loading/required-field controls, explicit uncertain-write recovery,
+action-specific errors and paused-read feedback remain included. Original word
+validation is unchanged; moderation experiments and new backend/portal changes
+remain excluded. Staging build 56 does not include the label correction;
+replacement-binary acceptance and owner iPhone results remain release gates.
 See the [release scope and checks](releases/MOBILE_FEEDBACK_RELEASE_2026-12-09.md).
 
 The Staging-only iOS camera comparison is prepared, not built or device-qualified.
