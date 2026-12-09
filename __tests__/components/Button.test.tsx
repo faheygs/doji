@@ -33,6 +33,47 @@ test('an enabled press invokes the actual callback once with light feedback', ()
   expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
 });
 
+test.each([false, true])('completion restores an explicit action label, disabled=%s', (disabled) => {
+  const onPress = jest.fn();
+  const view = render(<Button loading loadingLabel="Submitting idea…" onPress={onPress}>Submit to pool</Button>);
+  expect(view.getByRole('button').props.accessibilityLabel).toBe('Submitting idea…');
+  view.rerender(<Button disabled={disabled} loadingLabel="Submitting idea…" onPress={onPress}>Submit to pool</Button>);
+  const button = view.getByRole('button', { name: 'Submit to pool' });
+  expect(button.props.accessibilityLabel).toBe('Submit to pool');
+  expect(button.props.accessibilityState).toEqual({ busy: false, disabled });
+  expect(view.queryByRole('button', { name: 'Submitting idea…' })).toBeNull();
+  expect(view.UNSAFE_queryByType(ActivityIndicator)).toBeNull();
+});
+
+test('failure and repeated retry transitions use the current action name', () => {
+  const onPress = jest.fn();
+  const view = render(<Button loading loadingLabel="Posting…" onPress={onPress}>Share</Button>);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    view.rerender(<Button loadingLabel="Posting…" onPress={onPress}>Retry original post</Button>);
+    const retry = view.getByRole('button', { name: 'Retry original post' });
+    expect(retry.props.accessibilityLabel).toBe('Retry original post');
+    expect(retry.props.accessibilityState).toEqual({ busy: false, disabled: false });
+    fireEvent.press(retry);
+    view.rerender(<Button loading loadingLabel="Posting…" onPress={onPress}>Retry original post</Button>);
+    expect(view.getByRole('button', { name: 'Posting…' }).props.accessibilityState.busy).toBe(true);
+  }
+  expect(onPress).toHaveBeenCalledTimes(2);
+});
+
+test('interpolated text and updated numbers restore the full visible label', () => {
+  const view = render(<Button loading loadingLabel="Completing purchase…" onPress={jest.fn()}>Buy for {25} Sparks</Button>);
+  view.rerender(<Button onPress={jest.fn()}>Buy for {30} Sparks</Button>);
+  expect(view.getByRole('button', { name: 'Buy for 30 Sparks' }).props.accessibilityLabel).toBe('Buy for 30 Sparks');
+});
+
+test('explicit labels for rich content take precedence throughout loading', () => {
+  const view = render(<Button accessibilityLabel="Save profile" onPress={jest.fn()}><Text>Save</Text></Button>);
+  for (const loading of [true, false, true, false]) {
+    view.rerender(<Button accessibilityLabel="Save profile" loadingLabel="Saving…" loading={loading} onPress={jest.fn()}><Text>Save</Text></Button>);
+    expect(view.getByRole('button', { name: 'Save profile' }).props.accessibilityLabel).toBe('Save profile');
+  }
+});
+
 test.each([{ disabled: true }, { loading: true }, { disabled: true, loading: true }])(
   'pending/disabled actions are inert: %j',
   (props) => {
