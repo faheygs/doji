@@ -84,10 +84,14 @@ export function useCommentSubmission(
         });
       })
       .catch((error: unknown) => {
+        // A later rejection cannot establish that the first attempt rolled back.
+        const uncertainRetry = entry.state === 'unconfirmed';
         update({
           ...entry,
-          feedback: actionFailureMessage('Comment submission', error),
-          state: isDefiniteActionRejection(error) ? 'rejected' : 'unconfirmed',
+          feedback: uncertainRetry
+            ? `${actionFailureMessage('Comment retry', error)} This does not confirm whether the original comment was saved.`
+            : actionFailureMessage('Comment submission', error),
+          state: !uncertainRetry && isDefiniteActionRejection(error) ? 'rejected' : 'unconfirmed',
         });
       });
   };

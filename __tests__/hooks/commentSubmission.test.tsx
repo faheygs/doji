@@ -83,6 +83,37 @@ test('an uncertain reply survives remount and explicit retry reuses the exact pa
   await waitFor(() => expect(next.result.current.entries).toHaveLength(0));
 });
 
+test.each([{ status: 401 }, { status: 403 }, { code: '23514' }, { code: '42501' }])(
+  'a rejected retry cannot disprove an earlier uncertain comment: %j',
+  async (rejection) => {
+    mutateAsync.mockRejectedValueOnce(new Error('Lost response'));
+    const first = setup();
+    await act(async () => {
+      first.result.current.submit('Hello', null, null);
+    });
+    await waitFor(() => expect(first.result.current.entries[0].state).toBe('unconfirmed'));
+    const sent = mutateAsync.mock.calls[0][0];
+    mutateAsync.mockRejectedValueOnce(rejection);
+    await act(async () => first.result.current.retry(sent.commandId));
+    await waitFor(() => expect(first.result.current.entries[0].state).toBe('unconfirmed'));
+    expect(first.result.current.entries[0].feedback).toContain(
+      'This does not confirm whether the original comment was saved.',
+    );
+    expect(first.result.current.busy).toBe(true);
+    act(() => first.result.current.dismiss(sent.commandId));
+    expect(first.result.current.submit('Hello again', null, null)).toBe(false);
+    expect(mutateAsync).toHaveBeenCalledTimes(2);
+    first.unmount();
+    const next = setup();
+    expect(next.result.current.entries[0].variables).toBe(sent);
+    mutateAsync.mockResolvedValueOnce(receipt);
+    await act(async () => next.result.current.retry(sent.commandId));
+    await waitFor(() => expect(next.result.current.entries[0].state).toBe('confirmed'));
+    expect(mutateAsync.mock.calls[1][0]).toBe(sent);
+    expect(mutateAsync.mock.calls[2][0]).toBe(sent);
+  },
+);
+
 test('a missing receipt is uncertain, not confirmation, and cannot be dismissed as rejected', async () => {
   mutateAsync.mockResolvedValueOnce(null);
   const { result } = setup();

@@ -26,6 +26,22 @@ Full checks run against this isolated branch, not the earlier Dev checkout. Exac
 results are attached to the draft PR and its commit-bound quality checks. Preserve
 all 17 independent coverage budgets; do not substitute historical green results.
 
+Review reproduced and corrected a comment-retry ambiguity: a later authorization
+or validation rejection cannot prove that an earlier unacknowledged comment was
+not saved. Regression coverage preserves the original payload/key across retry
+and remount, prevents replacement submissions, and accepts only a confirmed receipt.
+
+## Read-only build preflight
+
+December 9 Expo readback showed Starter included credit of $45, $5 used and $40
+remaining. Latest recorded production artifacts were iOS 1.0.15 (109) and Android
+1.0.16 (36); Staging camera comparison builds 54/55 were finished. These are Expo
+artifact records, not current store availability or reserved build numbers.
+The checked-in production counters still equal those previously used counters.
+Allocate fresh numbers and verify store/signing/environment metadata before build
+approval. Use ordinary release-mode Staging profiles, not either camera comparison
+profile; their deliberately disabled telemetry does not qualify normal release behavior.
+
 ## Remaining release boundaries
 
 Protected review/merge, ordinary release-mode Staging native acceptance, live build
