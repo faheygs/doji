@@ -98,19 +98,26 @@ test('iOS command deadline retains fetch phase and lifecycle without adding a re
   expect(jest.getTimerCount()).toBe(0);
 });
 
-test.each([true, false])('iOS keyed retry preserves payload, result and reporting (recovers=%s)', async recovers => {
+test.each([true, false])('iOS explicit keyed retry preserves payload and per-attempt reporting (recovers=%s)', async recovers => {
   jest.useFakeTimers({ now: clock });
   global.fetch = jest.fn().mockResolvedValueOnce(failure()).mockImplementation(async () =>
     recovers ? new Response('{"ok":true}', { status: 200 }) : failure(lastId));
-  const pending = executeCommand('request_friendship', {
+  const args = {
     p_addressee_id: 'private-target', p_idempotency_key: 'private-intent',
-  });
+  };
+  const pending = executeCommand('request_friendship', args);
   await jest.advanceTimersByTimeAsync(250);
-  const result = await pending;
+  expect((await pending).error).toMatchObject({ status: 504 });
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+  expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+  const firstCall = (global.fetch as jest.Mock).mock.calls[0];
+  jest.clearAllMocks();
+  await jest.advanceTimersByTimeAsync(120_000);
+  const result = await executeCommand('request_friendship', args);
   const calls = (global.fetch as jest.Mock).mock.calls;
-  expect(calls).toHaveLength(2);
-  expect(calls[0][1].body).toBe(calls[1][1].body);
-  expect(calls[0][1].headers).toEqual(calls[1][1].headers);
+  expect(calls).toHaveLength(1);
+  expect(calls[0][1].body).toBe(firstCall[1].body);
+  expect(calls[0][1].headers).toEqual(firstCall[1].headers);
   if (recovers) {
     expect(result).toEqual({ data: { ok: true }, error: null });
     expect(Sentry.captureException).not.toHaveBeenCalled();

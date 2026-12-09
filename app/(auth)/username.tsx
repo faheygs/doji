@@ -78,15 +78,9 @@ export default function UsernameScreen() {
     setDisplayNameError('');
     setBioError('');
     const displayNameCheck = filterContent(displayName);
-    if (!displayNameCheck.ok) {
-      setDisplayNameError(displayNameCheck.reason);
-      return;
-    }
+    if (!displayNameCheck.ok) { setDisplayNameError(displayNameCheck.reason); return; }
     const bioCheck = filterContent(bio);
-    if (!bioCheck.ok) {
-      setBioError(bioCheck.reason);
-      return;
-    }
+    if (!bioCheck.ok) { setBioError(bioCheck.reason); return; }
 
     setLoading(true);
     let uploadedAvatarUrl: string | null = null;
@@ -244,6 +238,7 @@ export default function UsernameScreen() {
             <Button
               onPress={handleCreate}
               loading={loading}
+              loadingLabel="Saving username…"
               fullWidth
               size="lg"
               disabled={

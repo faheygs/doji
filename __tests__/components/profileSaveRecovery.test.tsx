@@ -47,7 +47,7 @@ test('explicit retry clears recovery feedback while saving and confirms once', a
   const view = render(<ProfileSaveRecovery onSaved={saved} />);
   await act(async () => fireEvent.press(view.getByText('Retry previous save')));
   expect(view.queryByText('Retry previous save')).toBeNull();
-  expect(view.toJSON()).toBeNull();
+  expect(view.getByRole('button', { name: 'Retrying save…' })).toBeDisabled();
   await act(async () => { useAuthStore.setState({ profileSaveState: 'idle' }); resolve(); });
   expect(saved).toHaveBeenCalledTimes(1);
   expect(view.queryByText('Saving your profile change…')).toBeNull();

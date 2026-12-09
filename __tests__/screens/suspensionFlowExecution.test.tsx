@@ -150,7 +150,7 @@ it.each([true, false])(
           <Banned />
         </KeyboardToolbarProvider>,
       );
-      expect(ui.getByText('Please retry')).toBeTruthy();
+      expect(ui.getByText(/Appeal submission could not be confirmed/)).toBeTruthy();
       fireEvent.press(ui.getByText('Cancel'));
       expect(ui.queryByText('Submit appeal')).toBeNull();
     }

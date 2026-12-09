@@ -3,9 +3,8 @@ import { executeCommand } from '../lib/commandGateway';
 import { scheduleQueryInvalidation } from '../lib/queryInvalidationBatcher';
 import { useAuthStore } from '../stores/useAuthStore';
 import type { ReportReason, ReportReasonDetail, ReportTargetKind } from '../lib/reportingTaxonomy';
-import { newCommandId } from '../lib/idempotency';
+import { useActionIntent } from './useActionIntent';
 import type { Post } from '../types/database';
-import { useRef } from 'react';
 import { clearFirstDoji } from '../lib/firstDojiCache';
 
 export type { ReportReason };
@@ -22,16 +21,14 @@ export type ReportContentInput = {
   commandId?: string;
 };
 
-export function useReportContent() {
+export function useReportContent(scope = 'current') {
   const queryClient = useQueryClient();
   const userId = useAuthStore((s) => s.session?.user?.id);
-  // An ambiguous response is not a new intent. Preserve its receipt key through
-  // manual retries (including a sheet close/reopen while this account host lives).
-  const pendingIntent = useRef<{ signature: string; commandId: string } | null>(null);
+  const intent = useActionIntent<ReportContentInput>(`content-report:${scope}`);
 
-  return useMutation({
+  const mutation = useMutation({
     mutationKey: ['reportContent'],
-    mutationFn: async (variables: ReportContentInput) => {
+    mutationFn: async (variables: ReportContentInput) => intent.run(variables, async (variables, commandId, isCurrent) => {
       const {
         reportedUserId,
         postId,
@@ -43,14 +40,6 @@ export function useReportContent() {
         notes,
       } = variables;
       if (!userId) throw new Error('Not authenticated');
-      const signature = JSON.stringify([userId, reportedUserId, postId, commentId, pollVoteId,
-        targetKind, reason, reasonDetail, notes?.trim() || null]);
-      if (!variables.commandId) {
-        if (pendingIntent.current?.signature !== signature) {
-          pendingIntent.current = { signature, commandId: newCommandId('content-report') };
-        }
-        variables.commandId = pendingIntent.current.commandId;
-      }
       const { error } = await executeCommand('submit_policy_report', {
         p_reported_user_id: reportedUserId,
         p_post_id: postId ?? null,
@@ -60,11 +49,10 @@ export function useReportContent() {
         p_reason: reason,
         p_reason_detail: reasonDetail,
         p_notes: notes?.trim() || null,
-        p_idempotency_key: variables.commandId,
-      });
+        p_idempotency_key: commandId,
+      }, { expectedUserId: userId, isCurrent });
       if (error) throw error;
-      if (pendingIntent.current?.commandId === variables.commandId) pendingIntent.current = null;
-    },
+    }, { commandId: variables.commandId }),
     onMutate: ({ postId, pollVoteId }) => {
       if (postId || pollVoteId) clearFirstDoji(queryClient);
       if (!postId) return { previousFeeds: [], userId };
@@ -112,4 +100,5 @@ export function useReportContent() {
       ]);
     },
   });
+  return { ...mutation, pendingInput: intent.pendingInput, uncertain: intent.uncertain, locked: intent.locked };
 }

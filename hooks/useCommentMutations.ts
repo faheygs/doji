@@ -8,12 +8,14 @@ import { mapInfinitePosts } from '../lib/postCache';
 import { refreshPostEngagement } from '../lib/postEngagement';
 import type { FeedAudience } from '../lib/feedAudience';
 import { executeCommand } from '../lib/commandGateway';
+import { useActionIntent } from './useActionIntent';
 
-export function useEditComment() {
+export function useEditComment(postId = 'current') {
   const client = useQueryClient();
   const uid = useAuthStore((s) => s.session?.user?.id);
+  const intent = useActionIntent<{ postId: string; commentId: string; body: string }>(`comment-edit:${postId}`);
   const isCurrentMember = () => !!uid && useAuthStore.getState().session?.user.id === uid;
-  return useMutation({
+  const mutation = useMutation({
     mutationKey: ['editComment', uid],
     mutationFn: async (vars: {
       postId: string;
@@ -21,23 +23,23 @@ export function useEditComment() {
       body: string;
       commandId?: string;
     }) => {
-      if (!isCurrentMember()) throw new Error('Not authenticated');
+      if (!uid || !isCurrentMember()) throw new Error('Not authenticated');
       const body = vars.body.trim();
       if (!body) throw new ContentValidationError('empty_comment');
-      const check = filterContent(body);
-      if (!check.ok) throw new ContentValidationError('prohibited_language');
-      vars.commandId ??= newCommandId('comment-edit');
-      const { error } = await executeCommand('edit_comment', {
-        p_comment_id: vars.commentId,
-        p_body: body,
-        p_idempotency_key: vars.commandId,
-      });
-      if (error) throw error;
+      if (!filterContent(body).ok) throw new ContentValidationError('prohibited_language');
+      await intent.run({ postId: vars.postId, commentId: vars.commentId, body }, async (original, commandId, isCurrent) => {
+        vars.commandId = commandId;
+        const { error } = await executeCommand('edit_comment', {
+          p_comment_id: original.commentId, p_body: original.body, p_idempotency_key: commandId,
+        }, { expectedUserId: uid, isCurrent });
+        if (error) throw error;
+      }, { commandId: vars.commandId });
     },
     onMutate: (vars) => {
       if (!isCurrentMember()) return undefined;
       const body = vars.body.trim();
       if (!body || !filterContent(body).ok) return undefined;
+      if (intent.pendingInput && (intent.pendingInput.commentId !== vars.commentId || intent.pendingInput.body !== body)) return undefined;
       const previous = client.getQueriesData<InfiniteData<Comment[]>>({
         predicate: (query) => query.queryKey[0] === 'comments' && query.queryKey[1] === vars.postId,
       });
@@ -68,7 +70,7 @@ export function useEditComment() {
       return { previous, account: captureProfileAccount() };
     },
     onError: (_error, _vars, context) => {
-      if (!isCurrentMember()) return;
+      if (!isCurrentMember() || !context?.account.isCurrent()) return;
       for (const [key, data] of context?.previous ?? []) client.setQueryData(key, data);
     },
     onSuccess: (_data, vars, context) => {
@@ -84,6 +86,7 @@ export function useEditComment() {
       );
     },
   });
+  return { ...mutation, uncertain: intent.uncertain, pendingInput: intent.pendingInput };
 }
 
 export function useDeleteComment() {

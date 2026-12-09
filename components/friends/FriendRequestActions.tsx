@@ -53,6 +53,7 @@ export function FriendRequestActions({
         onPress={() => void submit(true)}
         disabled={busy}
         loading={respond.isPending && respond.variables?.accept === true}
+        loadingLabel="Accepting…"
         accessibilityLabel={`Accept friend request from ${name}`}
       >
         Accept
@@ -63,6 +64,7 @@ export function FriendRequestActions({
         onPress={() => void submit(false)}
         disabled={busy}
         loading={respond.isPending && respond.variables?.accept === false}
+        loadingLabel="Declining…"
         accessibilityLabel={`Decline friend request from ${name}`}
       >
         Decline

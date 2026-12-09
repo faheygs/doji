@@ -3,9 +3,7 @@ import { act, cleanup, renderHook } from '@testing-library/react-native';
 import { notifyManager, QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { useCreatePost } from '../../hooks/useUserEvent';
 import { executeCommand } from '../../lib/commandGateway';
-import { ContentValidationError, filterContent } from '../../lib/contentFilter';
 import { apiFailureDetails } from '../../lib/apiFailureTelemetry';
-import { dojiSubmissionErrorCopy } from '../../lib/dojiSubmissionError';
 import { uploadPostMedia, uploadPostVideo } from '../../utils/upload';
 import { getCommittedPostReceipt } from '../../lib/dojiWriteReceipt';
 import { scheduleQueryInvalidation } from '../../lib/queryInvalidationBatcher';
@@ -13,6 +11,10 @@ import { scheduleQueryInvalidation } from '../../lib/queryInvalidationBatcher';
 let mockSession: { user: { id: string } } | null;
 const mockFetchProfile = jest.fn();
 jest.mock('../../stores/useAuthStore', () => ({
+  captureProfileAccount: () => {
+    const userId = mockSession?.user.id;
+    return { userId, isCurrent: () => mockSession?.user.id === userId };
+  },
   useAuthStore: Object.assign((selector: (state: unknown) => unknown) =>
     selector({ session: mockSession, fetchProfile: mockFetchProfile }), {
       getState: () => ({ session: mockSession }),
@@ -21,7 +23,6 @@ jest.mock('../../stores/useAuthStore', () => ({
 jest.mock('../../lib/supabase');
 jest.mock('../../utils/upload', () => ({ uploadPostMedia: jest.fn(), uploadPostVideo: jest.fn() }));
 jest.mock('../../lib/commandGateway', () => ({ executeCommand: jest.fn() }));
-jest.mock('../../lib/contentFilter', () => ({ ...jest.requireActual('../../lib/contentFilter'), filterContent: jest.fn() }));
 jest.mock('../../lib/dojiWriteReceipt', () => ({ getCommittedPostReceipt: jest.fn() }));
 jest.mock('../../lib/queryInvalidationBatcher', () => ({ scheduleQueryInvalidation: jest.fn() }));
 
@@ -55,7 +56,6 @@ beforeEach(() => {
     },
   });
   command.mockResolvedValue({ data: post, error: null } as never);
-  jest.mocked(filterContent).mockReturnValue({ ok: true });
   jest
     .mocked(uploadPostMedia)
     .mockImplementation(async (_event, _id, _uri, slot) => `https://media.test/${slot}`);
@@ -91,6 +91,7 @@ test.each(['pending', 'buy_in_open'])(
           p_visibility: 'friends',
           p_idempotency_key: 'complete-doji:occurrence:event',
         },
+        { expectedUserId: 'member', isCurrent: expect.any(Function) },
       ],
     ]);
     expect(client.getQueryData(key)).toEqual({
@@ -166,7 +167,7 @@ test('a late post receipt cannot unlock a newer occurrence or a replacement acco
     mockSession = { user: { id: 'another-member' } };
     return { data: post, error: null } as never;
   });
-  await act(async () => { await result.current.mutateAsync(payload); });
+  await act(async () => { await expect(result.current.mutateAsync(payload)).rejects.toThrow('account changed'); });
   expect(mockFetchProfile).not.toHaveBeenCalled();
   expect(client.getQueryData(key)).toMatchObject({ status: 'pending' });
 });
@@ -196,8 +197,8 @@ test('uploads all supplied media under the same idempotency key before completin
       p_idempotency_key: 'attempt',
       p_caption: 'A caption',
     }),
+    { expectedUserId: 'member', isCurrent: expect.any(Function) },
   );
-  expect(filterContent).toHaveBeenCalledWith('A caption');
 });
 test('task completion preserves explicit post type and cannot invent a cached event', async () => {
   const { result } = setup();
@@ -207,6 +208,7 @@ test('task completion preserves explicit post type and cannot invent a cached ev
   expect(command).toHaveBeenCalledWith(
     'complete_doji_with_post',
     expect.objectContaining({ p_post_type: 'task_complete' }),
+    { expectedUserId: 'member', isCurrent: expect.any(Function) },
   );
   expect(client.getQueryData(key)).toBeUndefined();
 });
@@ -219,21 +221,13 @@ test('signout rejects before uploads or writes', async () => {
   expect(command).not.toHaveBeenCalled();
   expect(mockFetchProfile).not.toHaveBeenCalled();
 });
-test('blocked caption restores the previous event without uploading', async () => {
-  const previous = { id: 'event', status: 'open' };
-  client.setQueryData(key, previous);
-  jest.mocked(filterContent).mockReturnValue({ ok: false, reason: 'Blocked' });
+test('original caption validation rejects before upload or command', async () => {
   const { result } = setup();
   await act(async () => {
-    await expect(
-      result.current.mutateAsync({ ...payload, caption: 'blocked', photoUri: 'local' }),
-    ).rejects.toEqual(new ContentValidationError('prohibited_language'));
+    await expect(result.current.mutateAsync({ ...payload, caption: 'this is fucking awful' })).rejects.toMatchObject({ reason: 'prohibited_language' });
   });
-  expect(uploadPostMedia).not.toHaveBeenCalled();
   expect(command).not.toHaveBeenCalled();
-  expect(client.getQueryData(key)).toEqual(previous);
-  expect(apiFailureDetails(result.current.error)).toMatchObject({ kind: 'validation', validation_reason: 'prohibited_language' });
-  expect(dojiSubmissionErrorCopy(result.current.error).title).toBe('Please edit your answer');
+  expect(uploadPostMedia).not.toHaveBeenCalled();
 });
 test('failed upload prevents completion and restores optimistic state', async () => {
   const previous = { id: 'event', status: 'open' };
@@ -250,15 +244,15 @@ test('failed upload prevents completion and restores optimistic state', async ()
   expect(client.getQueryData(key)).toEqual(previous);
 });
 
-test('unexpected validation exceptions retain their phase and are not disguised as policy rejection', async () => {
-  const failure = new TypeError('synthetic validator bug');
-  jest.mocked(filterContent).mockImplementationOnce(() => { throw failure; });
+test('unexpected upload exceptions are not disguised as policy rejection', async () => {
+  const failure = new TypeError('synthetic upload bug');
+  jest.mocked(uploadPostMedia).mockRejectedValueOnce(failure);
   const { result } = setup();
   await act(async () => {
-    await expect(result.current.mutateAsync({ ...payload, caption: 'private answer' })).rejects.toBe(failure);
+    await expect(result.current.mutateAsync({ ...payload, photoUri: 'local', caption: 'private answer' })).rejects.toBe(failure);
   });
   expect(apiFailureDetails(failure).kind).toBe('unexpected');
-  expect(uploadPostMedia).not.toHaveBeenCalled();
+  expect(uploadPostMedia).toHaveBeenCalledTimes(1);
   expect(command).not.toHaveBeenCalled();
 });
 test('ambiguous command response checks the committed receipt, never inserts a duplicate', async () => {
@@ -295,6 +289,28 @@ test('failed confirmation read preserves the original uncertain command failure'
   await act(async () => { await expect(result.current.mutateAsync(payload)).rejects.toBe(failure); });
   expect(command).toHaveBeenCalledTimes(1);
   expect(scheduleQueryInvalidation).not.toHaveBeenCalled();
+});
+
+test('an empty command response cannot unlock the feed without a post receipt', async () => {
+  client.setQueryData(key, { id: 'event', status: 'pending' });
+  command.mockResolvedValue({ data: null, error: null } as never);
+  const { result } = setup();
+  await act(async () => { await expect(result.current.mutateAsync(payload)).rejects.toThrow('confirmation was missing'); });
+  expect(result.current.uncertain).toBe(true);
+  expect(client.getQueryData(key)).toMatchObject({ status: 'pending' });
+  expect(mockFetchProfile).not.toHaveBeenCalled();
+});
+
+test('explicit uncertain retry checks the receipt before repeating an upload', async () => {
+  command.mockResolvedValueOnce({ data: null, error: new Error('timeout') } as never);
+  const { result } = setup();
+  const input = { ...payload, photoUri: 'local:original', caption: 'original' };
+  await act(async () => { await expect(result.current.mutateAsync(input)).rejects.toThrow('timeout'); });
+  jest.mocked(getCommittedPostReceipt).mockResolvedValueOnce(post as never);
+  await act(async () => { expect(await result.current.mutateAsync(input)).toEqual(post); });
+  expect(uploadPostMedia).toHaveBeenCalledTimes(1);
+  expect(command).toHaveBeenCalledTimes(1);
+  expect(result.current.uncertain).toBe(false);
 });
 
 test('concurrent taps share media upload and completion', async () => {

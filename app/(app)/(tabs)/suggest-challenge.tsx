@@ -17,8 +17,9 @@ import { IcnBarChart } from '@/components/icons/BadgeIcons';
 import { executeCommand } from '@/lib/commandGateway';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { hashSuggestionBody } from '@/lib/hashString';
-import { newCommandId } from '@/lib/idempotency';
 import { filterContent } from '@/lib/contentFilter';
+import { useActionIntent } from '@/hooks/useActionIntent';
+import { actionFailureMessage } from '@/lib/actionFeedback';
 import { minLength, maxLength, validationMessage } from '@/lib/formValidation';
 import type { AnswerRule } from '@/types/database';
 import { InlineFeedback, type InlineFeedbackData } from '@/components/ui/InlineFeedback';
@@ -69,6 +70,7 @@ const KINDS = [
 
 type KindKey = (typeof KINDS)[number]['key'];
 type FormatRuleKind = 'starts_with_letter' | 'exact_word_count';
+type SuggestionInput = { kind: KindKey; body: string; bodyHash: string; options: string[] | { answer_rule: AnswerRule } };
 function emptyOptionRows(n: number): string[] {
   return Array.from({ length: n }, () => '');
 }
@@ -84,6 +86,7 @@ export default function SuggestChallengeScreen() {
   const [formatLetter, setFormatLetter] = useState('S');
   const [formatWordCount, setFormatWordCount] = useState('2');
   const [saving, setSaving] = useState(false);
+  const intent = useActionIntent<SuggestionInput>('suggestion-submit');
   const [submitFeedback, setSubmitFeedback] = useState<InlineFeedbackData | null>(null);
   const needsOptions = kind === 'poll' || kind === 'wyr';
   const needsFormatRule = kind === 'format_question';
@@ -142,7 +145,7 @@ export default function SuggestChallengeScreen() {
       : { ok: false as const, message: 'Set a valid format rule.' };
   }, [needsFormatRule, buildFormatRule]);
 
-  const canSubmit = bodyValidation.ok && optionsValidation.ok && formatValidation.ok && !saving;
+  const canSubmit = !!userId && (intent.uncertain || (bodyValidation.ok && optionsValidation.ok && formatValidation.ok)) && !saving;
 
   const bodyHint =
     body.trim().length === 0
@@ -172,6 +175,8 @@ export default function SuggestChallengeScreen() {
   };
 
   const submit = async () => {
+    if (saving) return;
+    if (intent.pendingInput) { await sendSuggestion(intent.pendingInput); return; }
     setSubmitFeedback(null);
     const text = body.trim();
     if (!bodyValidation.ok) {
@@ -180,10 +185,7 @@ export default function SuggestChallengeScreen() {
     }
 
     const bodyFilter = filterContent(text);
-    if (!bodyFilter.ok) {
-      setSubmitFeedback({ tone: 'error', message: bodyFilter.reason });
-      return;
-    }
+    if (!bodyFilter.ok) { setSubmitFeedback({ tone: 'error', message: bodyFilter.reason }); return; }
 
     let options: string[] = [];
     let answerRule: AnswerRule | null = null;
@@ -191,11 +193,6 @@ export default function SuggestChallengeScreen() {
       options = filledOptions;
       if (!optionsValidation.ok) {
         setSubmitFeedback({ tone: 'error', message: optionsValidation.message });
-        return;
-      }
-      const rejectedOption = options.map(filterContent).find((result) => !result.ok);
-      if (rejectedOption && !rejectedOption.ok) {
-        setSubmitFeedback({ tone: 'error', message: rejectedOption.reason });
         return;
       }
     }
@@ -210,38 +207,32 @@ export default function SuggestChallengeScreen() {
       }
     }
 
+    const rejectedOption = options.map(filterContent).find(result => !result.ok);
+    if (rejectedOption && !rejectedOption.ok) { setSubmitFeedback({ tone: 'error', message: rejectedOption.reason }); return; }
+    const suggestionOptions = needsFormatRule && answerRule ? { answer_rule: answerRule } : options;
+    const bodyHash = hashSuggestionBody(JSON.stringify({ kind, body: text, options: suggestionOptions }));
+    await sendSuggestion({ kind, body: text, bodyHash, options: suggestionOptions });
+  };
+
+  const sendSuggestion = async (input: SuggestionInput) => {
     if (!userId) return;
     setSaving(true);
+    setSubmitFeedback(null);
     try {
-      const suggestionOptions =
-        needsFormatRule && answerRule ? { answer_rule: answerRule } : options;
-      const hashPayload = JSON.stringify({ kind, body: text, options: suggestionOptions });
-      const bodyHash = hashSuggestionBody(hashPayload);
-      const { error: sugErr } = await executeCommand('submit_challenge_suggestion', {
-        p_kind: kind,
-        p_body: text,
-        p_body_hash: bodyHash,
-        p_options: suggestionOptions,
-        p_idempotency_key: newCommandId('suggestion-submit'),
+      await intent.run(input, async (original, commandId, isCurrent) => {
+        const { error } = await executeCommand('submit_challenge_suggestion', {
+          p_kind: original.kind, p_body: original.body, p_body_hash: original.bodyHash,
+          p_options: original.options, p_idempotency_key: commandId,
+        }, { expectedUserId: userId, isCurrent });
+        if (error) throw error;
       });
-      if (sugErr) {
-        if (sugErr.code === '23505') {
-          setSubmitFeedback({
-            tone: 'info',
-            title: 'This idea is already in the pool',
-            message: 'Thanks — identical submissions are grouped together.',
-          });
-        } else {
-          throw sugErr;
-        }
-        return;
-      }
-
       Toast.show({ type: 'success', text1: 'Thanks! Your idea was submitted.' });
       setBody('');
       resetOptionsForKind(kind);
-    } catch {
-      setSubmitFeedback({ tone: 'error', message: 'Could not submit your idea. Try again later.' });
+    } catch (error) {
+      const duplicate = error && typeof error === 'object' && 'code' in error && error.code === '23505';
+      setSubmitFeedback(duplicate ? { tone: 'info', title: 'This idea is already in the pool', message: 'Thanks — identical submissions are grouped together.' }
+        : { tone: 'error', message: actionFailureMessage('Idea submission', error) });
     } finally {
       setSaving(false);
     }
@@ -268,7 +259,12 @@ export default function SuggestChallengeScreen() {
           </Text>
         </View>
 
-        <Card style={styles.formCard}>
+        {intent.uncertain && intent.pendingInput ? <Card style={styles.formCard}>
+          <Text variant="headingMedium">Original submission</Text>
+          <Text>{intent.pendingInput.body}</Text>
+          {Array.isArray(intent.pendingInput.options) ? intent.pendingInput.options.map((option, index) => <Text key={index}>{option}</Text>) : null}
+          <InlineFeedback message="Submission not confirmed. Retry sends this original idea without creating a new request." />
+        </Card> : <Card style={styles.formCard}>
           <View style={[styles.typeHero, { backgroundColor: colors.primaryPale }]}>
             <SelectedKindIcon size={28} color={colors.primary} />
           </View>
@@ -285,6 +281,7 @@ export default function SuggestChallengeScreen() {
               return (
                 <TouchableOpacity
                   key={k.key}
+                  disabled={saving}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setKind(k.key);
@@ -299,7 +296,7 @@ export default function SuggestChallengeScreen() {
                     },
                   ]}
                   accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
+                  accessibilityState={{ checked: active, disabled: saving }}
                   accessibilityLabel={k.label}
                 >
                   <KindIcon size={16} color={active ? colors.primary : colors.textSecondary} />
@@ -376,9 +373,11 @@ export default function SuggestChallengeScreen() {
                     />
                     {optionRows.length > 2 ? (
                       <TouchableOpacity
+                        disabled={saving}
                         onPress={() => removeOption(i)}
                         style={styles.iconBtn}
                         accessibilityLabel={`Remove option ${i + 1}`}
+                        accessibilityState={{ disabled: saving }}
                       >
                         <IconClose size={20} color={colors.textSecondary} />
                       </TouchableOpacity>
@@ -389,11 +388,13 @@ export default function SuggestChallengeScreen() {
                 ))}
                 {kind === 'poll' && optionRows.length < POLL_OPTION_MAX ? (
                   <TouchableOpacity
+                    disabled={saving}
                     onPress={addOption}
                     style={styles.addOptionBtn}
                     activeOpacity={0.85}
                     accessibilityRole="button"
                     accessibilityLabel="Add poll option"
+                    accessibilityState={{ disabled: saving }}
                   >
                     <IconPlus size={20} color={colors.primary} />
                     <Text variant="label" color={colors.primary}>
@@ -429,6 +430,9 @@ export default function SuggestChallengeScreen() {
                     return (
                       <TouchableOpacity
                         key={r.key}
+                        disabled={saving}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: active, disabled: saving }}
                         onPress={() => {
                           Haptics.selectionAsync();
                           setFormatRuleKind(r.key);
@@ -472,6 +476,7 @@ export default function SuggestChallengeScreen() {
                       Exactly
                     </Text>
                     <TouchableOpacity
+                      disabled={saving}
                       style={styles.stepperBtn}
                       onPress={() =>
                         setFormatWordCount(
@@ -479,6 +484,7 @@ export default function SuggestChallengeScreen() {
                         )
                       }
                       accessibilityLabel="Decrease word count"
+                      accessibilityState={{ disabled: saving }}
                     >
                       <Text variant="headingMedium">−</Text>
                     </TouchableOpacity>
@@ -486,6 +492,7 @@ export default function SuggestChallengeScreen() {
                       {formatWordCount}
                     </Text>
                     <TouchableOpacity
+                      disabled={saving}
                       style={styles.stepperBtn}
                       onPress={() =>
                         setFormatWordCount(
@@ -493,6 +500,7 @@ export default function SuggestChallengeScreen() {
                         )
                       }
                       accessibilityLabel="Increase word count"
+                      accessibilityState={{ disabled: saving }}
                     >
                       <Text variant="headingMedium">+</Text>
                     </TouchableOpacity>
@@ -509,18 +517,19 @@ export default function SuggestChallengeScreen() {
               </View>
             </>
           ) : null}
-        </Card>
+        </Card>}
 
         {submitFeedback ? <InlineFeedback {...submitFeedback} /> : null}
 
         <Button
           onPress={() => void submit()}
           loading={saving}
+          loadingLabel="Submitting idea…"
           disabled={!canSubmit}
           size="lg"
           fullWidth
         >
-          Submit to pool
+          {intent.uncertain ? 'Retry original idea' : 'Submit to pool'}
         </Button>
 
         <Card style={styles.tipCard}>

@@ -40,7 +40,7 @@ const mockSuggestions = {
   isFetching: false,
   refetch: jest.fn(),
 };
-const mutation = () => ({ mutate: jest.fn(), isPending: false });
+const mutation = () => ({ mutate: jest.fn(), mutateAsync: jest.fn().mockResolvedValue(undefined), isPending: false });
 const mockSend = mutation(),
   mockRemove = mutation(),
   mockRespond = mutation(),
@@ -57,6 +57,8 @@ const mockRelationshipRetry = jest.fn();
 const mockDialog = jest.fn(),
   mockReport = jest.fn();
 const mockFriends = {
+  isPaused: false, isError: false, isFetching: false, isFetchNextPageError: false,
+  error: null as unknown, refetch: jest.fn(),
   data: undefined as { pages: ProfileFriendListRow[][] } | undefined,
   isPending: false,
   hasNextPage: false,
@@ -200,6 +202,7 @@ beforeEach(() => {
     m.isPending = false;
   });
   Object.assign(mockFriends, {
+    isPaused: false, isError: false, isFetching: false, isFetchNextPageError: false, error: null,
     data: undefined,
     isPending: false,
     hasNextPage: false,
@@ -391,9 +394,9 @@ it.each(['none', 'pending_in', 'pending_out', 'friends', 'blocked'])(
       ).toBeTruthy();
     }
     if (status === 'friends') {
-      expect(mockRemove.mutate).not.toHaveBeenCalled();
+      expect(mockRemove.mutateAsync).not.toHaveBeenCalled();
       act(() => mockDialog.mock.calls[0][0].actions[1].onPress());
-      expect(mockRemove.mutate).toHaveBeenCalledWith({ friendshipId: 'friendship' });
+      expect(mockRemove.mutateAsync).toHaveBeenCalledWith({ friendshipId: 'friendship' });
     }
     if (status === 'blocked' || status === 'pending_out') {
       expect(mockSend.mutate).not.toHaveBeenCalled();
@@ -428,6 +431,31 @@ it('refreshes public profile reads and opens/closes the exact friends list', asy
   act(() => ui.UNSAFE_getByType(ProfileFriendsSheet).props.onClose());
   expect(ui.UNSAFE_queryByType(ProfileFriendsSheet)).toBeNull();
 });
+it('profile friends distinguishes offline and failed reads, retries pagination explicitly and hides denied data', () => {
+  mockFriends.isPending = true; mockFriends.isPaused = true;
+  const element = () => shell(<ProfileFriendsSheet visible profileUserId="other" onClose={jest.fn()} />);
+  const ui = render(element());
+  expect(ui.getByText('Waiting for a connection')).toBeTruthy();
+  expect(ui.queryByText('No friends yet')).toBeNull();
+  expect(ui.queryByLabelText('Loading friends')).toBeNull();
+  Object.assign(mockFriends, { isPending: false, isPaused: false, isError: true, error: { status: 504 } });
+  ui.rerender(element());
+  expect(ui.queryByText('No friends yet')).toBeNull();
+  fireEvent.press(ui.getByLabelText('Try loading again'));
+  expect(mockFriends.refetch).toHaveBeenCalledWith({ cancelRefetch: false });
+  mockFriends.isFetchNextPageError = true; mockFriends.hasNextPage = true;
+  mockFriends.data = { pages: [[{ friend_id: 'friend', username: 'friend', display_name: 'Friend' } as ProfileFriendListRow]] };
+  ui.rerender(element());
+  expect(ui.getByText('@friend')).toBeTruthy();
+  fireEvent(ui.UNSAFE_getByType(FlatList), 'endReached');
+  expect(mockFriends.fetchNextPage).not.toHaveBeenCalled();
+  fireEvent.press(ui.getByLabelText('Try loading again'));
+  expect(mockFriends.fetchNextPage).toHaveBeenCalledWith({ cancelRefetch: false });
+  mockFriends.error = { status: 403 };
+  ui.rerender(element());
+  expect(ui.queryByText('@friend')).toBeNull();
+});
+
 it.each(['loading', 'empty', 'populated'])(
   'renders profile friends %s and defers navigation until dismissal',
   (mode) => {

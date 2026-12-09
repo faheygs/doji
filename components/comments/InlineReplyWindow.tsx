@@ -7,7 +7,7 @@ import type { CommentReadIntent } from '../../lib/commentWindowReads';
 
 export type ReplyController = Pick<
   WindowController,
-  'data' | 'isError' | 'error' | 'isFetching' | 'isLoading' | 'isPaging'
+  'data' | 'isError' | 'error' | 'isFetching' | 'isLoading' | 'isPaging' | 'isPaused'
 > & {
   retry: () => void;
 };
@@ -28,7 +28,7 @@ export function InlineReplyWindow({
 }) {
   const query = useCommentWindow({ postId, audience, parentId }, enabled, INLINE_REPLY_BUDGET);
   const load = useInlineWindowPaging(query, enabled, visible);
-  const { data, error, isError, isFetching, isLoading, isPaging, lastIntent } = query;
+  const { data, error, isError, isFetching, isLoading, isPaging, isPaused, lastIntent } = query;
   useEffect(() => {
     onChange(parentId, {
       data,
@@ -37,9 +37,10 @@ export function InlineReplyWindow({
       isFetching,
       isLoading,
       isPaging,
+      isPaused,
       retry: () => load((data ? lastIntent : 'refresh') as CommentReadIntent, true),
     });
-  }, [data, error, isError, isFetching, isLoading, isPaging, lastIntent, load, onChange, parentId]);
+  }, [data, error, isError, isFetching, isLoading, isPaging, isPaused, lastIntent, load, onChange, parentId]);
   useEffect(() => () => onChange(parentId, undefined), [onChange, parentId]);
   return null;
 }

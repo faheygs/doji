@@ -22,19 +22,19 @@ export default function ReportProblemScreen() {
   const actor = useAuthStore(state => state.session?.user?.id);
   const [snapshot, setSnapshot] = useState(() => ({ actor, text: supportDiagnosticDetails() }));
   const [feedback, setFeedback] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'email' | 'share' | null>(null);
   const active = useRef(false);
   const inFlight = useRef(false);
   const details = snapshot.actor === actor ? snapshot.text : '';
   useFocusEffect(useCallback(() => {
     active.current = true;
     setSnapshot({ actor, text: supportDiagnosticDetails() });
-    setFeedback(''); setBusy(false);
+    setFeedback(''); setBusy(null);
     return () => { active.current = false; };
   }, [actor]));
   const open = async (kind: 'email' | 'share') => {
     if (inFlight.current || !details || useAuthStore.getState().session?.user?.id !== actor) return;
-    inFlight.current = true; setBusy(true); setFeedback('');
+    inFlight.current = true; setBusy(kind); setFeedback('');
     try {
       if (kind === 'email') await Linking.openURL(supportEmailUrl(details));
       else await Share.share({ message: details, title: 'Doji diagnostic details' });
@@ -47,7 +47,7 @@ export default function ReportProblemScreen() {
       }
     } finally {
       inFlight.current = false;
-      if (active.current && useAuthStore.getState().session?.user?.id === actor) setBusy(false);
+      if (active.current && useAuthStore.getState().session?.user?.id === actor) setBusy(null);
     }
   };
   return (
@@ -70,8 +70,8 @@ export default function ReportProblemScreen() {
         {feedback ? <InlineFeedback message={feedback} /> : null}
         <Text selectable color={colors.textSecondary}>{SUPPORT_EMAIL}</Text>
         <Text variant="bodySmall" color={colors.textSecondary}>Email support opens a draft with the details shown above. Nothing is sent until you choose Send in your email app.</Text>
-        <Button onPress={() => void open('email')} disabled={busy || !details} fullWidth>Email support</Button>
-        <Button onPress={() => void open('share')} disabled={busy || !details} variant="secondary" fullWidth>Share diagnostic details</Button>
+        <Button onPress={() => void open('email')} disabled={Boolean(busy) || !details} loading={busy === 'email'} loadingLabel="Opening email…" fullWidth>Email support</Button>
+        <Button onPress={() => void open('share')} disabled={Boolean(busy) || !details} loading={busy === 'share'} loadingLabel="Opening sharing…" variant="secondary" fullWidth>Share diagnostic details</Button>
       </AppKeyboardAwareScrollView>
     </SafeAreaView>
   );

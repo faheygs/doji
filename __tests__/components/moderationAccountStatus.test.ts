@@ -45,7 +45,9 @@ describe('member moderation experience', () => {
   it('submits appeals only through the atomic command gateway', () => {
     const hook = source('hooks/useModerationStatus.ts');
     expect(hook).toContain("executeCommand('submit_moderation_appeal'");
-    expect(hook).toContain("newCommandId('moderation-appeal')");
+    expect(hook).toContain("useActionIntent<{ decisionId: string; statement: string }>('moderation-appeal')");
+    expect(hook).toContain('p_idempotency_key: commandId');
+    expect(hook).toContain('expectedUserId: userId, isCurrent');
     expect(hook).not.toContain("supabase.from('moderation_appeals')");
   });
 });

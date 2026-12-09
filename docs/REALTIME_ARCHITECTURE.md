@@ -23,6 +23,12 @@ Historical rollout steps are not instructions to replay.
 
 ## Command and relay path
 
+Mobile `useActionIntent` is account-lifetime-fenced, memory-only recovery under the
+non-persisted `actionIntent` query family. In-flight identical taps join one promise;
+uncertain writes retain input/key across remounts for explicit retry. Foreground and
+reconnect never send them. Automatic command retry is limited to the existing
+technical registration/notification-receipt allowlist, not purchases or submissions.
+
 1. A client sends an allowlisted atomic RPC with its stable command key.
    The member gateway forwards the caller's JWT/RLS context, not service-role access.
 2. Postgres authorizes, serializes the intent, commits state and a durable receipt,

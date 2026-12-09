@@ -12,13 +12,14 @@ import { isPushRegistrationInterrupted, PushRegistrationInterrupted, registratio
 
 const TRANSIENT_RETRY_DELAY_MS = 250;
 const REGISTRATION_COMMANDS = new Set<string>(['register_native_push_endpoint', 'register_native_push_endpoint_v2', 'register_native_push_endpoint_v3']);
-const IDEMPOTENT_WITHOUT_COMMAND_KEY = new Set<string>([
+// Only technical registration/receipt reconciliation may replay automatically.
+// A command key makes an explicit retry safe; it does not authorize another send.
+const AUTOMATIC_RETRY_COMMANDS = new Set<string>([
   'clear_notification_history',
   'dismiss_notification',
   'mark_notification_center_opened',
   'mark_notification_attention_seen',
   'mark_moderation_notice_read',
-  'purchase_shop_item',
   'register_native_push_endpoint',
   'register_native_push_endpoint_v2',
   'register_native_push_endpoint_v3',
@@ -41,12 +42,6 @@ export type CommandResult<Name extends FunctionName> = {
 function gatewayUrl(): string | null {
   const configured = process.env.EXPO_PUBLIC_COMMAND_GATEWAY_URL?.trim().replace(/\/$/, '');
   return configured || null;
-}
-
-function mayRetryCommand(name: string, args: unknown): boolean {
-  if (IDEMPOTENT_WITHOUT_COMMAND_KEY.has(name)) return true;
-  if (!args || typeof args !== 'object') return false;
-  return typeof (args as Record<string, unknown>).p_idempotency_key === 'string';
 }
 
 function isTransientStatus(status: number): boolean {
@@ -107,7 +102,7 @@ export async function executeCommand<Name extends FunctionName & AuthenticatedCo
     return account && !account.isCurrent() ? accountChanged() : result;
   }
 
-  const retryable = mayRetryCommand(name, args);
+  const retryable = AUTOMATIC_RETRY_COMMANDS.has(name);
   let transientRetriesRemaining = retryable ? 1 : 0;
   let refreshedUnauthorizedSession = false;
   let lastFailure: unknown = null;

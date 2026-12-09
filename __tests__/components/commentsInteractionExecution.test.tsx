@@ -33,7 +33,8 @@ jest.mock('../../components/comments/InlineCommentList', () => ({
 const mockDialog = jest.fn();
 const mockReport = jest.fn();
 const mockAuth = { session: { user: { id: 'self' } } as { user: { id: string } } | null };
-const mutation = () => ({ mutate: jest.fn(), mutateAsync: jest.fn().mockResolvedValue(undefined), isPending: false });
+const mutation = () => ({ mutate: jest.fn(), mutateAsync: jest.fn().mockResolvedValue(undefined), isPending: false,
+  uncertain: false, pendingInput: undefined as { postId: string; commentId: string; body: string } | undefined, error: null as unknown });
 const mockAdd = mutation(),
   mockEdit = mutation(),
   mockDelete = mutation(),
@@ -152,6 +153,7 @@ beforeEach(() => {
   mockAuth.session = { user: { id: 'self' } };
   [mockAdd, mockEdit, mockDelete, mockLike, mockDisable, mockFriend].forEach((m) => {
     m.isPending = false;
+    m.uncertain = false; m.pendingInput = undefined; m.error = null;
   });
   Object.assign(mockComments, {
     data: undefined,
@@ -178,6 +180,40 @@ afterEach(() => {
 });
 
 describe('real comment composer and thread', () => {
+  it.each(['ios', 'android'] as const)('allows editing a definitely rejected %s comment without automatically retrying', async platform => {
+    jest.replaceProperty(Platform, 'OS', platform);
+    mockAdd.mutateAsync.mockRejectedValueOnce({ code: '22023', status: 400 });
+    const ui = render(shell(<PostCommentsThread postId="post" />));
+    fireEvent.changeText(ui.getByPlaceholderText('Add a comment…'), 'Keep this comment');
+    await act(async () => { fireEvent.press(ui.getByLabelText('Send comment')); });
+    flush();
+    expect(ui.queryByText('Retry comment')).toBeNull();
+    fireEvent.press(ui.getByText('Edit failed comment'));
+    expect(ui.getByPlaceholderText('Add a comment…').props.value).toBe('Keep this comment');
+    expect(ui.getByLabelText('Send comment')).not.toBeDisabled();
+    expect(mockAdd.mutateAsync).toHaveBeenCalledTimes(1);
+    fireEvent.press(ui.getByLabelText('Send comment'));
+    expect(mockAdd.mutateAsync).toHaveBeenCalledTimes(2);
+    expect(mockAdd.mutateAsync.mock.calls[1][0].commandId).not.toBe(mockAdd.mutateAsync.mock.calls[0][0].commandId);
+  });
+
+  it('retains an old rejected attempt without overwriting a newer draft', async () => {
+    let reject!: (error: unknown) => void;
+    mockAdd.mutateAsync.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+    const ui = render(shell(<PostCommentsThread postId="post" />));
+    fireEvent.changeText(ui.getByPlaceholderText('Add a comment…'), 'Older attempted comment');
+    fireEvent.press(ui.getByLabelText('Send comment'));
+    fireEvent.changeText(ui.getByPlaceholderText('Add a comment…'), 'Newer draft');
+    await act(async () => { reject({ code: '22023', status: 400 }); });
+    flush();
+    expect(ui.getByPlaceholderText('Add a comment…').props.value).toBe('Newer draft');
+    expect(ui.getByText('Edit failed comment')).toBeTruthy();
+    fireEvent.changeText(ui.getByPlaceholderText('Add a comment…'), '');
+    flush();
+    fireEvent.press(ui.getByText('Edit failed comment'));
+    expect(ui.getByPlaceholderText('Add a comment…').props.value).toBe('Older attempted comment');
+  });
+
   it('shows the new comment without a visible sending label while transport is pending', async () => {
     mockInlinePaging = true;
     const ui = render(shell(<PostCommentsThread postId="post" />));
@@ -294,12 +330,23 @@ describe('real comment composer and thread', () => {
     await act(async () => { reject(new Error('Connection failed')); });
     flush();
     expect(ui.getByPlaceholderText('Add a comment…').props.value).toBe('new');
-    expect(ui.getByText(/Couldn’t confirm this comment/)).toBeTruthy();
+    expect(ui.getByText(/Comment submission could not be confirmed/)).toBeTruthy();
     fireEvent.press(ui.getByLabelText('Send comment'));
     expect(mockAdd.mutateAsync).toHaveBeenCalledTimes(1);
     fireEvent.press(ui.getByText('Retry comment'));
     expect(mockAdd.mutateAsync.mock.calls[1][0]).toBe(mockAdd.mutateAsync.mock.calls[0][0]);
     expect(ui.getByPlaceholderText('Add a comment…').props.value).toBe('new');
+  });
+  it('shows the preserved uncertain edit and retries it without accepting changed input', () => {
+    mockEdit.uncertain = true;
+    mockEdit.pendingInput = { postId: 'post', commentId: 'c1', body: 'Original attempted edit' };
+    mockEdit.error = new Error('offline');
+    const ui = render(shell(<PostCommentsThread postId="post" />));
+    expect(ui.getByText('Original attempted edit')).toBeTruthy();
+    expect(ui.getByPlaceholderText('Add a comment…').props.editable).toBe(false);
+    expect(ui.getByLabelText('Send comment')).toBeDisabled();
+    fireEvent.press(ui.getByText('Retry original edit'));
+    expect(mockEdit.mutate).toHaveBeenCalledWith(mockEdit.pendingInput, expect.objectContaining({ onSuccess: expect.any(Function) }));
   });
   it('selects a mention, validates whitespace, and displays the length limit', () => {
     const ui = render(shell(<PostCommentsThread postId="post" />));
@@ -472,7 +519,7 @@ describe('real comment composer and thread', () => {
     });
     await act(async () => {});
     flush();
-    expect(ui.getByText(/Couldn’t confirm this comment/)).toBeTruthy();
+    expect(ui.getByText(/Comment submission could not be confirmed/)).toBeTruthy();
     expect(ui.getByPlaceholderText('Add a comment…').props.value).toBe('');
     fireEvent.press(ui.getByLabelText('Hide replies'));
     expect(ui.queryByText('A reply')).toBeNull();
@@ -520,17 +567,17 @@ describe('real comment composer and thread', () => {
         body: 'Changed',
       });
       act(() => mockEdit.mutate.mock.calls[0][1].onError(new Error('')));
-      expect(ui.getByText('Could not save your comment. Try again.')).toBeTruthy();
+      expect(ui.getByText(/Comment update could not be confirmed/)).toBeTruthy();
       act(() => mockEdit.mutate.mock.calls[0][1].onSuccess());
       fireEvent.press(ui.getByLabelText('Edit or delete comment'));
       const deletionModal = ui.UNSAFE_getAllByType(Modal).find((m) => m.props.visible)!;
       fireEvent.press(ui.getByLabelText('Delete comment'));
       if (platform === 'ios') act(() => deletionModal.props.onDismiss());
       else flush();
-      expect(mockDelete.mutate).not.toHaveBeenCalled();
+      expect(mockDelete.mutateAsync).not.toHaveBeenCalled();
       expect(mockDialog.mock.calls[0][0].title).toBe('Delete comment?');
       act(() => mockDialog.mock.calls[0][0].actions[1].onPress());
-      expect(mockDelete.mutate).toHaveBeenCalledWith({
+      expect(mockDelete.mutateAsync).toHaveBeenCalledWith({
         postId: 'post',
         commentId: 'c1',
         feedAudience: 'friends',
@@ -567,7 +614,13 @@ describe('native comment sheet', () => {
       fireEvent.changeText(input, draft);
       expect(input.props.value).toBe(draft);
       expect(input.props.multiline).toBe(true);
-      expect(StyleSheet.flatten(input.props.style)).toMatchObject({ minHeight: 44, maxHeight: 120 });
+      expect(StyleSheet.flatten(input.props.style)).toMatchObject({
+        minHeight: 48, maxHeight: 120, paddingVertical: 13,
+        lineHeight: 20, textAlignVertical: 'top', includeFontPadding: false,
+      });
+      expect(StyleSheet.flatten(ui.getByLabelText('Send comment').props.style)).toMatchObject({
+        minHeight: 48, paddingHorizontal: 16,
+      });
       expect(mockAdd.mutateAsync).not.toHaveBeenCalled();
     },
   );
@@ -594,7 +647,7 @@ describe('native comment sheet', () => {
     );
     expect(ui.getByText('1.2k')).toBeTruthy();
     fireEvent(ui.getByLabelText('Turn off comments on this post'), 'valueChange', true);
-    expect(mockDisable.mutate).toHaveBeenCalledWith({ postId: 'post', disabled: true });
+    expect(mockDisable.mutate).toHaveBeenCalledWith({ postId: 'post', disabled: true }, { onError: expect.any(Function) });
     act(() => callbacks[platform === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow']());
     fireEvent.press(ui.getByLabelText('Close comments'));
     expect(dismiss).toHaveBeenCalled();

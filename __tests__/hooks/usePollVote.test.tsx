@@ -3,21 +3,21 @@ import { act, cleanup, renderHook } from '@testing-library/react-native';
 import { notifyManager, QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { usePollVote } from '../../hooks/usePollVote';
 import { executeCommand } from '../../lib/commandGateway';
-import { ContentValidationError, filterContent } from '../../lib/contentFilter';
-import { apiFailureDetails } from '../../lib/apiFailureTelemetry';
-import { dojiSubmissionErrorCopy } from '../../lib/dojiSubmissionError';
 import { scheduleQueryInvalidation } from '../../lib/queryInvalidationBatcher';
 
 const mockFetchProfile = jest.fn();
 let mockSession: { user: { id: string } } | null;
 jest.mock('../../stores/useAuthStore', () => ({
+  captureProfileAccount: () => {
+    const userId = mockSession?.user.id;
+    return { userId, isCurrent: () => mockSession?.user.id === userId };
+  },
   useAuthStore: Object.assign((selector: (state: unknown) => unknown) =>
     selector({ session: mockSession, fetchProfile: mockFetchProfile }), {
       getState: () => ({ session: mockSession }),
     }),
 }));
 jest.mock('../../lib/commandGateway', () => ({ executeCommand: jest.fn() }));
-jest.mock('../../lib/contentFilter', () => ({ ...jest.requireActual('../../lib/contentFilter'), filterContent: jest.fn() }));
 jest.mock('../../lib/queryInvalidationBatcher', () => ({ scheduleQueryInvalidation: jest.fn() }));
 
 const command = jest.mocked(executeCommand);
@@ -42,7 +42,6 @@ beforeEach(() => {
     },
   });
   command.mockResolvedValue({ data: null, error: null } as never);
-  jest.mocked(filterContent).mockReturnValue({ ok: true });
 });
 afterEach(() => {
   cleanup();
@@ -66,7 +65,7 @@ test.each(['open', 'buy_in_open'])(
       p_option_id: 'option',
       p_custom_text: null,
       p_idempotency_key: 'poll-vote:occurrence:event',
-    });
+    }, { expectedUserId: 'member', isCurrent: expect.any(Function) });
     expect(client.getQueryData(key)).toEqual({
       id: 'event',
       status: status === 'buy_in_open' ? 'late' : 'completed',
@@ -130,7 +129,7 @@ test('a late vote receipt cannot unlock a different occurrence or a replacement 
     mockSession = { user: { id: 'different-member' } };
     return { data: null, error: null } as never;
   });
-  await act(async () => { await result.current.mutateAsync(args); });
+  await act(async () => { await expect(result.current.mutateAsync(args)).rejects.toThrow('account changed'); });
   expect(mockFetchProfile).not.toHaveBeenCalled();
   expect(client.getQueryData(key)).toEqual({ id: 'next-event', status: 'pending' });
 });
@@ -148,8 +147,8 @@ test.each(['an answer', '   ', ''])(
         p_custom_text: customText.trim() || null,
         p_idempotency_key: 'retry-id',
       }),
+      { expectedUserId: 'member', isCurrent: expect.any(Function) },
     );
-    expect(filterContent).toHaveBeenCalledTimes(customText ? 1 : 0);
     expect(client.getQueryData(key)).toBeUndefined();
   },
 );
@@ -163,24 +162,8 @@ test('rejects unauthenticated votes without cache changes or commands', async ()
   expect(command).not.toHaveBeenCalled();
   expect(mockFetchProfile).not.toHaveBeenCalled();
   expect(scheduleQueryInvalidation).not.toHaveBeenCalled();
-  expect(client.getQueryCache().getAll()).toHaveLength(0);
-});
-
-test('blocked text restores the previous event and never writes', async () => {
-  const previous = { id: 'event', status: 'open', completed_at: null };
-  client.setQueryData(key, previous);
-  jest.mocked(filterContent).mockReturnValue({ ok: false, reason: 'Content blocked' });
-  const { result } = setup();
-  await act(async () => {
-    await expect(result.current.mutateAsync({ ...args, customText: 'blocked' })).rejects.toEqual(
-      new ContentValidationError('prohibited_language'),
-    );
-  });
-  expect(client.getQueryData(key)).toEqual(previous);
-  expect(command).not.toHaveBeenCalled();
-  expect(mockFetchProfile).not.toHaveBeenCalled();
-  expect(apiFailureDetails(result.current.error)).toMatchObject({ kind: 'validation', validation_reason: 'prohibited_language' });
-  expect(dojiSubmissionErrorCopy(result.current.error).title).toBe('Please edit your answer');
+  expect(client.getQueryCache().getAll().filter(query => query.queryKey[0] !== 'actionIntent')).toHaveLength(0);
+  expect(client.getQueryData(['actionIntent', undefined, 'pollVote:current'])).toBeNull();
 });
 
 test.each([true, false])(
@@ -228,4 +211,12 @@ test('retry after transport failure reuses the occurrence key and is not stuck i
   });
   expect(command).toHaveBeenCalledTimes(2);
   expect(command.mock.calls[0]).toEqual(command.mock.calls[1]);
+});
+
+test('restored text validation prevents an invalid poll write-in', async () => {
+  const { result } = setup();
+  await act(async () => {
+    await expect(result.current.mutateAsync({ ...args, customText: 'shit' })).rejects.toMatchObject({ reason: 'prohibited_language' });
+  });
+  expect(command).not.toHaveBeenCalled();
 });

@@ -14,26 +14,11 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useModerationStatus, useSubmitModerationAppeal } from '@/hooks/useModerationStatus';
 import { goBackWithOptionalReturn } from '@/lib/navigationReturn';
 import { TAB_SCREEN_SAFE_AREA_EDGES } from '@/lib/safeAreaLayout';
+import { actionFailureMessage } from '@/lib/actionFeedback';
 
-function label(value: string): string {
-  return value.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());
-}
+import { moderationLabel as label, decisionDate, restrictionDate } from '@/lib/moderationPresentation';
 
-function decisionDate(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return '';
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-function restrictionDate(value: string | null): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return '';
-  return date.toLocaleString(undefined, {
-    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
-  });
-}
-
+import { PausedReadFeedback } from '../../../components/ui/PausedReadFeedback';
 export default function AccountStatusScreen() {
   const router = useRouter();
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
@@ -109,7 +94,7 @@ export default function AccountStatusScreen() {
 
   const submit = async (decisionId: string) => {
     try {
-      await submitAppeal.mutateAsync({ decisionId, statement: statement.trim() });
+      await submitAppeal.mutateAsync(submitAppeal.pendingInput ?? { decisionId, statement: statement.trim() });
       setAppealingDecisionId(null);
       setStatement('');
     } catch {
@@ -145,7 +130,9 @@ export default function AccountStatusScreen() {
           </Text>
         </View>
 
-        {status.isLoading ? (
+        {status.isPaused ? (
+          <PausedReadFeedback paused subject="your account status" />
+        ) : status.isLoading ? (
           <View style={styles.loading}><ActivityIndicator color={colors.primary} /></View>
         ) : status.isError ? (
           <View style={styles.error}>
@@ -205,8 +192,8 @@ export default function AccountStatusScreen() {
             ) : null}
 
             {decisions.map((decision) => {
-          const canAppeal = decision.state === 'active' && decision.appeal_eligible && !decision.appeal;
-          const appealOpen = appealingDecisionId === decision.id;
+          const canAppeal = decision.state === 'active' && decision.appeal_eligible && !decision.appeal && (!submitAppeal.pendingInput || submitAppeal.pendingInput.decisionId === decision.id);
+          const appealOpen = submitAppeal.pendingInput ? submitAppeal.pendingInput.decisionId === decision.id : appealingDecisionId === decision.id;
           const resolved = decision.state === 'reversed' || decision.action === 'no_violation';
           const badgeColor = resolved ? colors.success : decision.state === 'active' ? colors.warning : colors.textSecondary;
           const outcomeLabel = decision.account_action?.action === 'warning'
@@ -253,30 +240,33 @@ export default function AccountStatusScreen() {
                 <View style={styles.appealBox}>
                   <Input
                     label="Why should this decision be reviewed?"
-                    value={statement}
+                    value={submitAppeal.pendingInput?.statement ?? statement}
+                    editable={!submitAppeal.locked && !submitAppeal.isPending}
                     onChangeText={setStatement}
                     multiline
                     maxLength={2000}
                     placeholder="Add context the reviewer should consider."
                     style={{ minHeight: 120, textAlignVertical: 'top' }}
-                    error={submitAppeal.error instanceof Error ? submitAppeal.error.message : undefined}
+                    error={submitAppeal.error ? actionFailureMessage('Appeal submission', submitAppeal.error) : undefined}
                     hint="20–2,000 characters. A different authorized reviewer decides the appeal."
                   />
                   <View style={styles.actions}>
                     <Button
                       variant="secondary"
                       style={{ flex: 1 }}
+                      disabled={submitAppeal.locked || submitAppeal.isPending}
                       onPress={() => { setAppealingDecisionId(null); setStatement(''); }}
                     >
                       Cancel
                     </Button>
                     <Button
                       style={{ flex: 1 }}
-                      disabled={statement.trim().length < 20}
+                      disabled={!submitAppeal.uncertain && statement.trim().length < 20}
                       loading={submitAppeal.isPending}
+                      loadingLabel="Submitting appeal…"
                       onPress={() => void submit(decision.id)}
                     >
-                      Submit appeal
+                      {submitAppeal.uncertain ? 'Retry original appeal' : 'Submit appeal'}
                     </Button>
                   </View>
                 </View>

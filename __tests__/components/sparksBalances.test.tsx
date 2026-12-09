@@ -75,14 +75,16 @@ describe('buy-in confirmation', () => {
     },
   );
 
-  test('pending buy-in blocks repeat confirmation while preserving cancel', () => {
+  test('pending buy-in blocks repeat confirmation and dismissal until settled', () => {
     const view = setup({ loading: true });
     const pending = view.getAllByRole('button').find((node) => node.props.accessibilityState.busy)!;
     expect(pending).toBeDisabled();
     fireEvent.press(pending);
-    fireEvent.press(view.getByRole('button', { name: 'Cancel' }));
+    const cancel = view.getByRole('button', { name: 'Cancel' });
+    expect(cancel).toBeDisabled();
+    fireEvent.press(cancel);
     expect(view.props.onConfirm).not.toHaveBeenCalled();
-    expect(view.props.onClose).toHaveBeenCalledTimes(1);
+    expect(view.props.onClose).not.toHaveBeenCalled();
   });
 
   test('failed buy-in remains actionable and visible to assistive technology', () => {

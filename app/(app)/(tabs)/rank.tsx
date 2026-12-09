@@ -15,6 +15,7 @@ import {
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { ErrorState } from '../../../components/ui/ErrorState';
 import { ReadFailureFeedback } from '../../../components/ui/ReadFailureFeedback';
+import { PausedReadFeedback } from '../../../components/ui/PausedReadFeedback';
 import { canKeepQueryDataOnError } from '../../../lib/queryDisplayState';
 import { LevelBadge } from '../../../components/gamification/LevelBadge';
 import { Avatar } from '../../../components/ui/Avatar';
@@ -199,11 +200,9 @@ export default function LeaderboardScreen() {
   const [audience, setAudience] = useState<LeaderboardAudience>('everyone');
   const {
     data: rawEntries,
-    isLoading,
-    isError,
-    error,
-    isFetching,
-    refetch,
+    isLoading, isPending, isPaused,
+    isError, error,
+    isFetching, refetch,
   } = useLeaderboard(mode, audience);
   const blockingReadError = isError && !canKeepQueryDataOnError(rawEntries, error);
   const entries = blockingReadError ? undefined : rawEntries;
@@ -276,19 +275,20 @@ export default function LeaderboardScreen() {
             : 'Ranked by total XP ever earned.'}
         </Text>
 
+        <PausedReadFeedback paused={isPaused} subject="rankings" />
         <SkeletonSwap
           loading={isLoading && (entries ?? []).length === 0}
           skeleton={<LeaderboardSkeleton />}
           fill={false}
         >
-          <PodiumTopThree entries={entries ?? []} currentUserId={userId} />
+          {entries?.length ? <PodiumTopThree entries={entries} currentUserId={userId} /> : null}
         </SkeletonSwap>
         {isError && !blockingReadError ? <ReadFailureFeedback
           message="Could not refresh rankings. Previously loaded rankings are shown."
           retrying={isFetching} onRetry={() => void refetch({ cancelRefetch: false })} /> : null}
       </>
     ),
-    [layout, colors, audience, mode, entries, userId, isLoading, isError, blockingReadError, isFetching, refetch],
+    [layout, colors, audience, mode, entries, userId, isLoading, isPaused, isError, blockingReadError, isFetching, refetch],
   );
 
   return (
@@ -324,7 +324,7 @@ export default function LeaderboardScreen() {
             />
           }
           ListEmptyComponent={
-            !isLoading && !entries?.length ? (
+            !isPending && !isLoading && !entries?.length ? (
               <View style={layout.empty}>
                 <Text
                   variant="headingLarge"

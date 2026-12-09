@@ -308,7 +308,12 @@ function MemberProfile({ username, returnTo }: { username?: string; returnTo?: s
         {
           label: 'Unfriend',
           variant: 'destructive',
-          onPress: () => removeFriend.mutate({ friendshipId: friendship.id }),
+          onPress: () => {
+            setFriendActionError(null);
+            void removeFriend.mutateAsync({ friendshipId: friendship.id }).catch(() => {
+              setFriendActionError('Friend removal could not be confirmed. Check your connection and friendship status before trying again.');
+            });
+          },
         },
       ],
     });

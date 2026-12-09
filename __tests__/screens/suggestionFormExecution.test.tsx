@@ -1,11 +1,12 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { TextInput } from 'react-native';
+import { ActivityIndicator, TextInput } from 'react-native';
 import Toast from 'react-native-toast-message';
 import Suggest from '../../app/(app)/(tabs)/suggest-challenge';
 import { KeyboardToolbarProvider } from '../../contexts/KeyboardToolbarContext';
 import { Button } from '../../components/ui/Button';
 import { hashSuggestionBody } from '../../lib/hashString';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockCommand = jest.fn();
 let mockId: string | null = 'self';
@@ -13,6 +14,10 @@ jest.mock('../../contexts/ThemeContext', () => ({
   useTheme: () => ({ colors: require('../../constants/theme').lightColors }),
 }));
 jest.mock('../../stores/useAuthStore', () => ({
+  captureProfileAccount: () => {
+    const userId = mockId;
+    return { userId, isCurrent: () => mockId === userId };
+  },
   useAuthStore: (selector: (s: unknown) => unknown) =>
     selector({ session: mockId ? { user: { id: mockId } } : null }),
 }));
@@ -32,11 +37,12 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
 }));
 jest.mock('react-native-toast-message', () => ({ show: jest.fn() }));
+let client: QueryClient;
 const start = () =>
   render(
-    <KeyboardToolbarProvider>
+    <QueryClientProvider client={client}><KeyboardToolbarProvider>
       <Suggest />
-    </KeyboardToolbarProvider>,
+    </KeyboardToolbarProvider></QueryClientProvider>,
   );
 const valid = (ui: ReturnType<typeof render>, kind = 'Question') => {
   fireEvent.press(ui.getByLabelText(kind));
@@ -60,10 +66,12 @@ const submit = async (ui: ReturnType<typeof render>, force = false) => {
   });
 };
 beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   jest.clearAllMocks();
   mockId = 'self';
   mockCommand.mockResolvedValue({ error: null });
 });
+afterEach(() => client.clear());
 it.each([
   ['Poll', 'poll', ['Sunrise', 'Sunset']],
   ['Would you rather', 'wyr', ['Sunrise', 'Sunset']],
@@ -84,7 +92,7 @@ it.each([
         JSON.stringify({ kind, body: 'What inspires your day?', options }),
       ),
       p_idempotency_key: expect.any(String),
-    });
+    }, { expectedUserId: 'self', isCurrent: expect.any(Function) });
     expect(Toast.show).toHaveBeenCalledWith({
       type: 'success',
       text1: 'Thanks! Your idea was submitted.',
@@ -176,8 +184,6 @@ it.each([
   'missing options',
   'wyr options',
   'long option',
-  'body language',
-  'option language',
 ])('rejects %s before a command', async (reason) => {
   const ui = start();
   valid(ui, reason === 'wyr options' ? 'Would you rather' : 'Poll');
@@ -192,16 +198,20 @@ it.each([
     fireEvent.changeText(ui.getByPlaceholderText('Option 2'), '');
   if (reason === 'long option')
     fireEvent.changeText(ui.getByPlaceholderText('Option 1'), 'x'.repeat(101));
-  if (reason === 'body language')
-    fireEvent.changeText(
-      ui.getByPlaceholderText('e.g. Best snack for a road trip?'),
-      'This is shit content',
-    );
-  if (reason === 'option language')
-    fireEvent.changeText(ui.getByPlaceholderText('Option 1'), 'shit');
   await submit(ui, true);
   expect(mockCommand).not.toHaveBeenCalled();
   expect(Toast.show).not.toHaveBeenCalled();
+});
+it('restores original prompt and option validation before submitting', async () => {
+  const ui = start();
+  valid(ui, 'Poll');
+  fireEvent.changeText(ui.getByPlaceholderText('e.g. Best snack for a road trip?'), 'This is shit content');
+  await submit(ui);
+  expect(mockCommand).not.toHaveBeenCalled();
+  fireEvent.changeText(ui.getByPlaceholderText('e.g. Best snack for a road trip?'), 'A harmless question');
+  fireEvent.changeText(ui.getByPlaceholderText('Option 1'), 'shit');
+  await submit(ui);
+  expect(mockCommand).not.toHaveBeenCalled();
 });
 it.each(['duplicate', 'server', 'throw'])('preserves the idea on %s', async (mode) => {
   if (mode === 'throw') mockCommand.mockRejectedValue(new Error('offline'));
@@ -213,18 +223,21 @@ it.each(['duplicate', 'server', 'throw'])('preserves the idea on %s', async (mod
     ui.getByText(
       mode === 'duplicate'
         ? 'This idea is already in the pool'
-        : 'Could not submit your idea. Try again later.',
+        : /Idea submission could not be confirmed/,
     ),
   ).toBeTruthy();
-  expect(ui.getByPlaceholderText('Describe your challenge…').props.value).toBe(
-    '  What inspires your day?  ',
-  );
+  if (mode === 'duplicate') expect(ui.getByPlaceholderText('Describe your challenge…').props.value).toBe('  What inspires your day?  ');
+  else {
+    expect(ui.getByText('What inspires your day?')).toBeTruthy();
+    expect(ui.getByText('Retry original idea')).toBeTruthy();
+  }
   expect(Toast.show).not.toHaveBeenCalled();
 });
 it('requires a member identity and disables editing while the command is pending', async () => {
   mockId = null;
   const ui = start();
   valid(ui);
+  expect(ui.UNSAFE_getByType(Button).props.disabled).toBe(true);
   await submit(ui);
   expect(mockCommand).not.toHaveBeenCalled();
   ui.unmount();
@@ -241,6 +254,38 @@ it('requires a member identity and disables editing while the command is pending
   await submit(active);
   expect(active.getByPlaceholderText('Describe your challenge…').props.editable).toBe(false);
   expect(active.UNSAFE_getByType(Button).props.loading).toBe(true);
+  expect(active.getByRole('button', { name: 'Submitting idea…' }).props.accessibilityState)
+    .toEqual({ disabled: true, busy: true });
+  expect(active.UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
+  fireEvent.press(active.getByLabelText('Poll'));
+  expect(active.queryByPlaceholderText('Option 1')).toBeNull();
   await act(async () => resolve({ error: null }));
   expect(Toast.show).toHaveBeenCalledTimes(1);
+});
+
+it.each(['Poll', 'Format question'])('locks %s controls until the pending command settles', async kind => {
+  let resolve!: (value: unknown) => void;
+  mockCommand.mockImplementation(() => new Promise(r => { resolve = r; }));
+  const ui = start();
+  valid(ui, kind);
+  if (kind === 'Poll') fireEvent.press(ui.getByLabelText('Add poll option'));
+  await submit(ui);
+  const labels = kind === 'Poll'
+    ? ['Add poll option', 'Remove option 3']
+    : ['Increase word count', 'Decrease word count'];
+  for (const label of labels) {
+    expect(ui.getByLabelText(label).props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(ui.getByLabelText(label));
+  }
+  if (kind === 'Poll') {
+    expect(ui.getByPlaceholderText('Option 3')).toBeTruthy();
+    expect(ui.queryByPlaceholderText('Option 4')).toBeNull();
+  } else {
+    fireEvent.press(ui.getByText('Starts with letter'));
+    expect(ui.getByText('2')).toBeTruthy();
+    expect(ui.queryByText('Must start with')).toBeNull();
+  }
+  expect(mockCommand).toHaveBeenCalledTimes(1);
+  await act(async () => resolve({ error: { code: '23505' } }));
+  for (const label of labels) expect(ui.getByLabelText(label).props.accessibilityState.disabled).toBe(false);
 });

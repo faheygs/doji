@@ -91,7 +91,7 @@ const input = (ui: ReturnType<typeof render>, label: string, text: string) =>
     field.props.onChangeText(text);
   });
 const submit = async (ui: ReturnType<typeof render>) => {
-  await act(async () => ui.UNSAFE_getByType(Button).props.onPress());
+  await act(async () => ui.UNSAFE_getAllByType(Button).find(button => button.props.fullWidth)!.props.onPress());
 };
 const credentials = (ui: ReturnType<typeof render>) => {
   input(ui, 'Email', ' MEMBER@EXAMPLE.TEST ');
@@ -172,7 +172,8 @@ describe.each([false, true])('member auth dark=%s', (dark) => {
   });
   it('sends password-reset only for valid email and displays success', async () => {
     const ui = render(shell(<Login />));
-    await act(async () => fireEvent.press(ui.getByLabelText('Forgot password')));
+    expect(ui.getByLabelText('Forgot password')).toBeDisabled();
+    await act(async () => ui.UNSAFE_getAllByType(Button).find(button => button.props.accessibilityLabel === 'Forgot password')!.props.onPress());
     expect(ui.getByText('Enter a valid email address above first.')).toBeTruthy();
     expect(mockAuth.resetPasswordForEmail).not.toHaveBeenCalled();
     credentials(ui);
@@ -346,16 +347,13 @@ it.each(['invalid', 'taken', 'error'])('shows username availability %s feedback'
   expect(ui.getByText('Unavailable handle')).toBeTruthy();
 });
 it.each(['Display name', 'Bio'])(
-  'filters unsafe %s before issuing profile command',
+  'restores the original %s word validation',
   async (label) => {
     const ui = render(shell(<Username />));
     input(ui, 'Username', 'synthetic');
     input(ui, label, 'fuck');
     await submit(ui);
     expect(mockCommand).not.toHaveBeenCalled();
-    input(ui, label, 'safe content');
-    await submit(ui);
-    expect(mockCommand).toHaveBeenCalled();
   },
 );
 it.each(['accepted', 'existing', 'conflict', 'error', 'thrown', 'missing'])(

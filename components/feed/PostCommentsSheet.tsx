@@ -25,6 +25,8 @@ import * as Haptics from 'expo-haptics';
 import { Spacing } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Text } from '../ui/Text';
+import { InlineFeedback } from '../ui/InlineFeedback';
+import { actionFailureMessage } from '../../lib/actionFeedback';
 import { IconClose } from '../icons/Icons';
 import { PostCommentsThread } from './PostCommentsThread';
 import { AppKeyboardToolbar } from '../ui/AppKeyboardToolbar';
@@ -275,11 +277,14 @@ export function PostCommentsSheet({
 
   const onToggleComments = useCallback(
     (next: boolean) => {
+      if (toggleCommentsDisabled.isPending) return;
       Haptics.selectionAsync();
       setLocalDisabled(next);
-      toggleCommentsDisabled.mutate({ postId, disabled: next });
+      toggleCommentsDisabled.mutate({ postId, disabled: next }, {
+        onError: () => setLocalDisabled(commentsDisabled),
+      });
     },
-    [postId, toggleCommentsDisabled],
+    [postId, toggleCommentsDisabled, commentsDisabled],
   );
 
   const themedSwitchProps = useMemo(
@@ -367,6 +372,7 @@ export function PostCommentsSheet({
               </View>
             ) : null}
             <ThreadViewport style={styles.body}>
+              {toggleCommentsDisabled.isError ? <InlineFeedback message={actionFailureMessage('Comment setting update', toggleCommentsDisabled.error)} /> : null}
               <PostCommentsThread
                 postId={postId}
                 postOwnerId={postOwnerId}

@@ -6,7 +6,10 @@ import { ReportFlowProvider, useReportFlow } from '../../contexts/ReportFlowCont
 import { executeCommand } from '../../lib/commandGateway';
 
 const mockSession = { session: { user: { id: 'viewer' } } };
-jest.mock('../../stores/useAuthStore', () => ({ useAuthStore: Object.assign(
+jest.mock('../../stores/useAuthStore', () => ({ captureProfileAccount: () => {
+  const userId = mockSession.session.user.id;
+  return { userId, isCurrent: () => mockSession.session.user.id === userId };
+}, useAuthStore: Object.assign(
   (selector: any) => selector(mockSession), { getState: () => mockSession }) }));
 jest.mock('../../lib/commandGateway', () => ({ executeCommand: jest.fn() }));
 jest.mock('../../lib/queryInvalidationBatcher', () => ({ scheduleQueryInvalidation: jest.fn() }));
@@ -76,9 +79,9 @@ test('removing the owning feed row preserves pending feedback and confirmed comp
 test('ambiguous failure restores the row, keeps error visible and replays the same receipt key', async () => {
   (executeCommand as jest.Mock).mockResolvedValueOnce({ error: { message: 'timeout' } }).mockResolvedValue({ error: null });
   const h = harness(); h.start();
-  await waitFor(() => expect(h.view.getByText('Could not submit this report. Please try again.')).toBeTruthy());
+  await waitFor(() => expect(h.view.getByText(/Report submission could not be confirmed/)).toBeTruthy());
   expect(h.view.getByText('Report post')).toBeTruthy();
-  fireEvent.press(h.view.getByText('Spam'));
+  fireEvent.press(h.view.getByText('Retry original report'));
   await waitFor(() => expect(h.view.getByText('Thanks for letting us know')).toBeTruthy());
   const calls = (executeCommand as jest.Mock).mock.calls;
   expect(calls).toHaveLength(2);
@@ -101,9 +104,10 @@ test('late failed report cannot restore the previous account feed after sign-out
 test('closing and reopening after an ambiguous response reuses the same receipt key', async () => {
   (executeCommand as jest.Mock).mockResolvedValueOnce({ error: { message: 'timeout' } }).mockResolvedValue({ error: null });
   const h = harness(); h.start();
-  await waitFor(() => expect(h.view.getByText('Could not submit this report. Please try again.')).toBeTruthy());
+  await waitFor(() => expect(h.view.getByText(/Report submission could not be confirmed/)).toBeTruthy());
   fireEvent.press(h.view.getByText('Close report'));
-  h.start();
+  fireEvent.press(h.view.getByText('Report post'));
+  fireEvent.press(h.view.getByText('Retry original report'));
   await waitFor(() => expect(h.view.getByText('Thanks for letting us know')).toBeTruthy());
   const calls = (executeCommand as jest.Mock).mock.calls;
   expect(calls).toHaveLength(2);

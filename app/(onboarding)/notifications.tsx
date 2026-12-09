@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -17,11 +17,12 @@ import { ProfileSaveRecovery } from '@/components/profile/ProfileSaveRecovery';
 export default function OnboardingNotificationsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<'enable' | 'skip' | null>(null);
+  const inFlight = useRef(false);
   const [setupError, setSetupError] = useState('');
   const updateProfile = useAuthStore((state) => state.updateProfile);
   const saveState = useAuthStore((state) => state.profileSaveState);
-  const blocked = loading || Boolean(saveState && saveState !== 'idle');
+  const blocked = Boolean(loading) || Boolean(saveState && saveState !== 'idle');
 
   const styles = useMemo(
     () =>
@@ -58,7 +59,6 @@ export default function OnboardingNotificationsScreen() {
 
   const goNext = async (pushEnabled: boolean, account = captureProfileAccount()) => {
     if (!account.isCurrent() || (saveState && saveState !== 'idle')) return;
-    setLoading(true);
     setSetupError('');
     try {
       const profile = useAuthStore.getState().profile;
@@ -72,15 +72,14 @@ export default function OnboardingNotificationsScreen() {
       if (account.isCurrent()) safeReplace(router, ROUTES.feed);
     } catch {
       if (account.isCurrent()) setSetupError('Could not finish setup. Check your connection and try again.');
-    } finally {
-      setLoading(false);
     }
   };
 
   const handleEnable = async () => {
-    if (blocked) return;
+    if (blocked || inFlight.current) return;
+    inFlight.current = true;
     const account = captureProfileAccount();
-    setLoading(true);
+    setLoading('enable');
     try {
       const result = await requestPushPermissionAndRegisterToken();
       if (!account.isCurrent()) return;
@@ -93,9 +92,20 @@ export default function OnboardingNotificationsScreen() {
         return;
       }
       await goNext(result === 'granted', account);
+    } catch {
+      if (account.isCurrent()) setSetupError('Notification setup could not be completed. Check your connection and try enabling alerts again.');
     } finally {
-      setLoading(false);
+      inFlight.current = false;
+      setLoading(null);
     }
+  };
+
+  const handleSkip = async () => {
+    if (blocked || inFlight.current) return;
+    inFlight.current = true;
+    setLoading('skip');
+    try { await goNext(false); }
+    finally { inFlight.current = false; setLoading(null); }
   };
 
   return (
@@ -118,10 +128,10 @@ export default function OnboardingNotificationsScreen() {
           setSetupError('');
           if (useAuthStore.getState().profile?.onboarding_completed_at) safeReplace(router, ROUTES.feed);
         }} />
-        <Button onPress={() => void handleEnable()} loading={loading} disabled={blocked} fullWidth size="lg">
+        <Button onPress={() => void handleEnable()} loading={loading === 'enable'} loadingLabel="Setting up alerts…" disabled={blocked} fullWidth size="lg">
           Enable Notifications
         </Button>
-        <Button variant="ghost" onPress={() => void goNext(false)} fullWidth size="md" disabled={blocked}>
+        <Button variant="ghost" onPress={() => void handleSkip()} loading={loading === 'skip'} loadingLabel="Finishing setup…" fullWidth size="md" disabled={blocked}>
           Skip for now
         </Button>
       </View>

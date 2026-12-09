@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useRef } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -23,11 +23,13 @@ import {
   isShopItemOwned,
 } from '@/hooks/useShop';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { actionFailureMessage } from '@/lib/actionFeedback';
 import { TITLE_CATALOG } from '@/lib/cosmetics';
 import { goBackWithOptionalReturn } from '@/lib/navigationReturn';
 import type { ShopItem } from '@/types/database';
 import { InlineFeedback } from '@/components/ui/InlineFeedback';
 import { ReadFailureFeedback } from '@/components/ui/ReadFailureFeedback';
+import { PausedReadFeedback } from '@/components/ui/PausedReadFeedback';
 import { canKeepQueryDataOnError } from '@/lib/queryDisplayState';
 
 export default function ShopScreen() {
@@ -51,6 +53,7 @@ export default function ShopScreen() {
   const [confirmItem, setConfirmItem] = useState<ShopItem | null>(null);
   const [shopError, setShopError] = useState('');
   const [purchaseError, setPurchaseError] = useState('');
+  const purchaseLock = useRef(false);
 
   const themes = catalog.filter((i) => i.kind === 'theme' && i.key !== DEFAULT_ACCENT_THEME);
   const borders = catalog.filter((i) => i.kind === 'border');
@@ -136,17 +139,16 @@ export default function ShopScreen() {
   );
 
   const handlePurchase = async () => {
-    if (!confirmItem || blockingShopRead) return;
+    if (!confirmItem || blockingShopRead || purchaseLock.current) return;
+    purchaseLock.current = true;
     setPurchaseError('');
     try {
       await purchase.mutateAsync(confirmItem.key);
       setConfirmItem(null);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch {
-      setPurchaseError(
-        'Could not complete this purchase. Check your Sparks balance and try again.',
-      );
-    }
+    } catch (error) {
+      setPurchaseError(actionFailureMessage('Purchase', error));
+    } finally { purchaseLock.current = false; }
   };
 
   const titleTagline = (item: ShopItem) =>
@@ -170,6 +172,7 @@ export default function ShopScreen() {
           contentContainerStyle={{ paddingBottom: Spacing.xxl }}
           showsVerticalScrollIndicator={false}
         >
+          <PausedReadFeedback paused={catalogQuery.isPaused || ownedQuery.isPaused} subject="the shop and your owned items" />
           {readError ? <ReadFailureFeedback
             message={blockingShopRead ? 'Could not load the shop and your owned items. Please try again.' : 'Could not refresh the shop. Previously loaded items are shown.'}
             retrying={catalogQuery.isFetching || ownedQuery.isFetching}

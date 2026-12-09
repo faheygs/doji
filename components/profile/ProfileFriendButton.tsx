@@ -30,6 +30,7 @@ export function ProfileFriendButton({
       variant={!ready || friend || outgoing ? 'secondary' : 'primary'}
       size="sm"
       loading={busy || (!ready && !error)}
+      loadingLabel={!ready ? 'Loading…' : 'Updating…'}
       disabled={!ready || error || busy || outgoing || status === 'blocked'}
       accessibilityLabel={
         !ready ? (error ? 'Friendship status unavailable' : 'Loading friendship status') : undefined
@@ -53,5 +54,5 @@ export function ProfileFriendButton({
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: 44, minWidth: 112, paddingHorizontal: Spacing.md },
+  button: { minHeight: 48, minWidth: 112, paddingHorizontal: Spacing.md },
 });

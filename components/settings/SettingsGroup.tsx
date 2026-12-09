@@ -23,10 +23,12 @@ type RowProps = {
   icon?: React.ReactNode;
   showChevron?: boolean;
   isLast?: boolean;
+  disabled?: boolean;
+  busy?: boolean;
 };
 
 export function SettingsRow({
-  label, onPress, danger, right, subtitle, icon, showChevron = true, isLast,
+  label, onPress, danger, right, subtitle, icon, showChevron = true, isLast, disabled, busy,
 }: RowProps) {
   const { colors } = useTheme();
   const content = (
@@ -40,7 +42,10 @@ export function SettingsRow({
     </View>
   );
   return onPress ? (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.78} accessibilityRole="button">{content}</TouchableOpacity>
+    <TouchableOpacity onPress={onPress} disabled={disabled || busy} activeOpacity={0.78}
+      accessibilityRole="button" accessibilityState={{ disabled: Boolean(disabled || busy), busy: Boolean(busy) }}>
+      {content}
+    </TouchableOpacity>
   ) : content;
 }
 

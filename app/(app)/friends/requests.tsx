@@ -16,6 +16,7 @@ import { formatRelativeTime } from '../../../utils/time';
 import { goBackToExplicitReturn, hrefPreservingReturnTo } from '../../../lib/navigationReturn';
 import { prepareProfileHref } from '../../../lib/profileNavigation';
 import { ReadFailureFeedback } from '../../../components/ui/ReadFailureFeedback';
+import { PausedReadFeedback } from '../../../components/ui/PausedReadFeedback';
 import { canKeepQueryDataOnError } from '../../../lib/queryDisplayState';
 
 export default function FriendRequestsScreen() {
@@ -102,6 +103,7 @@ export default function FriendRequestsScreen() {
         <View style={{ width: 40 }} />
       </View>
 
+      <PausedReadFeedback paused={requestsQuery.isPaused} subject="friend requests" />
       {isLoading && requests.length === 0 ? (
         <View style={styles.centered}>
           <ActivityIndicator color={colors.text} />
@@ -174,7 +176,7 @@ export default function FriendRequestsScreen() {
             );
           }}
           ListEmptyComponent={
-            requestsQuery.isError ? null : (
+            requestsQuery.isError || requestsQuery.isPending ? null : (
               <View style={styles.empty}>
                 <IconFriends size={44} color={colors.textTertiary} />
                 <Text variant="body" color={colors.textSecondary}>

@@ -187,7 +187,7 @@ test('inline errors announce their context and remain until the caller changes t
   expect(view.getByTestId('feedback').props).toMatchObject({
     accessible: true,
     accessibilityRole: 'alert',
-    accessibilityLiveRegion: 'assertive',
+    accessibilityLiveRegion: 'polite',
   });
   expect(announce).toHaveBeenLastCalledWith('Could not save. Try again.');
   view.rerender(<InlineFeedback message="Still unavailable." testID="feedback" />);

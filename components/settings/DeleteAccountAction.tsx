@@ -60,7 +60,7 @@ export function DeleteAccountAction() {
 
   return <View style={{ gap: Spacing.sm }}>
     {deleteError ? <InlineFeedback title="Account deletion needs attention" message={deleteError} /> : null}
-    <Button variant="danger" onPress={handleDeleteAccount} disabled={isDeleting} loading={isDeleting}>
+    <Button variant="danger" onPress={handleDeleteAccount} disabled={isDeleting} loading={isDeleting} loadingLabel="Deleting account…">
       {isDeleting ? 'Deleting account…' : 'Delete account'}
     </Button>
   </View>;

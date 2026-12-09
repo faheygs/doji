@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Linking, View, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import Constants from 'expo-constants';
@@ -18,12 +18,14 @@ import { ProfileAvatar } from '@/components/ui/ProfileAvatar';
 import { ChangePasswordSheet } from '@/components/settings/ChangePasswordSheet';
 import { SettingsRow } from '@/components/settings/SettingsGroup';
 import { DeleteAccountAction } from '@/components/settings/DeleteAccountAction';
+import { SignOutAction } from '@/components/settings/SignOutAction';
+import { SupportLinkAction } from '@/components/settings/SupportLinkAction';
 
 export default function SettingsScreen() {
   const router = useRouter();
   const navigationOrigin = useNavigationOrigin();
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
-  const { profile, signOut } = useAuthStore();
+  const { profile } = useAuthStore();
   const { colors } = useTheme();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const { data: blockedUserCount = 0 } = useBlockedUserCount();
@@ -218,21 +220,8 @@ export default function SettingsScreen() {
             subtitle="Contact support with diagnostic details"
             onPress={() => router.push('/(app)/profile/report-problem' as Href)}
           />
-          <SettingsRow
-            label="Help & support"
-            subtitle="Support, safety, and account help"
-            onPress={() => {
-              Haptics.selectionAsync();
-              void Linking.openURL('https://dojipro.com/support/');
-            }}
-          />
-          <SettingsRow
-            label="Sign out"
-            onPress={async () => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-              await signOut();
-            }}
-          />
+          <SupportLinkAction />
+          <SignOutAction />
         </View>
 
         <View style={{ marginHorizontal: Spacing.md, marginTop: Spacing.md, gap: Spacing.sm }}>

@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { Radius, Spacing } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Text } from '../ui/Text';
+import { actionFailureMessage } from '../../lib/actionFeedback';
 import { UserEvent, type ChallengeType } from '../../types/database';
 import { formatMinutesSecondsCountdown } from '../../utils/time';
 import { challengeKindLabel } from '../../lib/challengeDisplay';
@@ -160,10 +161,8 @@ export function ChallengeBanner({ userEvent }: Props) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       requestAnimationFrame(() => router.push(challengeEntryHref(challengeType)));
     } catch (e) {
-      const msg =
-        e instanceof Error ? e.message : ((e as { message?: string })?.message ?? 'Unknown error');
       if (__DEV__) console.error('[BuyIn] failed:', e);
-      setBuyInError(msg);
+      setBuyInError(actionFailureMessage('Joining Doji', e));
     }
   }, [buyIn, challengeType, router]);
 

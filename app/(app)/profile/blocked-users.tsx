@@ -23,6 +23,7 @@ import { useBlockedUsersPaged, useUnblockUser } from '@/hooks/useBlockUser';
 import { goBackWithOptionalReturn } from '@/lib/navigationReturn';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
 import { ReadFailureFeedback } from '@/components/ui/ReadFailureFeedback';
+import { PausedReadFeedback } from '@/components/ui/PausedReadFeedback';
 import { canKeepQueryDataOnError } from '@/lib/queryDisplayState';
 
 export default function BlockedUsersScreen() {
@@ -76,6 +77,7 @@ export default function BlockedUsersScreen() {
 
   const handleUnblock = useCallback(
     (userId: string, displayName: string | null) => {
+      if (unblock.isPending) return;
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       setActionError('');
       unblock.mutate(
@@ -112,7 +114,7 @@ export default function BlockedUsersScreen() {
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text variant="headingLarge">Blocked users</Text>
-          {!isLoading && !blockedQuery.isError ? (
+          {!blockedQuery.isPending && !isLoading && !blockedQuery.isError ? (
             <Text variant="micro" color={colors.textTertiary}>
               {blocked.length === 0
                 ? 'No blocked users'
@@ -122,6 +124,7 @@ export default function BlockedUsersScreen() {
         </View>
       </View>
 
+      <PausedReadFeedback paused={blockedQuery.isPaused} subject="blocked users" />
       {isLoading && blocked.length === 0 ? (
         <View style={styles.empty}>
           <ActivityIndicator color={colors.primary} />
@@ -173,7 +176,7 @@ export default function BlockedUsersScreen() {
               />
             }
             ListEmptyComponent={
-              blockedQuery.isError ? null : (
+              blockedQuery.isError || blockedQuery.isPending ? null : (
                 <View style={styles.empty}>
                   <Text variant="body" color={colors.textSecondary} style={{ textAlign: 'center' }}>
                     You haven't blocked anyone.
@@ -202,7 +205,9 @@ export default function BlockedUsersScreen() {
                 <Button
                   size="sm"
                   variant="secondary"
-                  loading={unblock.isPending}
+                  loading={unblock.isPending && unblock.variables?.blockedUserId === item.id}
+                  disabled={unblock.isPending}
+                  loadingLabel="Unblocking…"
                   onPress={() => handleUnblock(item.id, item.display_name)}
                 >
                   Unblock

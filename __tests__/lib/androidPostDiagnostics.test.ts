@@ -96,7 +96,7 @@ test('successful Android commands keep their exact result and emit no failure', 
   expect(global.fetch).toHaveBeenCalledTimes(1);
   expect(reportApiFailure).not.toHaveBeenCalled();
 });
-test('real keyed friend command retains its bounded retry and final normalized Sentry evidence', async () => {
+test('real keyed friend command reports one failed attempt without automatic replay', async () => {
   jest.useFakeTimers();
   (global as any).__DEV__ = false;
   global.fetch = jest.fn().mockImplementation(async () => response());
@@ -106,9 +106,7 @@ test('real keyed friend command retains its bounded retry and final normalized S
   await jest.advanceTimersByTimeAsync(250);
   const result = await pending;
   expect(result.error).toMatchObject({ status: 504 });
-  expect(global.fetch).toHaveBeenCalledTimes(2);
-  const calls = (global.fetch as jest.Mock).mock.calls;
-  expect(calls[0][1].body).toBe(calls[1][1].body);
+  expect(global.fetch).toHaveBeenCalledTimes(1);
   expect(Sentry.captureException).toHaveBeenCalledTimes(1);
   const api = mockScope.setContext.mock.calls[0][1];
   expect(normalize({ api }, 3)).toMatchObject({ api: { request_method: 'POST',

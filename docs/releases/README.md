@@ -1,5 +1,8 @@
 # Release and investigation records
 
+- [December 9 retained mobile fixes](MOBILE_FEEDBACK_RELEASE_2026-12-09.md): clean
+  release scope, exact-head verification and remaining native/store gates.
+
 These records retain exact artifact, rollback, incident and acceptance evidence.
 They are not current setup instructions or authorization to rerun old operations.
 Use [current state](../CURRENT_STATE_AND_GAPS.md) and the [handbook](../README.md) first.

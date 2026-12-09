@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import {
   View,
-  StyleSheet,
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
@@ -9,7 +8,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Spacing, Radius, webScrollParentStyle } from '../../../constants/theme';
+import { Spacing, webScrollParentStyle } from '../../../constants/theme';
+import { useFriendsStyles } from '../../../components/friends/useFriendsStyles';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { TAB_SCREEN_SAFE_AREA_EDGES } from '../../../lib/safeAreaLayout';
 import { Text } from '../../../components/ui/Text';
@@ -28,6 +28,9 @@ import { useAppDialog } from '../../../contexts/DialogContext';
 import { useNavigationOrigin } from '../../../contexts/NavigationOriginContext';
 import { ReadFailureFeedback } from '../../../components/ui/ReadFailureFeedback';
 import { canKeepQueryDataOnError } from '../../../lib/queryDisplayState';
+import { InlineFeedback } from '../../../components/ui/InlineFeedback';
+import { actionFailureMessage } from '../../../lib/actionFeedback';
+import { PausedReadFeedback } from '../../../components/ui/PausedReadFeedback';
 export default function FriendsScreen() {
   const router = useRouter();
   const navigationOrigin = useNavigationOrigin();
@@ -43,69 +46,7 @@ export default function FriendsScreen() {
   const { data: friendCount = 0 } = useFriendCount(meId);
   const removeFriend = useRemoveFriend();
 
-  const styles = useMemo(
-    () =>
-      StyleSheet.create({
-        container: {
-          flex: 1,
-          backgroundColor: colors.background,
-        },
-        header: {
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          paddingHorizontal: Spacing.lg,
-          paddingVertical: Spacing.md,
-        },
-        addButton: {
-          padding: Spacing.sm,
-        },
-        requestsBanner: {
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginHorizontal: Spacing.md,
-          marginBottom: Spacing.sm,
-          backgroundColor: colors.surfaceElevated,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: colors.hairline,
-          borderRadius: Radius.sm,
-          padding: Spacing.md,
-          gap: Spacing.sm,
-        },
-        list: {
-          padding: Spacing.md,
-          gap: Spacing.sm,
-        },
-        friendCard: {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: Spacing.md,
-          padding: Spacing.md,
-        },
-        friendInfo: {
-          flex: 1,
-          gap: 2,
-        },
-        friendStats: {
-          alignItems: 'center',
-        },
-        centered: {
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
-        empty: {
-          alignItems: 'center',
-          paddingTop: Spacing.xxl * 2,
-          gap: Spacing.md,
-          paddingHorizontal: Spacing.xl,
-        },
-        emptyText: {
-          textAlign: 'center',
-        },
-      }),
-    [colors],
-  );
+  const styles = useFriendsStyles();
 
   return (
     <SafeAreaView edges={TAB_SCREEN_SAFE_AREA_EDGES} style={[styles.container, webScrollParentStyle]}>
@@ -141,11 +82,13 @@ export default function FriendsScreen() {
         </TouchableOpacity>
       )}
 
+      <PausedReadFeedback paused={friendsQuery.isPaused} subject="your friends" />
       <SkeletonSwap
         loading={isLoading && friends.length === 0}
         skeleton={<ListRowsSkeleton label="Loading friends" />}
       >
-        <FlatList
+      {removeFriend.isError ? <InlineFeedback message={actionFailureMessage('Friend removal', removeFriend.error)} /> : null}
+      <FlatList
           style={webScrollParentStyle}
           data={friends as FriendListRow[]}
           removeClippedSubviews={false}
@@ -191,7 +134,7 @@ export default function FriendsScreen() {
             />
           )}
           ListEmptyComponent={
-            friendsQuery.isError ? null : <View style={styles.empty}>
+            friendsQuery.isError || friendsQuery.isPending ? null : <View style={styles.empty}>
               <IconFriends size={48} color={colors.textTertiary} />
               <Text variant="headingLarge">No friends yet</Text>
               <Text variant="body" color={colors.textSecondary} style={styles.emptyText}>

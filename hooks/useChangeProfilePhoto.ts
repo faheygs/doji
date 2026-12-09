@@ -57,13 +57,13 @@ export function useChangeProfilePhoto() {
         afterPhotoSave('prefetch', () => ExpoImage.prefetch(url));
         afterPhotoSave('refresh', () => invalidateQueryRoots(queryClient, ['feed', 'post', 'friends']));
         Toast.show({ type: 'success', text1: 'Profile photo updated!' });
-      } catch (e: unknown) {
+      } catch {
         if (!account.isCurrent() || !mounted.current) return;
         // A lost acknowledgement may follow commit; this is not an orphan receipt.
         const message = uploadedUrl
           ? `Doji could not confirm your profile photo was saved. ${useAuthStore.getState().profileSaveState === 'uncertain'
             ? 'Use Retry previous save without uploading again.' : 'Reopen your profile to check before trying again.'}`
-          : e instanceof Error ? e.message : 'Could not upload photo';
+          : 'Profile photo upload did not finish. Check your connection and try uploading the photo again.';
         setError(message);
       } finally {
         busy.current = false;

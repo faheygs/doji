@@ -23,7 +23,8 @@ describe('contextual error feedback contract', () => {
   it('announces persistent inline failures accessibly', () => {
     const feedback = source('components/ui/InlineFeedback.tsx');
     expect(feedback).toContain("accessibilityRole={tone === 'error' ? 'alert' : undefined}");
-    expect(feedback).toContain("accessibilityLiveRegion={tone === 'error' ? 'assertive' : 'polite'}");
+    expect(feedback).toContain('accessibilityLiveRegion="polite"');
+    expect(feedback).toContain("Platform.OS === 'ios'");
     expect(feedback).toContain('announceForAccessibility');
   });
 

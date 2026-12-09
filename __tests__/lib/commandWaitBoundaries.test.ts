@@ -109,7 +109,7 @@ test.each(['fetch', 'body'])('suspended %s cannot succeed after the gateway dead
   expect(jest.getTimerCount()).toBe(0);
 });
 
-test('a keyed stalled body keeps exactly the existing retry and identical payload', async () => {
+test('a keyed stalled write settles once and cannot replay when its late body arrives', async () => {
   const body = deferred<string>();
   global.fetch = jest.fn().mockResolvedValue({ ...ok, text: () => body.promise });
   let outcome: unknown;
@@ -121,15 +121,15 @@ test('a keyed stalled body keeps exactly the existing retry and identical payloa
   }).then((value) => {
     outcome = value;
   });
-  await jest.advanceTimersByTimeAsync(24_250);
+  await jest.advanceTimersByTimeAsync(12_000);
   expect(outcome).toMatchObject({ data: null, error: { message: 'Command timed out' } });
   const calls = (global.fetch as jest.Mock).mock.calls;
-  expect(calls).toHaveLength(2);
-  expect(calls[0][1].body).toBe(calls[1][1].body);
+  expect(calls).toHaveLength(1);
+  expect(JSON.parse(calls[0][1].body)).toMatchObject({ p_idempotency_key: 'synthetic-intent' });
   body.resolve('true');
   await jest.advanceTimersByTimeAsync(120_000);
   await work;
-  expect(global.fetch).toHaveBeenCalledTimes(2);
+  expect(global.fetch).toHaveBeenCalledTimes(1);
   expect(reportApiFailure).toHaveBeenCalledTimes(1);
   expect(jest.getTimerCount()).toBe(0);
 });

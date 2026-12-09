@@ -26,8 +26,8 @@ export function SuggestionQueueCard({ suggestion, busy, approving, rejecting, on
       <Text variant="body" style={styles.body} numberOfLines={3}>{suggestion.body}</Text>
       {options.length ? <Text variant="micro" color={colors.textTertiary} numberOfLines={2}>{options.join('  ·  ')}</Text> : null}
       <View style={styles.actions} onStartShouldSetResponder={() => true}>
-        <Button size="sm" variant="secondary" style={styles.action} loading={rejecting} disabled={busy} onPress={onReject}>Reject</Button>
-        <Button size="sm" style={styles.action} loading={approving} disabled={busy} onPress={onApprove}>Approve</Button>
+        <Button size="sm" variant="secondary" style={styles.action} loading={rejecting} loadingLabel="Rejecting…" disabled={busy} onPress={onReject}>Reject</Button>
+        <Button size="sm" style={styles.action} loading={approving} loadingLabel="Approving…" disabled={busy} onPress={onApprove}>Approve</Button>
       </View>
     </TouchableOpacity>
   );

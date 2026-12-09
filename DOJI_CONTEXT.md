@@ -54,6 +54,14 @@ physical-device parity have independent gates in [mobile staging](docs/MOBILE_ST
 
 ## Member experience
 
+Explicit submit/save controls show progress, expose busy/disabled accessibility
+state and prevent duplicate taps. Required fields and server-authorized participation
+deadlines gate submission. Comments/reactions retain immediate optimistic feedback.
+Failures name the action without guessing a cause. Uncertain writes retain immutable
+input/key for explicit identical retry, fenced to the account lifetime; never replay
+them automatically. Cold connectivity-paused reads show connection feedback, not
+empty-success content, while previously authorized cached data remains usable.
+
 Doji is a daily social challenge. Eligible members receive the same occurrence.
 Participation uses exactly ten minutes of server-authorized time; submission
 returns directly to the feed without a success interstitial.

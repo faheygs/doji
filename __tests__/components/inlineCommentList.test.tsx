@@ -29,6 +29,7 @@ jest.mock('../../hooks/useCommentWindow', () => ({
       isFetching: mockFetching,
       isPaging: mockPaging,
       isLoading: false,
+      isPaused: !mockOnline,
       available: mockOnline,
       visibleIds: mockVisible,
       headRefreshAllowed: { current: false },
@@ -51,6 +52,13 @@ const props = {
   renderComment: (comment: ReturnType<typeof row>) => <Text>{comment.body}</Text>,
   onAvailability: mockAvailable,
 };
+test('cold offline comments wait for connectivity without pretending to fetch or showing an empty thread', () => {
+  mockOnline = false; mockInitial = true;
+  const ui = render(<InlineCommentList {...props} />);
+  expect(ui.getByText('Waiting for a connection')).toBeTruthy();
+  expect(ui.queryByLabelText('Loading comments')).toBeNull();
+  expect(ui.queryByText('No comments yet. Say something nice.')).toBeNull();
+});
 function visible(ui: ReturnType<typeof render>, keys: string[]) {
   const list = ui.UNSAFE_getByType(FlatList);
   fireEvent(list, 'viewableItemsChanged', {

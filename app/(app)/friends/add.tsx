@@ -11,6 +11,7 @@ import { SearchField } from '../../../components/ui/SearchField';
 import { ListRowsSkeleton } from '../../../components/ui/LoadingSkeletons';
 import { SkeletonSwap } from '../../../components/ui/SkeletonSwap';
 import { ReadFailureFeedback } from '../../../components/ui/ReadFailureFeedback';
+import { PausedReadFeedback } from '../../../components/ui/PausedReadFeedback';
 import { canKeepQueryDataOnError } from '../../../lib/queryDisplayState';
 import { IconChevronLeft } from '../../../components/icons/Icons';
 import { useSearchUsers } from '../../../hooks/useProfile';
@@ -179,7 +180,7 @@ export default function AddFriendsScreen() {
             keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => <UserSearchResult user={item} onOpen={openProfile} />}
             ListHeaderComponent={
-              searchFailed ? (
+              searchQuery.isPaused ? <PausedReadFeedback paused subject="search results" /> : searchFailed ? (
                 <ReadFailureFeedback
                   message={
                     filteredResults.length
@@ -192,7 +193,7 @@ export default function AddFriendsScreen() {
               ) : null
             }
             ListEmptyComponent={
-              searchFailed ? null : (
+              searchFailed || (trimmedQuery.length >= 2 && searchQuery.isPending) ? null : (
                 <View style={styles.empty}>
                   <Text variant="body" color={colors.textSecondary}>
                     {trimmedQuery.length < 2

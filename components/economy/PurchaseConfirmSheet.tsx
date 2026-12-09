@@ -73,7 +73,7 @@ export function PurchaseConfirmSheet({
       : undefined;
 
   return (
-    <KeyboardSafeSheet visible={visible} onClose={onClose} title="">
+    <KeyboardSafeSheet visible={visible} onClose={() => { if (!loading) onClose(); }} title="">
       <View style={styles.preview}>
         <View style={styles.previewBox}>
           <ShopItemPreview item={item} profile={profile} size="large" />
@@ -101,10 +101,10 @@ export function PurchaseConfirmSheet({
 
       <View style={styles.actions}>
         {error ? <InlineFeedback message={error} /> : null}
-        <Button onPress={onConfirm} loading={loading} disabled={sparksBalance < price}>
+        <Button onPress={onConfirm} loading={loading} loadingLabel="Completing purchase…" disabled={sparksBalance < price}>
           Buy for {price.toLocaleString()} Sparks
         </Button>
-        <Button variant="ghost" onPress={onClose}>
+        <Button variant="ghost" onPress={onClose} disabled={loading}>
           Cancel
         </Button>
       </View>

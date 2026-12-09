@@ -79,8 +79,8 @@ test.each([null, undefined, 'private SQL details', Error('constraint violation')
   'unknown submission errors do not expose internals: %s',
   (error) => {
     expect(dojiSubmissionErrorCopy(error)).toEqual({
-      title: "Couldn't submit",
-      message: 'Doji couldn’t complete this request. Return to the feed to check your status, or try this answer again.',
+      title: 'We couldn’t confirm your submission',
+      message: 'Doji didn’t return a confirmation. You can retry this same answer or return to the feed to check its status.',
     });
   },
 );

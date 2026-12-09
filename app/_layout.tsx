@@ -59,6 +59,7 @@ import { AppKeyboardToolbar } from '../components/ui/AppKeyboardToolbar';
 import { AppProviders } from '../components/AppProviders';
 import { AppThemeHost } from '../components/system/AppThemeHost';
 import { ErrorState } from '../components/ui/ErrorState';
+import { SignOutAction } from '../components/settings/SignOutAction';
 import { useNativeNotifications } from '../hooks/useNativeNotifications';
 import { initialSessionBootstrap, observeSessionBootstrap } from '../lib/initialSessionBootstrap';
 import { StartupBrandScreen } from '../components/branding/StartupBrandScreen';
@@ -208,8 +209,7 @@ function RootLayoutInner() {
         <ErrorState
           title="This is your employee account"
           message="Use this account in the Doji staff portal. Sign in with your personal account to use the app."
-          actionLabel="Sign out of this device"
-          onRetry={() => { void useAuthStore.getState().signOut(); }}
+          action={<SignOutAction label="Sign out of this device" />}
         />
       </StartupFrame>
     );

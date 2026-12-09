@@ -24,6 +24,7 @@ const mockUpdate = jest.fn(),
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true };
 const mockAppeal = { mutateAsync: jest.fn(), error: null as unknown, isPending: false };
 let mockStatus: {
+  isPaused?: boolean;
   data?: ModerationStatus;
   isLoading: boolean;
   isError: boolean;
@@ -186,6 +187,12 @@ describe.each([false, true])('account controls dark=%s', (dark) => {
     expect(ui.getByText('Doji 1.0.8 (101)')).toBeTruthy();
   });
   it('shows loading/error/healthy account status and bounded retry', () => {
+    mockStatus.isPaused = true;
+    const paused = render(shell(<AccountStatus />));
+    expect(paused.getByText('Waiting for a connection')).toBeTruthy();
+    expect(paused.queryByText('No active policy issues')).toBeNull();
+    paused.unmount();
+    mockStatus.isPaused = false;
     mockStatus.isLoading = true;
     const ui = render(shell(<AccountStatus />));
     expect(ui.UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
@@ -231,7 +238,8 @@ describe.each([false, true])('account controls dark=%s', (dark) => {
     );
     await act(async () => fireEvent.press(ui.getByText('Submit appeal')));
     expect(ui.getByDisplayValue('Detailed synthetic appeal text')).toBeTruthy();
-    expect(ui.getByText('Retry later')).toBeTruthy();
+    expect(ui.getByText(/Appeal submission could not be confirmed/)).toBeTruthy();
+    expect(ui.queryByText('Retry later')).toBeNull();
     fireEvent.press(ui.getByText('Cancel'));
     fireEvent.press(ui.getByText('Appeal decision'));
     expect(ui.getByPlaceholderText('Add context the reviewer should consider.').props.value).toBe(

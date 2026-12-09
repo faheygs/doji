@@ -20,6 +20,7 @@ import { maxLength, validationMessage } from '@/lib/formValidation';
 import { goBackWithOptionalReturn } from '@/lib/navigationReturn';
 import { InlineFeedback } from '@/components/ui/InlineFeedback';
 import { ProfileSaveRecovery } from '@/components/profile/ProfileSaveRecovery';
+import { actionFailureMessage } from '@/lib/actionFeedback';
 
 const BIO_MAX = 150;
 
@@ -73,9 +74,9 @@ export default function EditProfileScreen() {
       if (!account.isCurrent()) return;
       Toast.show({ type: 'success', text1: 'Profile updated' });
       goBack();
-    } catch {
+    } catch (error) {
       if (!account.isCurrent()) return;
-      setSaveError('Could not save your changes. Check the fields above and try again.');
+      setSaveError(actionFailureMessage('Profile update', error));
     } finally {
       setSaving(false);
     }
@@ -183,7 +184,7 @@ export default function EditProfileScreen() {
           />
           {saveError ? <InlineFeedback message={saveError} testID="edit-profile-error" /> : null}
           <ProfileSaveRecovery onSaved={() => { setSaveError(''); clearError(); }} />
-          <Button onPress={() => void save()} loading={saving} disabled={!canSave || blocked}>
+          <Button onPress={() => void save()} loading={saving} loadingLabel="Saving profile…" disabled={!canSave || blocked}>
             Save changes
           </Button>
         </View>

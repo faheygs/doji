@@ -44,8 +44,8 @@ function RejectSuggestionSheet({
   }, [visible]);
 
   const handleClose = useCallback(() => {
-    onClose();
-  }, [onClose]);
+    if (!loading) onClose();
+  }, [loading, onClose]);
 
   const handleConfirm = useCallback(() => {
     onConfirm(note.trim());
@@ -62,7 +62,7 @@ function RejectSuggestionSheet({
           <Button variant="secondary" style={{ flex: 1 }} onPress={handleClose} disabled={loading}>
             Cancel
           </Button>
-          <Button variant="danger" style={{ flex: 1 }} loading={loading} onPress={handleConfirm}>
+          <Button variant="danger" style={{ flex: 1 }} loading={loading} loadingLabel="Rejecting…" onPress={handleConfirm}>
             Reject
           </Button>
         </View>

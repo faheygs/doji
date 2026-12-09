@@ -269,6 +269,8 @@ describe('announcements remain optional and defer during participation', () => {
     expect(ui.getByText('New ideas')).toBeTruthy();
     fireEvent.press(ui.getByText('Not now'));
     expect(mockRecord).toHaveBeenCalledWith({ id: 'campaign', action: 'dismissed' });
+    expect(ui.getByLabelText('Close dialog')).toBeDisabled();
+    await act(async () => {});
     fireEvent.press(ui.getByLabelText('Close dialog'));
     expect(mockRecord).toHaveBeenCalledTimes(2);
   });
@@ -326,6 +328,29 @@ describe('launcher badge synchronization', () => {
 });
 
 describe('password changes stay on the member auth boundary', () => {
+  it.each(['ios', 'android'] as const)('shows progress, blocks repeat taps and recovers from a thrown request on %s', async (platform) => {
+    Platform.OS = platform;
+    let reject!: (error: Error) => void;
+    mockUpdatePassword.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+    const close = jest.fn();
+    const ui = render(<KeyboardToolbarProvider><ChangePasswordSheet visible onClose={close} /></KeyboardToolbarProvider>);
+    fireEvent.changeText(ui.getByLabelText('New password'), 'Synthetic-password-22');
+    fireEvent.changeText(ui.getByLabelText('Confirm new password'), 'Synthetic-password-22');
+    fireEvent.press(ui.getByRole('button', { name: 'Update password' }));
+    const pending = ui.getByRole('button', { name: 'Updating password…' });
+    expect(pending).toBeDisabled();
+    expect(pending.props.accessibilityState.busy).toBe(true);
+    fireEvent.press(pending);
+    fireEvent.press(ui.getByLabelText('Dismiss'));
+    expect(close).not.toHaveBeenCalled();
+    expect(mockUpdatePassword).toHaveBeenCalledTimes(1);
+    await act(async () => reject(new Error('Connection lost')));
+    expect(ui.getByText(/Password update could not be confirmed/)).toBeTruthy();
+    expect(ui.getByLabelText('New password').props.value).toBe('Synthetic-password-22');
+    expect(ui.getByRole('button', { name: 'Update password' })).not.toBeDisabled();
+    expect(Toast.show).not.toHaveBeenCalled();
+  });
+
   it.each([null, { message: 'Current password not accepted' }, { message: '' }])(
     'handles response %s and clears sensitive fields on close',
     async (error) => {
@@ -347,7 +372,7 @@ describe('password changes stay on the member auth boundary', () => {
       expect(mockUpdatePassword).toHaveBeenCalledWith({ password: 'Synthetic-Password-22' });
       if (error) {
         expect(
-          ui.getByText(error.message || 'Could not change your password. Try again.'),
+          ui.getByText(/Password update could not be confirmed/),
         ).toBeTruthy();
         expect(close).not.toHaveBeenCalled();
         fireEvent.changeText(ui.getByLabelText('New password'), 'Another-password-22');

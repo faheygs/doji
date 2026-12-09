@@ -99,6 +99,7 @@ export default function FeedScreen() {
     clearNotificationHistory,
     items: notificationItems,
     isLoading: notificationsLoading,
+    isPaused: notificationsPaused,
     isClearing: notificationsClearing,
     readError: notificationsReadError,
     isRefetching: notificationsRefetching,
@@ -466,7 +467,7 @@ export default function FeedScreen() {
       <NotificationSheet
         visible={notificationsOpen}
         items={notificationItems}
-        isLoading={notificationsLoading}
+        isLoading={notificationsLoading} isPaused={notificationsPaused}
         isClearing={notificationsClearing}
         readError={notificationsReadError}
         isRefetching={notificationsRefetching}

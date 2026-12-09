@@ -365,7 +365,7 @@ describe('member reporting flow', () => {
       mockReport.mutate.mock.calls[0][1].onError();
       mockReport.mutate.mock.calls[0][1].onSettled();
     });
-    expect(ui.getByText('Could not submit this report. Please try again.')).toBeTruthy();
+    expect(ui.getByText(/Report submission could not be confirmed/)).toBeTruthy();
     fireEvent.press(ui.getByText('Submit report'));
     mockBlocked = true;
     mockBlock.isError = true;

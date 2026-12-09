@@ -2,6 +2,7 @@ import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Spacing, Radius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Text } from './Text';
+import type { ReactNode } from 'react';
 
 type Props = {
   title?: string;
@@ -9,6 +10,7 @@ type Props = {
   onRetry?: () => void;
   actionLabel?: string;
   compact?: boolean;
+  action?: ReactNode;
 };
 
 export function ErrorState({
@@ -17,6 +19,7 @@ export function ErrorState({
   onRetry,
   actionLabel,
   compact = false,
+  action,
 }: Props) {
   const { colors } = useTheme();
 
@@ -52,7 +55,7 @@ export function ErrorState({
       <Text variant="body" color={colors.textSecondary} style={styles.centered}>
         {message}
       </Text>
-      {onRetry && (
+      {action ?? (onRetry && (
         <TouchableOpacity
           onPress={onRetry}
           style={[styles.retryButton, { backgroundColor: colors.primary }]}
@@ -64,7 +67,7 @@ export function ErrorState({
             {actionLabel ?? 'Try Again'}
           </Text>
         </TouchableOpacity>
-      )}
+      ))}
     </View>
   );
 }

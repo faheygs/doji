@@ -16,6 +16,15 @@ beforeEach(() => {
   mockColors = lightColors;
 });
 
+test('pending action shows only a spinner while retaining its accessible label', () => {
+  const view = render(<Button loading disabled loadingLabel="Posting…" onPress={jest.fn()}>Share</Button>);
+  expect(view.queryByText('Posting…')).toBeNull();
+  expect(view.queryByText('Share')).toBeNull();
+  expect(view.UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
+  expect(view.getByRole('button', { name: 'Posting…' }).props.accessibilityState).toEqual({ disabled: true, busy: true });
+  expect(view.getByRole('button')).not.toHaveStyle({ opacity: 0.35 });
+});
+
 test('an enabled press invokes the actual callback once with light feedback', () => {
   const onPress = jest.fn();
   const view = render(<Button onPress={onPress}>Continue</Button>);
@@ -80,6 +89,7 @@ describe.each([
         </Button>,
       );
       expect(view.queryByText('Action')).toBeNull();
+      expect(view.getByRole('button', { name: 'Action' })).toBeTruthy();
       expect(view.queryByText('Icon')).toBeNull();
       expect(view.UNSAFE_getByType(ActivityIndicator).props.color).toBe(
         variant === 'primary'
@@ -93,7 +103,7 @@ describe.each([
 });
 
 test.each([
-  ['sm', 36],
+  ['sm', 48],
   ['md', 48],
   ['lg', 52],
 ] as const)('%s respects minimum control size and explicit layout overrides', (size, minHeight) => {

@@ -23,6 +23,9 @@ import { useDismissOnRouteBlur } from '../../hooks/useDismissOnRouteBlur';
 import { AppSheetModal } from '../ui/AppSheetModal';
 import { ListRowsSkeleton } from '../ui/LoadingSkeletons';
 import { SkeletonSwap } from '../ui/SkeletonSwap';
+import { PausedReadFeedback } from '../ui/PausedReadFeedback';
+import { ReadFailureFeedback } from '../ui/ReadFailureFeedback';
+import { canKeepQueryDataOnError } from '../../lib/queryDisplayState';
 
 type Props = {
   visible: boolean;
@@ -42,7 +45,8 @@ export function ProfileFriendsSheet({ visible, onClose, profileUserId, ownerDisp
   useDismissOnRouteBlur(visible, onClose);
 
   const friendsQuery = useProfileFriendsPaged(profileUserId, visible);
-  const friends = useMemo(() => friendsQuery.data?.pages.flat() ?? [], [friendsQuery.data?.pages]);
+  const friends = useMemo(() => friendsQuery.error && !canKeepQueryDataOnError(friendsQuery.data, friendsQuery.error)
+    ? [] : friendsQuery.data?.pages.flat() ?? [], [friendsQuery.data, friendsQuery.error]);
   const { isPending, fetchNextPage, hasNextPage, isFetchingNextPage } = friendsQuery;
 
   const { height: winH } = useWindowDimensions();
@@ -88,8 +92,12 @@ export function ProfileFriendsSheet({ visible, onClose, profileUserId, ownerDisp
         </TouchableOpacity>
       </View>
 
+      <PausedReadFeedback paused={friendsQuery.isPaused} subject="friends" />
+      {friendsQuery.isError ? <ReadFailureFeedback message="Could not load friends. Please try again."
+        retrying={friendsQuery.isFetching} onRetry={() => void (friendsQuery.isFetchNextPageError
+          ? fetchNextPage({ cancelRefetch: false }) : friendsQuery.refetch({ cancelRefetch: false }))} /> : null}
       <SkeletonSwap
-        loading={isPending && friends.length === 0}
+        loading={isPending && !friendsQuery.isPaused && friends.length === 0}
         skeleton={<ListRowsSkeleton rows={4} label="Loading friends" />}
       >
         <FlatList
@@ -99,7 +107,7 @@ export function ProfileFriendsSheet({ visible, onClose, profileUserId, ownerDisp
           contentContainerStyle={styles.list}
           keyboardDismissMode="on-drag"
           onEndReached={() => {
-            if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+            if (hasNextPage && !isFetchingNextPage && !friendsQuery.isError) void fetchNextPage();
           }}
           onEndReachedThreshold={0.35}
           ListFooterComponent={
@@ -121,7 +129,7 @@ export function ProfileFriendsSheet({ visible, onClose, profileUserId, ownerDisp
             </TouchableOpacity>
           )}
           ListEmptyComponent={
-            <View style={styles.centered}>
+            isPending || friendsQuery.isError ? null : <View style={styles.centered}>
               <Text variant="body" color={colors.textSecondary}>
                 No friends yet
               </Text>
