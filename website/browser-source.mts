@@ -8,6 +8,7 @@ const sources: Readonly<Record<string, string>> = Object.freeze({
   'portal.js': 'portal.mts',
   'admin-portal/record-pages.js': 'admin-portal/record-pages.mts',
   'admin-portal/workflow-contracts.js': 'admin-portal/workflow-contracts.mts',
+  'admin-portal/record-reference.js': 'admin-portal/record-reference.mts',
   'admin-portal/workflow-case.js': 'admin-portal/workflow-case.mts',
   'admin-portal/workflow-workspace.js': 'admin-portal/workflow-workspace.mts',
   'admin-portal/workflow-view.js': 'admin-portal/workflow-view.mts',
@@ -40,6 +41,7 @@ const sources: Readonly<Record<string, string>> = Object.freeze({
 });
 const moduleAssets = new Set([
   'admin-portal/workflow-contracts.js',
+  'admin-portal/record-reference.js',
   'admin-portal/workflow-case.js',
   'admin-portal/workflow-workspace.js',
   'admin-portal/workflow-view.js',
