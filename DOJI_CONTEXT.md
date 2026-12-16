@@ -401,7 +401,10 @@ reassignment requires a reason. Requester replies atomically record history and 
 the owned record to review without changing its original deadline. Urgent escalation
 retains the owner and is distinct from restricted access or content removal.
 Submitted Dojis have final accept/reject decisions; identical retries replay their
-receipt and resubmission creates a new record. Preserved evidence stays available
+receipt and resubmission creates a new record. Their employee queue distinguishes
+pending unassigned work from assigned work in progress using the authorized page's
+review state; decision filters and final outcomes remain separate from ownership.
+Preserved evidence stays available
 to authorized reviewers through source deletion, review and appeal, without restoring
 member access. These additional contracts are qualified only in Staging.
 

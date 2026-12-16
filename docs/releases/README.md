@@ -2,6 +2,7 @@
 
 ## Moderation Staging qualification
 
+- [Hosted deployment and acceptance](MODERATION_HOSTED_STAGING_2026-12-16.md)
 - [Employee workflow integration](EMPLOYEE_MODERATION_STAGING_2026-12-14.md)
 - [Employee decision recovery](EMPLOYEE_RECOVERY_STAGING_2026-12-15.md)
 - [Moderation closeout review](MODERATION_CLOSEOUT_REVIEW_2026-12-13.md)
@@ -15,8 +16,9 @@
 - [Evidence preservation](REPORT_EVIDENCE_STAGING_2026-12-05.md)
 
 These records qualify only their recorded Staging boundaries. The hosted redesign
-is being prepared through the protected main pipeline; production remains held
-until the remaining portal sections and a separate production release are approved.
+is deployed through the protected main pipeline; its December 16 receipt identifies
+the remaining queue-status gap. Production remains held until the remaining portal
+sections and a separate production release are approved.
 
 - [December 9 retained mobile fixes](MOBILE_FEEDBACK_RELEASE_2026-12-09.md): clean
   release scope, exact-head verification and remaining native/store gates.
