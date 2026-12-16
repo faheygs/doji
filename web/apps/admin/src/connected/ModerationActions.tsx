@@ -25,6 +25,7 @@ import {
 } from './ModerationFields';
 import type { useModerationCommand } from './useModerationCommand';
 import { ModerationOwnership } from './ModerationOwnership';
+import type { ConversationMode } from './ReportConversationExtension';
 
 export function ModerationActions({
   controller,
@@ -32,12 +33,14 @@ export function ModerationActions({
   fetching,
   refresh,
   command,
+  conversationMode = 'ready',
 }: {
   controller: EmployeeSessionController;
   item: ModerationRecord;
   fetching: boolean;
   refresh: () => Promise<ModerationRecord | undefined>;
   command: ReturnType<typeof useModerationCommand>;
+  conversationMode?: ConversationMode;
 }) {
   const [draft, setDraft] = useState(() => initialDraft(item));
   const [confirm, setConfirm] = useState<Omit<ModerationInput, 'key'> | null>(null);
@@ -54,9 +57,20 @@ export function ModerationActions({
   const eligible = !item.appeal || (item.appeal.canReview && item.owner?.can_decide === true);
   const stale = draft.fingerprint !== caseFingerprint(item);
   const locked =
-    command.busy || command.uncertain || command.blocked || fetching || stale || ownershipBusy;
+    command.busy ||
+    command.uncertain ||
+    command.blocked ||
+    fetching ||
+    stale ||
+    ownershipBusy ||
+    conversationMode === 'unavailable';
+  const choices = actionChoices(item).filter(
+    ([action]) => conversationMode !== 'waiting' || action === 'escalate_restricted',
+  );
   const input = draftCommand(item, draft),
-    valid = validModerationInput({ ...input, key: item.report.id });
+    valid =
+      choices.some(([action]) => action === input.action) &&
+      validModerationInput({ ...input, key: item.report.id });
   const apply = async (next?: Omit<ModerationInput, 'key'>) => {
     if (await command.submit(next)) {
       setConfirm(null);
@@ -83,13 +97,14 @@ export function ModerationActions({
           {assigned && !mine && (
             <Alert severity="info">This case is assigned to another employee.</Alert>
           )}
-          {(mine || !open) && eligible && actionChoices(item).length > 0 && (
+          {(mine || !open) && eligible && choices.length > 0 && (
             <RecordSection title="Case action">
               <ModerationFields
                 item={item}
                 draft={draft}
                 change={setDraft}
                 disabled={locked || !!confirm}
+                choices={choices}
               />
             </RecordSection>
           )}
@@ -103,12 +118,12 @@ export function ModerationActions({
             <ModerationOwnership
               controller={controller}
               item={item}
-              disabled={locked || !!confirm}
+              disabled={locked || !!confirm || conversationMode === 'waiting'}
               refresh={refresh}
               command={command}
               onBusy={setOwnershipBusy}
             />
-            {!command.uncertain && eligible && (mine || !open) && (
+            {!command.uncertain && eligible && (mine || !open) && choices.length > 0 && (
               <Button
                 variant="contained"
                 disabled={locked || !valid || !!confirm}

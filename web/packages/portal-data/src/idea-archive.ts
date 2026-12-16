@@ -2,6 +2,7 @@ import { record, uuid } from '../../../../website/admin-portal/workflow-contract
 import type { EmployeeSessionController } from './employee-session';
 import { ideaVersion } from './idea-record';
 import { checkedPageSize } from './page-size';
+import { recordReference } from '../../../../website/admin-portal/record-reference.mts';
 
 import {
   ideaFilters,
@@ -48,6 +49,7 @@ export function ideaArchive(value: unknown, filter: IdeaFilter, cursor: IdeaCurs
       throw bad();
     return {
       id: item.id,
+      reference: recordReference(item.reference, 'suggestion'),
       title: item.title,
       kind: item.kind,
       author: item.author,

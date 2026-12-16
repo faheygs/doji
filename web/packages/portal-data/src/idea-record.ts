@@ -1,5 +1,8 @@
 import { ownership, record, uuid } from '../../../../website/admin-portal/workflow-contracts.mts';
+import { recordReference } from '../../../../website/admin-portal/record-reference.mts';
 import type { EmployeeSessionController } from './employee-session';
+import { ideaActivity } from './idea-activity';
+export { ideaActivityTitle } from './idea-activity';
 
 const bad = () => Error('Idea record could not be verified. Reload before continuing.');
 const text = (value: unknown, limit: number): value is string =>
@@ -91,6 +94,7 @@ export function ideaRecord(value: unknown, id: string) {
   });
   return {
     id,
+    reference: recordReference(value.reference, 'suggestion'),
     version: value.version,
     body: value.body,
     kind: value.kind,
@@ -100,7 +104,9 @@ export function ideaRecord(value: unknown, id: string) {
     options,
     supported,
     history,
+    activity: ideaActivity(value.review_activity),
     author: optional('author', 160),
+    username: optional('author_username', 160),
     reviewer: optional('reviewer', 160),
     note: optional('admin_note'),
     blocked: optional('review_blocked_reason'),

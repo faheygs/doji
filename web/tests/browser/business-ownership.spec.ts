@@ -55,7 +55,7 @@ test('manager changes assignee through bounded reviewer pages and explicit confi
   ]);
   await expect(dialog.getByRole('button', { name: 'Assign reviewer' })).toHaveCSS(
     'color',
-    'rgb(255, 255, 255)',
+    'rgb(40, 19, 7)',
   );
   expect(
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())

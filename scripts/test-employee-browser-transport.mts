@@ -357,6 +357,22 @@ test('cached Operations and history reads do not renew browser idle time', async
   f.advance(1);
   assert.equal(f.client.hasSession(), false);
 });
+
+test('recovery reads cannot renew browser idle time', async () => {
+  const f = fixture({ moderationRecoveryEnabled: true });
+  await f.client.session();
+  f.advance(1799999);
+  await f.client.request('/moderation/recovery', {
+    method: 'POST',
+    body: {
+      action: 'read',
+      kind: 'report',
+      id: '99770000-0000-4000-8000-000000000001',
+    },
+  });
+  f.advance(1);
+  assert.equal(f.client.hasSession(), false);
+});
 test('logout fences in-flight and queued reads and uses late session CSRF only for cleanup', async () => {
   const f = fixture(),
     started = deferred(),

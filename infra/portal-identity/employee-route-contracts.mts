@@ -4,6 +4,7 @@ export interface EmployeeRouteContract {
   types: readonly (
     | 'uuid'
     | 'text'
+    | 'date'
     | 'timestamp with time zone'
     | 'bigint'
     | 'integer'

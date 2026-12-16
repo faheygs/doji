@@ -6,6 +6,7 @@ import { createBusinessCommands } from './business-decision';
 import { createSafetyCommand } from './safety-command';
 import { createEvidenceRead } from './moderation-evidence';
 import { createModerationCommand } from './moderation-command';
+import { createModerationWorkflow } from './moderation-workflow';
 import { createIdeaCommand } from './idea-command';
 import { createEmployeeRoleCommand } from './employee-team';
 import { createAnnouncementFlow } from './announcement-flow';
@@ -206,6 +207,19 @@ export function createEmployeeSession(
     touch: scheduleExpiry,
   };
   return Object.freeze({
+    ...({
+      decisionRecovery:
+        config.moderationRecoveryEnabled === true
+          ? async (input: import('./decision-recovery').RecoveryRequest, signal: AbortSignal) => {
+              const checkpoint = sessionCheckpoint();
+              const { createDecisionRecovery } = await import('./decision-recovery');
+              checkpoint();
+              return createDecisionRecovery(commandContext)(input, signal);
+            }
+          : undefined,
+    } as {
+      decisionRecovery?: ReturnType<typeof import('./decision-recovery').createDecisionRecovery>;
+    }),
     healthSnapshotEnabled: config.healthSnapshotEnabled === true,
     announcementWritesEnabled: config.announcementComposeEnabled === true,
     historyReadsEnabled: config.historyReadsEnabled === true,
@@ -298,6 +312,10 @@ export function createEmployeeSession(
     reviewIdea: createIdeaCommand(commandContext),
     readEvidence: createEvidenceRead(commandContext),
     moderate: createModerationCommand(commandContext),
+    moderationWorkflow: createModerationWorkflow(
+      commandContext,
+      config.moderationWorkflowEnabled === true,
+    ),
     changeSafety: createSafetyCommand(commandContext),
     ...createBusinessCommands(commandContext),
   });

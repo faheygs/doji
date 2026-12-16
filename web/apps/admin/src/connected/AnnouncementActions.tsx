@@ -84,7 +84,7 @@ export function AnnouncementActions({
         {canWrite && item.actions.includes('cancel') && (
           <Button
             color="error"
-            variant="outlined"
+            variant="contained"
             disabled={!!pending}
             onClick={() => {
               flow.dismiss();

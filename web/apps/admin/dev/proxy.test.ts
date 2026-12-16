@@ -137,6 +137,22 @@ describe('local staging relay', () => {
     const large = fixture(async () => json('a'.repeat(2 * 1024 * 1024)));
     expect((await large.proxy.handle(request())).status).toBe(413);
   });
+  it('drops the upstream infrastructure cookie without treating it as an employee session', async () => {
+    const infrastructure = '__cf_bm=synthetic; HttpOnly; Secure; Path=/; Domain=supabase.co';
+    const anonymous = fixture(async () => json({ signedIn: false }, [infrastructure], 401));
+    const denied = await anonymous.proxy.handle(request());
+    expect(denied.status).toBe(401);
+    expect(denied.headers.has('set-cookie')).toBe(false);
+    const active = fixture(async () => json({}, [infrastructure, cookie()]));
+    const first = await active.proxy.handle(request('/auth/start'));
+    expect(first.status).toBe(200);
+    const local = first.headers.get('set-cookie')!.split(';')[0]!;
+    await active.proxy.handle(request('/api/session', { cookie: local }));
+    expect(new Headers(active.upstream.mock.calls[1]![1]?.headers).get('cookie')).toBe('__Host-doji_employee=' + token);
+    expect(first.headers.get('set-cookie')).not.toContain('__cf_bm');
+    const malformed = fixture(async () => json({}, [infrastructure, '__Host-doji_employee=bad; Path=/']));
+    expect((await malformed.proxy.handle(request())).status).toBe(503);
+  });
   it('rejects duplicate local cookies and expires jars without network polling', async () => {
     let now = 0;
     const upstream = vi.fn<typeof fetch>(async () => json({}, [cookie()]));

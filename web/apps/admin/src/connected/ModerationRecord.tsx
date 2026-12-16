@@ -15,17 +15,20 @@ const ModerationActions = lazy(() =>
 );
 import { useModerationCommand } from './useModerationCommand';
 import { personalReturn } from './personal-return';
+import { ReportConversationExtension } from './ReportConversationExtension';
 
 export function ModerationRecord({
   controller,
   kind,
   id,
   area,
+  backTo,
 }: {
   controller: EmployeeSessionController;
   kind: ModerationKind;
   id: string;
   area: string;
+  backTo?: string;
 }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [params] = useSearchParams();
@@ -37,7 +40,7 @@ export function ModerationRecord({
     ['trust-safety', 'restricted-safety', 'my-work', 'overview'].includes(returnArea ?? '')
       ? '/' + returnArea + '/external/' + fromSafety
       : null;
-  const command = useModerationCommand(controller);
+  const command = useModerationCommand(controller, kind + ':' + id);
   const allowed =
     !!state.session &&
     state.operator?.capabilities.moderation_read === true &&
@@ -57,6 +60,7 @@ export function ModerationRecord({
       <Button
         component={Link}
         to={
+          backTo ??
           safetyReturn ??
           personalReturn(params, area) ??
           (area === 'overview'
@@ -111,15 +115,21 @@ export function ModerationRecord({
             <ModerationDetails data={item} />
             <ModerationHistory item={item} />
             <ProtectedEvidence
-              key={'current' + query.dataUpdatedAt}
+              key={'current:' + id}
               controller={controller}
               references={item.report.media}
               restricted={item.restricted}
-              title="Current protected media"
-              description="Open each item to request temporary employee-only access. This is current content, not a historical snapshot."
+              title={
+                item.report.capturedAt ? 'Preserved reported media' : 'Current protected media'
+              }
+              description={
+                item.report.capturedAt
+                  ? 'Reported version preserved at intake. Open each item for authorized employee-only access.'
+                  : 'Open each item to request temporary employee-only access. This is current content, not a historical snapshot.'
+              }
             />
             <ProtectedEvidence
-              key={'preserved' + query.dataUpdatedAt}
+              key={'preserved:' + id}
               controller={controller}
               references={item.appeal?.preserved ?? item.report.preserved}
               restricted={item.restricted}
@@ -127,7 +137,7 @@ export function ModerationRecord({
               description="Media retained for this exact decision. This is not a complete content snapshot."
             />
             <ProtectedEvidence
-              key={'original' + query.dataUpdatedAt}
+              key={'original:' + id}
               controller={controller}
               references={item.appeal?.originalMedia ?? []}
               restricted={item.restricted}
@@ -136,17 +146,22 @@ export function ModerationRecord({
             />
           </RecordLayout>
           <Suspense fallback={<CircularProgress aria-label="Loading review actions" />}>
-            <ModerationActions
-              key={command.completed}
-              controller={controller}
-              item={item}
-              fetching={query.isFetching}
-              command={command}
-              refresh={async () => {
-                const result = await query.refetch();
-                return result.isError ? undefined : result.data;
-              }}
-            />
+            <ReportConversationExtension controller={controller} item={item}>
+              {(mode) => (
+                <ModerationActions
+                  key={command.completed + ':' + mode}
+                  conversationMode={mode}
+                  controller={controller}
+                  item={item}
+                  fetching={query.isFetching}
+                  command={command}
+                  refresh={async () => {
+                    const result = await query.refetch();
+                    return result.isError ? undefined : result.data;
+                  }}
+                />
+              )}
+            </ReportConversationExtension>
           </Suspense>
         </>
       )}

@@ -36,6 +36,11 @@ export async function verifyAdminPackage(
     'Admin package identity, configuration or hashes do not match.',
   );
   assert.ok(manifest.assets.length > 5, 'Incomplete release package.');
+  if (target === 'production') assert.doesNotMatch(
+    await readFile(join(directory, 'site/index.html'), 'utf8'),
+    /name="doji-release-scope" content="staging-only"/,
+    'Staging-only moderation cannot be deployed to production.',
+  );
   return manifest;
 }
 export async function verifyStagedRelease(directory: string, sourceSha: string) {

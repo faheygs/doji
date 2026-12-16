@@ -3,6 +3,7 @@ import { createRestrictedSql } from './restricted-sql.mts';
 import { createEmployeeHttp } from './employee-http.mts';
 import { createEmployeeSessionStore } from './employee-session-store.mts';
 import { createEmployeeApplicationAdapter } from './employee-application-adapter.mts';
+import { withEmployeeRecovery } from './employee-recovery-application.mts';
 import { createEmployeeResources } from './employee-resources.mts';
 import { createEmployeeAdmission } from './employee-admission.mts';
 import { createWorkosEmployeeProvider } from './workos-employee-provider.mts';
@@ -37,6 +38,8 @@ export interface EmployeeRuntimeConfig extends Omit<
   proxyKey: string;
   admissionKey: string;
   staffWorkflowEnabled?: boolean;
+  moderationWorkflowEnabled?: boolean;
+  moderationRecoveryEnabled?: boolean;
   healthEventsEnabled?: boolean;
   healthSnapshotEnabled?: boolean;
   workflowHealthEnabled?: boolean;
@@ -74,6 +77,7 @@ export function createEmployeeRuntime(
   const policy = structuredClone(config);
   if (
     policy.realm !== 'employee' ||
+    (policy.moderationWorkflowEnabled === true && policy.origin !== employeeStagingOrigin) ||
     (policy.healthSnapshotEnabled === true && policy.healthEventsEnabled === true) ||
     !isEmployeeOrigin(policy.origin) ||
     (policy.origin === employeeStagingOrigin
@@ -110,8 +114,9 @@ export function createEmployeeRuntime(
     historyReadsEnabled: policy.historyReadsEnabled === true,
     monitorHistoryEnabled: policy.monitorHistoryEnabled === true,
     mobileWorkflowReadsEnabled: policy.mobileWorkflowReadsEnabled === true,
+    moderationWorkflowEnabled: policy.moderationWorkflowEnabled === true,
   });
-  const application = createEmployeeResources(adapter, {
+  const application = createEmployeeResources(withEmployeeRecovery(adapter, execute, policy), {
     staffWorkflowEnabled: policy.staffWorkflowEnabled === true,
     healthEventsEnabled: policy.healthEventsEnabled === true,
     storageOrigin: policy.storageOrigin,

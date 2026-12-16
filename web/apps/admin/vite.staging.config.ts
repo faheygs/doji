@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createLocalStagingProxy } from './dev/proxy.ts';
 import { localAdminOrigin } from './dev/transport.ts';
+import { developmentDocument } from './dev/development-document.ts';
 
 const host = new URL(localAdminOrigin).host;
 export function stagingDevelopment(
@@ -88,8 +89,8 @@ export function stagingDevelopment(
           response.writeHead(405).end();
           return;
         }
-        // Serve the connected UI for document routes, preserving React Router's
-        // location. Vite serves source/assets normally, never the preview app.
+        // Both entry modes use the shared connected design. Only the explicit
+        // preview document can load fixtures; employee login never uses personas.
         if (
           request.headers.accept?.includes('text/html') &&
           !path.startsWith('/@') &&
@@ -97,12 +98,22 @@ export function stagingDevelopment(
           !path.startsWith('/dev/')
         ) {
           try {
-            const html = (await readFile(new URL('./connected.html', import.meta.url), 'utf8'))
-              .replace(
-                '/src/connected/main.tsx',
-                development ? '/dev/development-main.tsx' : '/dev/main.tsx',
-              )
-              .replace('Doji Admin · Connected candidate', 'Doji Admin · Local staging');
+            const entry = developmentDocument(path, !!development);
+            const html =
+              entry === 'design'
+                ? (
+                    await readFile(new URL('./workspace-preview.html', import.meta.url), 'utf8')
+                  ).replace('/src/mock-workspace/main.tsx', '/dev/design-preview.tsx')
+                : (await readFile(new URL('./connected.html', import.meta.url), 'utf8'))
+                    .replace(
+                      '/src/connected/main.tsx',
+                      entry === 'requester'
+                        ? '/dev/removal-reply-main.tsx'
+                        : entry === 'persona'
+                          ? '/dev/development-main.tsx'
+                          : '/dev/main.tsx',
+                    )
+                    .replace('Doji Admin · Connected candidate', 'Doji Admin · Local staging');
             response.setHeader('content-type', 'text/html');
             response.end(await server.transformIndexHtml(path, html));
           } catch {

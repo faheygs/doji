@@ -1,3 +1,4 @@
+import { recordReference } from '../../../../website/admin-portal/record-reference.mts';
 import {
   record,
   kind,
@@ -7,6 +8,7 @@ import {
 } from '../../../../website/admin-portal/workflow-contracts.mts';
 import type { EmployeeSessionController } from './employee-session';
 import { checkedPageSize } from './page-size';
+import { assertWorkspaceRead, type WorkWorkspace } from './workspace-scope';
 export const personalFilters = ['open', 'completed', 'all'] as const;
 export type PersonalFilter = (typeof personalFilters)[number];
 export function personalFilter(value: unknown): PersonalFilter {
@@ -79,6 +81,7 @@ export function personalPage(
     return {
       kind: row.kind,
       id: row.id,
+      reference: recordReference(row.reference, row.kind),
       key,
       subject: row.subject,
       at: row.at,
@@ -109,6 +112,7 @@ export function readPersonalWork(
   cursor: WorkPage['next_cursor'],
   signal: AbortSignal,
   size = 25,
+  workspace?: WorkWorkspace,
 ) {
   const actor = controller.getSnapshot().operator;
   const capability =
@@ -131,13 +135,16 @@ export function readPersonalWork(
     capability,
     '/staff-workflow/personal',
     {
-      p_kind: 'all',
+      p_kind: workspace ? 'workspace_' + workspace : 'all',
       p_state: filter,
       p_limit: checkedPageSize(size),
       p_after_at: cursor?.at ?? null,
       p_after_key: cursor?.key ?? null,
     },
-    (value) => personalPage(value, filter, actor.user_id, cursor, size),
+    (value) => {
+      assertWorkspaceRead(value, workspace);
+      return personalPage(value, filter, actor.user_id, cursor, size);
+    },
     signal,
   );
 }

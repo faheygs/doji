@@ -71,7 +71,7 @@ test('closure needs valid fields and explicit confirmation; reopening uses the e
   await page.getByRole('button', { name: 'Close request', exact: true }).click();
   expect(f.commands).toEqual([]);
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(page.getByText('Saved. The current case is shown above.')).toBeVisible();
+  await expect(page.getByText('Action recorded. Current case requested.')).toBeVisible();
   expect(f.commands[0]?.p_input.action).toBe('not_actionable');
   await page.getByRole('combobox', { name: 'Action' }).click();
   await expect(page.getByRole('option', { name: 'Reopen request' })).toBeVisible();
@@ -85,7 +85,7 @@ test('closure needs valid fields and explicit confirmation; reopening uses the e
     .fill('Your request has been reopened for review.');
   await page.getByRole('button', { name: 'Reopen request', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(page.getByText('Saved. The current case is shown above.')).toBeVisible();
+  await expect(page.getByText('Action recorded. Current case requested.')).toBeVisible();
   expect(f.commands).toHaveLength(2);
   expect(f.commands[1]?.p_input.action).toBe('reopen');
   expect(f.commands[1]?.p_revision).toBe(f.commands[0]!.p_revision + 1);

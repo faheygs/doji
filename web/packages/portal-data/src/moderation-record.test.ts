@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reportRecord, appealRecord, readModerationRecord } from './moderation-record';
+import { decision, reportRecord, appealRecord, readModerationRecord } from './moderation-record';
 import { assertEmployeeRead } from './employee-read-policy';
 import { createEmployeeSession } from './employee-session';
 import {
@@ -42,6 +42,90 @@ async function setup(
   return { client, calls };
 }
 describe('moderation record boundaries', () => {
+  it('accepts an explicit intake snapshot after deletion, never an ambiguous snapshot contract', () => {
+    const base = reportFixture();
+    const snapshot = {
+      ...base,
+      media_manifest: {
+        ...base.media_manifest,
+        source: 'report_intake',
+        historical_snapshot: true,
+        captured_at: '2026-12-05T12:00:00Z',
+        original_available: false,
+      },
+    };
+    const result = reportRecord(snapshot, reportId);
+    expect(result.capturedAt).toBe('2026-12-05T12:00:00Z');
+    expect(result.originalAvailable).toBe(false);
+    for (const patch of [
+      { historical_snapshot: false },
+      { captured_at: 'invalid' },
+      { captured_at: undefined },
+      { original_available: undefined },
+      { source: 'unknown' },
+    ])
+      expect(() =>
+        reportRecord(
+          { ...snapshot, media_manifest: { ...snapshot.media_manifest, ...patch } },
+          reportId,
+        ),
+      ).toThrow();
+  });
+  it('accepts preserved intake after a decision and rejects malformed preservation contracts', () => {
+    const base = {
+      ...reportFixture(),
+      status: 'dismissed',
+      notes: 'Reviewer rationale',
+      reporter_statement_contract: 1,
+      reporter_statement: 'Original complaint',
+    };
+    expect(reportRecord(base, reportId).reporterStatement).toBe('Original complaint');
+    expect(
+      reportRecord({ ...base, reporter_statement: null }, reportId).reporterStatement,
+    ).toBeNull();
+    for (const patch of [
+      { reporter_statement: undefined },
+      { reporter_statement: 42 },
+      { reporter_statement_contract: 2 },
+    ])
+      expect(() => reportRecord({ ...base, ...patch }, reportId)).toThrow();
+  });
+  it('normalizes the report user_notice and appeal member_notice without inventing delivery', () => {
+    const notice = 'Saved member-facing decision notice';
+    for (const payload of [
+      { user_notice: notice },
+      { member_notice: notice },
+      { user_notice: notice, member_notice: notice },
+      { user_notice: notice, member_notice: null },
+    ])
+      expect(decision({ id: decisionId, ...payload }).member_notice).toBe(notice);
+    expect(decision({ id: decisionId }).member_notice).toBe('');
+    for (const payload of [
+      { user_notice: notice, member_notice: 'Different notice' },
+      { user_notice: notice, member_notice: '' },
+      { user_notice: 123 },
+      { member_notice: {} },
+      { user_notice: 'x'.repeat(12001) },
+    ])
+      expect(() => decision({ id: decisionId, ...payload })).toThrow();
+  });
+  it('does not attribute mutable decision notes to the reporter, including reopened cases', () => {
+    expect(reportRecord(reportFixture(), reportId).reporterStatement).toBe('Synthetic report note');
+    expect(reportRecord({ ...reportFixture(), notes: null }, reportId).reporterStatement).toBe('');
+    for (const change of [
+      { status: 'dismissed' },
+      { status: 'actioned' },
+      { status: 'unknown' },
+      { current_decision: { id: decisionId, user_notice: 'Stored notice' } },
+      { decision_summary: { id: decisionId } },
+    ]) {
+      const result = reportRecord(
+        { ...reportFixture(), notes: 'Reviewer rationale', ...change },
+        reportId,
+      );
+      expect(result.reporterStatement).toBeNull();
+    }
+  });
   it('accepts the empty server archive for an undecided report, never unbound media', () => {
     const archived = {
       source: 'preserved_decision_media',
@@ -108,6 +192,7 @@ describe('moderation record boundaries', () => {
     );
     expect(result.original.id).toBe(decisionId);
     expect(result.report.currentDecision).toBeNull();
+    expect(result.report.reporterStatement).toBeNull();
     expect(JSON.stringify(result)).not.toContain('Newer unrelated');
     expect(() =>
       appealRecord({ ...f, original_decision: { ...f.original_decision, id: reportId } }, appealId),

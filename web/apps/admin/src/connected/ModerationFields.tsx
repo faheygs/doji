@@ -92,7 +92,7 @@ export function actionChoices(item: ModerationRecord): [string, string][] {
       ? [['remove_profile_photo', 'Remove profile photo'] as [string, string]]
       : []),
     ...(!item.restricted
-      ? [['escalate_restricted', 'Quarantine and escalate'] as [string, string]]
+      ? [['escalate_restricted', 'Quarantine for restricted safety review'] as [string, string]]
       : []),
     ['set_priority', 'Change priority'],
   ];
@@ -102,11 +102,15 @@ export function ModerationFields({
   draft,
   change,
   disabled,
+  choices = actionChoices(item),
+  showAction = true,
 }: {
   item: ModerationRecord;
   draft: ModerationDraft;
   change: (value: ModerationDraft) => void;
   disabled: boolean;
+  choices?: [string, string][];
+  showAction?: boolean;
 }) {
   const set = (key: keyof ModerationDraft, value: string) => change({ ...draft, [key]: value });
   const classified = ['remove_content', 'remove_profile_photo', 'escalate_restricted'].includes(
@@ -133,7 +137,7 @@ export function ModerationFields({
   );
   return (
     <Stack sx={{ gap: 2 }}>
-      {select('Action', 'action', actionChoices(item))}
+      {showAction && select('Action', 'action', choices)}
       {draft.action === 'set_priority' &&
         select(
           'Priority',

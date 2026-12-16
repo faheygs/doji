@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +32,14 @@ const quote = (s: string) => "'" + s.replaceAll("'", "''") + "'";
 let server: ViteDevServer;
 let revoked = false;
 const calls: { persona: string | null; name: string }[] = [];
+async function identity(page: Page, number: number) {
+  await expect(page.getByRole('heading', { name: 'Good to see you, Test.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Your account', exact: true }).click();
+  await expect(
+    page.getByRole('menu').getByText('Test persona ' + number, { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+}
 test.beforeAll(async () => {
   test.setTimeout(180000);
   if (database) {
@@ -183,24 +191,36 @@ test(`local persona flow, reload, switching, writes and revocation (${database ?
   await page.getByLabel('User', { exact: true }).click();
   await page.getByRole('option', { name: /^Test persona 1(?: ·|$)/ }).click();
   await page.getByRole('button', { name: 'Impersonate User', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome back, Test persona 1.' })).toBeVisible();
+  await identity(page, 1);
   await expect(page.getByRole('note', { name: 'Staging environment' })).toHaveText('DOJI STAGE');
   await expect(page.getByRole('note')).toHaveCSS('background-color', 'rgb(251, 192, 45)');
   await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Authenticator code')).toHaveCount(0);
   if (!database) {
-    await expect(page.getByRole('button', { name: 'Health: limited coverage' })).toBeVisible();
     await expect.poll(() => calls.some((c) => c.name === 'portal_realtime_token_v1')).toBe(true);
+    await page.getByRole('button', { name: 'App launcher' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('link', { name: /^Administration / })
+      .click();
     await page.getByRole('link', { name: 'Platform health', exact: true }).click();
-    await expect(page.getByRole('tab', { name: 'Backend & cleanup' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Health summary' })).toBeVisible();
     await expect.poll(() => calls.some((c) => c.name === 'portal_platform_health_v1')).toBe(true);
-    await page.getByRole('link', { name: 'Overview', exact: true }).click();
+    await page.getByRole('button', { name: 'App launcher' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('link', { name: /^Moderation / })
+      .click();
   }
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Welcome back, Test persona 1.' })).toBeVisible();
+  await identity(page, 1);
   if (database) {
-    await expect(page.getByText('No overdue or unassigned items in this snapshot.')).toBeVisible();
-    await expect(page.getByText('Attention items could not be loaded.')).toHaveCount(0);
+    // The auth-only clean room deliberately lacks the moderation overview overlay.
+    // A missing backend must be an error, never a fabricated empty queue.
+    await expect(page.getByText('Work overview unavailable.')).toBeVisible();
+    await expect(page.getByText('No unassigned reports or removal requests due soon.')).toHaveCount(
+      0,
+    );
     const write = await page.evaluate(async () => {
       const { csrf } = await (await fetch('/api/dev/personas')).json();
       const args = {
@@ -254,23 +274,23 @@ test(`local persona flow, reload, switching, writes and revocation (${database ?
     async () => (await (await fetch('/api/dev/personas')).json()).csrf,
   );
   const priorSelections = selections;
-  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'Your account' }).click();
   await page.getByRole('menuitem', { name: 'Impersonate user' }).click();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Welcome back, Test persona 1.' })).toBeVisible();
+  await identity(page, 1);
   expect(selections).toBe(priorSelections);
   await page.evaluate(() => {
     document.documentElement.dataset.previousUser = 'present';
   });
-  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'Your account' }).click();
   await page.getByRole('menuitem', { name: 'Impersonate user' }).click();
   await page.getByLabel('User', { exact: true }).click();
   await page.getByRole('option', { name: /^Test persona 2(?: ·|$)/ }).click();
   await page.getByRole('button', { name: 'Impersonate User', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome back, Test persona 2.' })).toBeVisible();
+  await identity(page, 2);
   expect(await page.evaluate(() => document.documentElement.dataset.previousUser)).toBeUndefined();
-  await expect(page.getByRole('heading', { name: 'Welcome back, Test persona 1.' })).toHaveCount(0);
+  await expect(page.getByText('Test persona 1', { exact: true })).toHaveCount(0);
   expect(
     await page.evaluate(
       async (csrf) =>
@@ -285,7 +305,7 @@ test(`local persona flow, reload, switching, writes and revocation (${database ?
   await expect(
     page.getByText('Development access expired or was revoked. Ask for a new staging credential.'),
   ).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Welcome back, Test persona 2.' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Good to see you, Test.' })).toHaveCount(0);
   expect(external).toEqual([]);
   expect(calls.some((c) => c.name === 'get_admin_portal_session_v3')).toBe(true);
 });

@@ -12,6 +12,8 @@ import type { PortalSqlClient } from '../infra/portal-identity/restricted-sql.mt
 import { present } from './employee-test-fixtures.mts';
 import { testRecord } from './employee-test-fixtures.mts';
 import { employeeHealthSnapshotSql } from '../infra/portal-identity/employee-health-contracts.mts';
+import { employeeModerationSql } from '../infra/portal-identity/employee-moderation-contracts.mts';
+import { employeeRecoverySql } from '../infra/portal-identity/employee-moderation-recovery.mts';
 // Deliberately incomplete environment bindings exercise runtime fail-closed paths.
 async function pagesRequest(request: Request, env: unknown): Promise<Response> {
   const response: unknown = await Reflect.apply(pages.fetch, pages, [request, env]);
@@ -58,6 +60,8 @@ for (const shared of [false, true])
           clientId: 'client_01M51GRQJVKXFZ98RG21MK7J64',
           issuerClientId: 'client_01M3VE4WTBYS2XN6NZPH9EDMQD',
           healthSnapshotEnabled: true,
+          moderationWorkflowEnabled: true,
+          moderationRecoveryEnabled: true,
           endpoint: 'https://ohrcupagdoilkwhecict.supabase.co/functions/v1/employee-portal-v2',
           storageOrigin: 'https://ohrcupagdoilkwhecict.supabase.co',
           database: {
@@ -85,6 +89,8 @@ for (const shared of [false, true])
       revoked = false,
       snapshotUnavailable = false;
     const snapshotCalls: boolean[] = [];
+    const moderationCalls: string[] = [];
+    const recoveryCalls: string[] = [];
     const runtime = createEmployeeRuntime(policy, {
       createClient: () => ({
         connect: async () => {},
@@ -143,6 +149,28 @@ for (const shared of [false, true])
               default:
                 assert.fail('Unexpected store operation');
             }
+          } else if (query.text === employeeRecoverySql) {
+            assert.equal(shared, true);
+            assert.deepEqual(p.slice(0, 5), [
+              issuer,
+              policy.clientId,
+              'user_employee',
+              'session_employee',
+              true,
+            ]);
+            recoveryCalls.push(String(p[5]));
+            result = { intent: null };
+          } else if (query.text === employeeModerationSql) {
+            assert.equal(shared, true);
+            assert.deepEqual(p.slice(0, 5), [
+              issuer,
+              policy.clientId,
+              'user_employee',
+              'session_employee',
+              true,
+            ]);
+            moderationCalls.push(String(p[5]));
+            result = { authorized: true };
           } else if (query.text === employeeHealthSnapshotSql) {
             assert.deepEqual(p.slice(0, 6), [
               issuer,
@@ -273,6 +301,42 @@ for (const shared of [false, true])
     assert.equal((await call('/api/session', undefined, cookie)).status, 200);
     assert.equal(authorized, 2);
     if (shared) {
+      const operation = { name: 'admin_moderation_overview_v2', args: { p_queue: 'moderation' } };
+      assert.equal((await call('/api/rpc', operation, cookie)).status, 403);
+      assert.equal(moderationCalls.length, 0, 'Missing CSRF cannot reach application SQL');
+      assert.equal((await call('/api/rpc', operation, cookie, String(grant.csrf))).status, 200);
+      assert.deepEqual(moderationCalls, [operation.name]);
+      const recovery = {
+        name: 'employee_moderation_recovery_v1',
+        args: {
+          action: 'read',
+          kind: 'report',
+          id: '99770000-0000-4000-8000-000000000001',
+        },
+      };
+      assert.equal((await call('/api/rpc', recovery, cookie)).status, 403);
+      assert.equal(recoveryCalls.length, 0, 'Recovery cannot bypass CSRF');
+      assert.equal((await call('/api/rpc', recovery, cookie, String(grant.csrf))).status, 200);
+      assert.deepEqual(recoveryCalls, ['read']);
+      for (const name of [
+        'admin_decide_report_v3',
+        'admin_review_moderation_appeal',
+        'admin_safety_removal_command_v1',
+        'admin_editorial_command_v1',
+      ]) {
+        assert.equal(
+          (
+            await call(
+              '/api/rpc',
+              { name, args: { p_kind: 'suggestions' } },
+              cookie,
+              String(grant.csrf),
+            )
+          ).status,
+          409,
+          'Old tabs cannot bypass decision recovery',
+        );
+      }
       for (const name of ['portal_platform_health_summary_v1', 'portal_platform_health_v1']) {
         assert.equal(
           (await call('/api/rpc', { name, args: {} }, cookie, String(grant.csrf))).status,
@@ -339,6 +403,13 @@ test('staging binds the WorkOS realm, SQL project and storage without production
     issuerClientId: 'client_01M3VE4WTBYS2XN6NZPH9EDMQD',
   };
   assert.doesNotThrow(() => fixture({ patch: shared }));
+  assert.doesNotThrow(() => fixture({ patch: { ...shared, moderationWorkflowEnabled: true } }));
+  assert.doesNotThrow(() => fixture({ patch: { ...shared, moderationRecoveryEnabled: true } }));
+  assert.throws(() => fixture({ patch: { moderationRecoveryEnabled: true } }));
+  assert.throws(
+    () => fixture({ patch: { moderationWorkflowEnabled: true } }),
+    'Staging workflow cannot be enabled on the production origin',
+  );
   assert.doesNotThrow(() =>
     fixture({ patch: { ...shared, monitoring: { environment: 'staging' } } }),
   );

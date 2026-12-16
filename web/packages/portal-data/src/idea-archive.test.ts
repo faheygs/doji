@@ -10,6 +10,16 @@ import { createEmployeeSession } from './employee-session';
 import { assertEmployeeRead } from './employee-read-policy';
 
 describe('bounded idea history', () => {
+  it('preserves only an actual validated submitted-Doji reference', () => {
+    const raw = ideaArchiveFixture(1);
+    expect(
+      ideaArchive({ ...raw, items: [{ ...raw.items[0], reference: 'DJ-0044' }] }, 'all', null)
+        .items[0]?.reference,
+    ).toBe('DJ-0044');
+    expect(() =>
+      ideaArchive({ ...raw, items: [{ ...raw.items[0], reference: 'RPT-0044' }] }, 'all', null),
+    ).toThrow();
+  });
   it('accepts only the canonical read path and preserves the full cursor', () => {
     const path = ideaArchivePath('approved', {
       at: '2026-10-08T12:00:00.123456Z',

@@ -88,7 +88,10 @@ export function createLocalStagingProxy(upstream: typeof fetch = fetch, now = Da
           await response.body?.cancel();
           return failure(503);
         }
-        const cookies = response.headers.getSetCookie().map((value) => {
+        const cookies = response.headers.getSetCookie().flatMap((value) => {
+          // Cloudflare may append its upstream-domain bot cookie. It is not an
+          // employee session: never store it, relay it, or treat it as sign-in.
+          if (value.startsWith('__cf_bm=')) return [];
           const match =
             /^(__Host-doji_employee(?:_login)?)=([A-Za-z0-9_-]*); Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=(\d+)$/.exec(
               value,
@@ -100,7 +103,7 @@ export function createLocalStagingProxy(upstream: typeof fetch = fetch, now = Da
             Number(match[3]) > 28800
           )
             throw Error('Unexpected staging cookie.');
-          return { name: match[1]!, value: match[2]!, seconds: Number(match[3]) };
+          return [{ name: match[1]!, value: match[2]!, seconds: Number(match[3]) }];
         });
         // Preserve a known jar even if a later response-body read fails. A
         // failed response does not prove that the remote operation rolled back.

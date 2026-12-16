@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./theme": "./src/theme.tsx",
+    "./workspace-theme": "./src/WorkspaceTheme.tsx",
     "./layout": "./src/layout.tsx",
     "./verification-code": "./src/VerificationCode.tsx"
   },

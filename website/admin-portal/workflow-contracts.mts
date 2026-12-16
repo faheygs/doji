@@ -1,3 +1,4 @@
+import { recordReference } from './record-reference.mts';
 export const workKinds = [
   'report',
   'appeal',
@@ -16,8 +17,10 @@ export interface WorkRef {
   id: string;
 }
 export interface WorkRow extends WorkRef {
+  reference?: string | undefined;
   key: string;
   subject: string;
+  report_source?: 'system_flagged';
   at: string;
   assigned_to: string | null;
   work_state: 'ready' | 'waiting' | 'closed';
@@ -97,12 +100,16 @@ export function workPage(value: unknown, safety?: { queue: string; closed: boole
         !(value.authorized_queues as unknown[]).includes(row.kind) ||
         typeof row.subject !== 'string' ||
         row.subject.length > 120 ||
+        (row.report_source !== undefined &&
+          (row.kind !== 'report' || row.report_source !== 'system_flagged')) ||
         typeof row.at !== 'string' ||
         !Number.isFinite(Date.parse(row.at)) ||
         !(safety?.closed ? ['closed'] : ['ready', 'waiting']).includes(String(row.work_state)) ||
-        (safety && (!['report', 'appeal', 'external_intake'].includes(String(row.kind)) ||
-          row.origin !== (row.kind === 'external_intake' ? 'external' : 'in_app') ||
-          typeof row.status !== 'string' || row.status.length > 40)) ||
+        (safety &&
+          (!['report', 'appeal', 'external_intake'].includes(String(row.kind)) ||
+            row.origin !== (row.kind === 'external_intake' ? 'external' : 'in_app') ||
+            typeof row.status !== 'string' ||
+            row.status.length > 40)) ||
         (row.due_at !== null &&
           (typeof row.due_at !== 'string' || !Number.isFinite(Date.parse(row.due_at)))) ||
         row.ownership_model !==
@@ -116,6 +123,7 @@ export function workPage(value: unknown, safety?: { queue: string; closed: boole
   )
     throw invalid();
   const rows = value.items as WorkRow[];
+  rows.forEach((row) => recordReference(row.reference, row.kind));
   if (new Set(rows.map((r) => r.key)).size !== rows.length) throw invalid();
   const cursor = value.next_cursor;
   if (

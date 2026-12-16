@@ -57,8 +57,8 @@ export function SafetyOutcome({
       setDraft(null);
     }
   };
-  const apply = async (value: SafetyInput) => {
-    if (await command.submit(item, value)) {
+  const apply = async (value?: SafetyInput) => {
+    if (await (value ? command.submit(item, value) : command.submit())) {
       setDraft(null);
       setConfirm(null);
     }
@@ -69,6 +69,17 @@ export function SafetyOutcome({
         <Alert severity={command.uncertain || command.blocked ? 'warning' : 'success'}>
           {command.message}
         </Alert>
+      )}
+      {command.uncertain && !confirm && (
+        <FormActions>
+          <Button
+            variant="contained"
+            disabled={disabled || command.busy || fetching}
+            onClick={() => void apply()}
+          >
+            Retry same action
+          </Button>
+        </FormActions>
       )}
       {stale && (
         <Alert severity="warning">
@@ -94,15 +105,7 @@ export function SafetyOutcome({
             <Button disabled={disabled || command.busy || fetching} onClick={() => void reload()}>
               Refresh case
             </Button>
-            {command.uncertain && !confirm ? (
-              <Button
-                variant="contained"
-                disabled={command.busy || fetching}
-                onClick={() => void apply({ action: 'claim', note: 'Self-assigned for review.' })}
-              >
-                Retry same action
-              </Button>
-            ) : !item.assignedTo && !item.closedAt ? (
+            {!item.assignedTo && !item.closedAt ? (
               <Button
                 variant="contained"
                 disabled={locked}
@@ -164,9 +167,9 @@ export function SafetyOutcome({
               fetching ||
               command.blocked ||
               (!command.uncertain && stale) ||
-              !allowed
+              (!command.uncertain && !allowed)
             }
-            onClick={() => confirm && void apply(confirm)}
+            onClick={() => (command.uncertain ? void apply() : confirm && void apply(confirm))}
           >
             {command.uncertain ? 'Retry same action' : 'Confirm'}
           </Button>

@@ -92,7 +92,7 @@ export const targets = {
 
 export function affectsAdmin(path: string): boolean {
   // Some business-named contracts are also used by admin's application review.
-  return /^(web\/(apps\/admin\/|packages\/|package(-lock)?\.json$|tsconfig\.json$|tests\/connected-artifacts\.ts$)|website\/(admin-portal\/|portal.*\.(mts|css)$|styles\.css$|assets\/doji-icon\.png$|identity\/setup-return\.mts$|browser-source\.mts$|business-portal\/application-form\.mts$)|infra\/portal-identity\/(employee-|bounded-body\.mts$|business-contracts\.mts$|portal-contracts\.mts$)|infra\/doji-orchestrator\/(package(-lock)?\.json$|src\/portal-)|scripts\/(admin-release-|build-admin-|deploy-admin-|test-admin-release)|\.github\/workflows\/(admin-|quality\.yml$)|package(-lock)?\.json$)/.test(
+  return /^(web\/(apps\/admin\/|packages\/|package(-lock)?\.json$|tsconfig\.json$|tests\/(connected-artifacts|connected-initialization|moderation-staging-artifacts)\.ts$)|website\/(admin-portal\/|portal.*\.(mts|css)$|styles\.css$|assets\/doji-icon\.png$|identity\/setup-return\.mts$|browser-source\.mts$|business-portal\/application-form\.mts$)|infra\/portal-identity\/(employee-|bounded-body\.mts$|business-contracts\.mts$|portal-contracts\.mts$)|infra\/doji-orchestrator\/(package(-lock)?\.json$|src\/portal-)|scripts\/(admin-release-|build-admin-|deploy-admin-|test-admin-release)|\.github\/workflows\/(admin-|quality\.yml$)|package(-lock)?\.json$)/.test(
     path,
   );
 }

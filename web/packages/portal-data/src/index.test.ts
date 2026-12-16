@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createPortalQueryClient,
   disposePortalCache,
@@ -10,6 +10,33 @@ import {
 
 const employee: PortalSession = { realm: 'employee', subject: 'employee-one', epoch: '1' };
 describe('portal cache isolation', () => {
+  it('deduplicates identical reads, reuses fresh data, and fetches again after invalidation', async () => {
+    const client = createPortalQueryClient();
+    let complete!: (value: { items: unknown[] }) => void;
+    const queryFn = vi.fn(
+      () =>
+        new Promise<{ items: unknown[] }>((resolve) => {
+          complete = resolve;
+        }),
+    );
+    const options = {
+      queryKey: portalKey(employee, 'work', { filter: 'all', limit: '20' }),
+      queryFn,
+    };
+    const first = client.fetchQuery(options);
+    const duplicate = client.fetchQuery(options);
+    expect(queryFn).toHaveBeenCalledTimes(1);
+    complete({ items: [] });
+    await Promise.all([first, duplicate]);
+    await client.fetchQuery(options);
+    expect(queryFn).toHaveBeenCalledTimes(1);
+    await invalidatePortalAreas(client, employee, ['work']);
+    const refreshed = client.fetchQuery(options);
+    expect(queryFn).toHaveBeenCalledTimes(2);
+    complete({ items: [] });
+    await refreshed;
+    await disposePortalCache(client);
+  });
   it('does not poll or blindly retry commands or refetch on browser focus', () => {
     const options = createPortalQueryClient().getDefaultOptions();
     expect(options.queries?.refetchInterval).toBe(false);

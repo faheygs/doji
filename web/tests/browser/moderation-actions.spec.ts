@@ -141,7 +141,7 @@ test('denied writes and another assignee leave evidence read-only', async ({ pag
   expect(f.writes).toEqual([]);
   expect(f.report.assigned_to).not.toBe(moderatorId);
 });
-test('protected media is explicit, expires locally, and retains standard accessible components', async ({
+test('protected media is explicit, remains visible after URL expiry, and retains accessible controls', async ({
   page,
   request,
 }, info) => {
@@ -170,8 +170,13 @@ test('protected media is explicit, expires locally, and retains standard accessi
   await expect(page.getByRole('img', { name: 'Reported photo' })).toBeVisible();
   expect(f.signing()).toBe(1);
   await page.clock.fastForward(270001);
-  await expect(page.getByRole('img', { name: 'Reported photo' })).toHaveCount(0);
-  await expect(page.getByText(/Preview expired/)).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Reported photo' })).toBeVisible();
+  await expect(page.getByText(/Preview expired/)).toHaveCount(0);
+  expect(f.signing()).toBe(1);
+  await page.getByRole('button', { name: 'Collapse photo', exact: true }).click();
+  await expect(page.getByRole('img', { name: 'Reported photo' })).not.toBeVisible();
+  await page.getByRole('button', { name: 'Show photo', exact: true }).click();
+  await expect(page.getByRole('img', { name: 'Reported photo' })).toBeVisible();
   expect(f.signing()).toBe(1);
   expect(
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())

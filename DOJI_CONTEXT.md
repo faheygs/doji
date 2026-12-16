@@ -395,6 +395,16 @@ No cleanup may remove those fences or fabricate missing evidence.
 
 ## Portal experience and security
 
+Moderation review separates immutable complaint/content, related case context and
+attributed activity. Assigned ownership is required for actions and cannot be cleared;
+reassignment requires a reason. Requester replies atomically record history and return
+the owned record to review without changing its original deadline. Urgent escalation
+retains the owner and is distinct from restricted access or content removal.
+Submitted Dojis have final accept/reject decisions; identical retries replay their
+receipt and resubmission creates a new record. Preserved evidence stays available
+to authorized reviewers through source deletion, review and appeal, without restoring
+member access. These additional contracts are qualified only in Staging.
+
 Admin uses full-page records, a greeting/next-Doji/attention home, personal My work,
 and a Team directory with focused access editing. History is a status filter in
 the same domain table. Use bounded MUI pagination and distinct empty/error/loading
@@ -429,6 +439,10 @@ billing remain separately gated; consult current state before enabling anything.
 
 Portals reuse existing atomic commands and immutable uncertain retry intents.
 A confirmed write followed by failed refresh must not be sent again as a new write.
+The Staging employee recovery journal retains an uncertain action across reload and
+fresh same-employee sign-in, subject to current case authorization. A recovery read
+never executes the action; only explicit identical retry can execute its saved key.
+Failed recovery reads block new decisions. Revoked access clears protected views.
 Realtime is identifier-only and memory caches are scoped to realm, identity and epoch.
 
 ## UI and engineering requirements

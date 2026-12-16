@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { ConnectedAdmin } from './ConnectedAdmin';
+import { AuthenticatedReview } from '../review/AuthenticatedReview';
 
 vi.mock('@doji/portal-data/employee', () => ({ createEmployeeSession: () => ({}) }));
 vi.mock('./EmployeeAccess', () => ({
@@ -12,6 +13,23 @@ vi.mock('./ConnectedWorkspace', () => ({
     <p>{realtimeEnabled ? 'Live updates enabled' : 'Live updates disabled'}</p>
   ),
 }));
+vi.mock('../review/DevelopmentWorkspace', () => ({
+  DevelopmentWorkspace: () => <p>Shared redesigned workspace</p>,
+}));
+
+it('admits the redesigned workspace only through the Staging employee gate', async () => {
+  vi.stubGlobal('location', { origin: 'https://admin-staging.dojipro.com' });
+  render(<AuthenticatedReview config={{ independentEmployeeIdentity: true, moderationWorkflowEnabled: true }} />);
+  expect(await screen.findByText('Shared redesigned workspace')).toBeVisible();
+  expect(screen.queryByText('Impersonate user')).not.toBeInTheDocument();
+});
+
+it('does not activate the Staging redesign in production', async () => {
+  vi.stubGlobal('location', { origin: 'https://admin.dojipro.com' });
+  render(<AuthenticatedReview config={{ independentEmployeeIdentity: true, moderationWorkflowEnabled: true }} />);
+  expect(screen.getByRole('alert')).toHaveTextContent('not configured');
+  expect(screen.queryByText('Shared redesigned workspace')).not.toBeInTheDocument();
+});
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([

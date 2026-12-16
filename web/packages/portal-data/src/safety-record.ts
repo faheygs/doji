@@ -1,5 +1,7 @@
 import { record, uuid } from '../../../../website/admin-portal/workflow-contracts.mts';
+import { recordReference } from '../../../../website/admin-portal/record-reference.mts';
 import type { EmployeeSessionController } from './employee-session';
+import { safetyReplies } from './safety-conversation';
 
 export type SafetyQueue = 'moderation' | 'restricted_safety';
 export const requestFields = [
@@ -36,6 +38,7 @@ export function safetyRecord(value: unknown, id: string, expectedQueue?: SafetyQ
     !date(value.received_at) ||
     !date(value.deadline_at) ||
     (value.closed_at !== null && !date(value.closed_at)) ||
+    (value.workflow_escalated_at != null && !date(value.workflow_escalated_at)) ||
     (value.assigned_to !== null && !uuid(value.assigned_to)) ||
     (value.report_id !== null && !uuid(value.report_id)) ||
     typeof value.can_write !== 'boolean' ||
@@ -62,11 +65,14 @@ export function safetyRecord(value: unknown, id: string, expectedQueue?: SafetyQ
       action: entry.action,
       note: optionalText(entry.internal_note, 2000),
       message: optionalText(entry.public_message, 2000),
+      actor: optionalText(entry.actor_name, 160),
+      nextOwner: optionalText(entry.next_owner_name, 160),
     };
   });
   if (new Set(history.map((entry) => entry.id)).size !== history.length) throw bad();
   return {
     id,
+    reference: recordReference(value.reference, 'external_intake'),
     revision: Number(value.revision),
     queue: value.queue as SafetyQueue,
     state: String(value.state),
@@ -76,8 +82,13 @@ export function safetyRecord(value: unknown, id: string, expectedQueue?: SafetyQ
     assignedTo: value.assigned_to as string | null,
     reportId: value.report_id as string | null,
     canWrite: value.can_write,
+    ownershipEnabled: value.ownership_enabled === true,
+    ownerName: optionalText(value.owner_name, 160),
+    escalatedAt: optionalText(value.workflow_escalated_at, 80),
     request,
     history,
+    replies: safetyReplies(value.replies),
+    repliesEnabled: value.replies_enabled === true,
     reason: optionalText(value.classification.reason_label, 200),
     detail: optionalText(value.classification.detail_label, 200),
     response: optionalText(value.public_message, 2000),

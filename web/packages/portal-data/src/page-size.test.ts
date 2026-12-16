@@ -7,7 +7,7 @@ import { ideaArchiveFixture } from '../../../tests/idea-archive-fixture';
 import { sentryReadProblem, healthSnapshot } from './employee-health';
 import { healthFixture } from '../../../tests/health-fixture';
 describe('bounded page sizes', () => {
-  it.each([5, 10, 25])('allows %i in canonical read paths', (size) => {
+  it.each([5, 10, 20, 25])('allows %i in canonical read paths', (size) => {
     expect(validIdeaArchivePath(ideaArchivePath('approved', null, size))).toBe(true);
     expect(validAnnouncementPath(announcementPath('all', null, size))).toBe(true);
     expect(validAuditPath(auditPath('activity', '', null, size))).toBe(true);

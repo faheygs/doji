@@ -2,9 +2,11 @@
 
 import { alpha, CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import type { PropsWithChildren } from 'react';
+import { workspaceTheme } from './workspace-theme';
 
 /** Brand tokens are shared; MUI retains component structure and interaction behavior. */
 export function createDojiTheme(mode: 'light' | 'dark', desktopWorkspace = false) {
+  if (desktopWorkspace) return createTheme(workspaceTheme(mode));
   const dark = mode === 'dark';
   return createTheme({
     palette: {
@@ -24,7 +26,6 @@ export function createDojiTheme(mode: 'light' | 'dark', desktopWorkspace = false
       h4: {
         fontWeight: 700,
         letterSpacing: '-0.02em',
-        ...(desktopWorkspace ? { fontSize: '1.875rem' } : {}),
       },
       h5: { fontWeight: 700 },
       h6: { fontWeight: 700 },

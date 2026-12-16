@@ -3,6 +3,8 @@
 // browser SQL, member JWT, database-owner connection or native Auth integration.
 import { record } from './portal-contracts.mts';
 import { employeeWorkflowSql } from './employee-workflow-contracts.mts';
+import { employeeModerationSql } from './employee-moderation-contracts.mts';
+import { employeeRecoverySql } from './employee-recovery-contracts.mts';
 import { employeeAnnouncementSql } from './employee-announcement-contracts.mts';
 import {
   employeeHealthSql,
@@ -64,6 +66,8 @@ const operations: Readonly<
       [employeeMobileWorkflowsSql]: 7,
       [employeeHistorySql]: 7,
       [employeeWorkflowSql]: 7,
+      [employeeModerationSql]: 7,
+      [employeeRecoverySql]: 11,
       [employeeAnnouncementSql]: 7,
       'select portal_identity_private.employee_rpc_v1($1,$2,$3,$4,$5,$6,$7::jsonb) as result': 7,
     }),

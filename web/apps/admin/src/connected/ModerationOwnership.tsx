@@ -21,6 +21,7 @@ export function ModerationOwnership({
   refresh,
   command,
   onBusy,
+  retainOwner = false,
 }: {
   controller: EmployeeSessionController;
   item: ModerationRecord;
@@ -28,6 +29,7 @@ export function ModerationOwnership({
   refresh(): Promise<ModerationRecord | undefined>;
   command: ReturnType<typeof useModerationCommand>;
   onBusy(busy: boolean): void;
+  retainOwner?: boolean;
 }) {
   const [snapshot, setSnapshot] = useState<ModerationRecord | null>(null);
   const [target, setTarget] = useState(''),
@@ -97,16 +99,17 @@ export function ModerationOwnership({
       {message && !snapshot && <Alert severity="warning">{message}</Alert>}
       {claim && (
         <Button variant="contained" disabled={disabled} onClick={() => void submit('claim')}>
-          Start review
+          {retainOwner ? 'Assign to me' : 'Start review'}
         </Button>
       )}
-      {release && (
+      {release && !retainOwner && (
         <Button disabled={disabled} onClick={() => void submit('release')}>
           Release assignment
         </Button>
       )}
-      {assign && (
+      {assign && (!retainOwner || !owner) && (
         <Button
+          variant={retainOwner ? 'outlined' : 'text'}
           disabled={disabled}
           onClick={() => {
             setTarget('');
@@ -114,7 +117,7 @@ export function ModerationOwnership({
             setSnapshot(item);
           }}
         >
-          Change assignee
+          {retainOwner ? 'Assign reviewer' : 'Change assignee'}
         </Button>
       )}
       <Dialog
@@ -126,7 +129,9 @@ export function ModerationOwnership({
           if (!running.current) setSnapshot(null);
         }}
       >
-        <DialogTitle id="moderation-assignment-title">Change assignee</DialogTitle>
+        <DialogTitle id="moderation-assignment-title">
+          {retainOwner ? 'Assign reviewer' : 'Change assignee'}
+        </DialogTitle>
         <DialogContent>
           <Stack sx={{ gap: 2, pt: 1 }}>
             <Typography>
