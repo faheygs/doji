@@ -54,6 +54,7 @@ export async function mount(page: Page, { canAssign = true, canDecide = true, te
       });
     if (
       /^\/admin-portal\/workflow-(contracts|case|workspace|view|review|events)\.js$/.test(url.pathname) ||
+      url.pathname === '/admin-portal/record-reference.js' ||
       url.pathname === '/portal-select.js'
     )
       return route.fulfill({
