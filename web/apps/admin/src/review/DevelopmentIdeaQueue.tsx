@@ -21,6 +21,7 @@ const labels = {
   pending: 'Pending review',
   approved: 'Accepted',
   rejected: 'Rejected',
+  in_progress: 'In progress',
 };
 type Row = Awaited<ReturnType<typeof readIdeaArchive>>['items'][number];
 const empty: Row[] = [];
@@ -90,7 +91,7 @@ function IdeaQueue({
         valueGetter: (_, row) => ideaFormats[row.kind] ?? row.kind,
       },
       { field: 'author', headerName: 'Submitted by' },
-      { field: 'status', headerName: 'Status', valueGetter: (_, row) => labels[row.status] },
+      { field: 'status', headerName: 'Status', valueGetter: (_, row) => labels[row.reviewState] },
       {
         field: 'at',
         headerName: 'Submitted',

@@ -465,6 +465,9 @@ session-bound, capped and best effort, not proof of notification delivery.
 ## Employee and business boundaries
 
 Redesigned moderation shares the session-scoped `work` and `safety` query families.
+Submitted-Doji assignment state is projected into the bounded employee queue read;
+existing work hints invalidate that page, with no per-row detail requests. Assignment
+does not alter the submission's pending/accepted/rejected decision or cursor order.
 Information requests/replies, ownership, related cases and decision recovery use
 existing ID-only workflow hints and foreground/reconnect reconciliation, not new
 polling. Retain loaded content on transient refresh failures while blocking actions;

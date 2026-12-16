@@ -14,12 +14,18 @@ See the [workflow receipt](releases/EMPLOYEE_MODERATION_STAGING_2026-12-14.md),
 [recovery receipt](releases/EMPLOYEE_RECOVERY_STAGING_2026-12-15.md) and
 [remaining closeout checks](releases/MODERATION_CLOSEOUT_REVIEW_2026-12-13.md).
 
-The hosted Staging release candidate selects `review.html`, enables the already
-qualified employee workflow/recovery integrations and excludes Dev impersonation
-and mock records. Its protected package emits **Staging only**, not a promotable
-production artifact. Exact-head PR/main checks and hosted acceptance remain open;
-source preparation is not deployment. Other portal sections remain unfinished.
-No mobile, shared backend, notification or production deployment is included.
+Hosted Staging now serves the redesigned `review.html` workspace from PR #119,
+main `861d3c5`, after all four exact-head PR/main jobs and the protected Staging
+deployment passed. Signed-in synthetic report, removal and submitted-Doji commands,
+retained appeal photos, reload recovery and cross-tab decision updates passed.
+One closeout gap remains: the submitted-Doji queue shows decision-only Pending
+review while an assigned record shows In progress. The separately approved bounded
+employee read correction is installed in Staging after offline and rolled-back
+qualification; its UI release and fresh live assignment acceptance remain pending.
+See the [hosted acceptance receipt](releases/MODERATION_HOSTED_STAGING_2026-12-16.md).
+The package excludes Dev impersonation/mock records and emits **Staging only**,
+not a promotable production artifact. Other portal sections remain unfinished.
+No mobile, shared backend, notification or production deployment was included.
 
 The retained mobile action-feedback fixes merged through PR #116, followed by the
 shared accessibility-label correction in PR #117. Exact main `e7cea8f` passed all

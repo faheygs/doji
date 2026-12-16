@@ -16,6 +16,7 @@ import { removalOverlap } from './database/safety-ownership-race.mts';
 import { verifyEmployeeModerationBridge } from './database/employee-moderation-bridge.mts';
 import { verifyEmployeeRecordReferences } from './database/employee-record-references.mts';
 import { verifyEmployeeModerationRecovery } from './database/employee-moderation-recovery.mts';
+import { verifyEmployeeIdeaQueueState } from './database/employee-idea-queue-state.mts';
 assert.equal(process.argv.length, 2);
 const room = createCleanRoom();
 const sql = (body: string) =>
@@ -285,6 +286,7 @@ try {
   );
   verifyEmployeeModerationBridge(sql, id(1));
   verifyEmployeeRecordReferences(sql);
+  verifyEmployeeIdeaQueueState(sql, id(1));
   await verifyEmployeeModerationRecovery(room, sql, id(1));
   sql(source('supabase/overlays/moderation_assignment_v2.rollback.sql'));
   sql(source('supabase/overlays/moderation_queue_v2.rollback.sql'));

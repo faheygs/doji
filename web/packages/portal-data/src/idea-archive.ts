@@ -44,6 +44,9 @@ export function ideaArchive(value: unknown, filter: IdeaFilter, cursor: IdeaCurs
       !timestamp(item.created_at) ||
       typeof item.status !== 'string' ||
       !['pending', 'approved', 'rejected'].includes(item.status) ||
+      (item.review_state !== undefined &&
+        item.review_state !== item.status &&
+        !(item.status === 'pending' && item.review_state === 'in_progress')) ||
       (filter !== 'all' && item.status !== filter)
     )
       throw bad();
@@ -55,6 +58,8 @@ export function ideaArchive(value: unknown, filter: IdeaFilter, cursor: IdeaCurs
       author: item.author,
       at: item.created_at,
       status: item.status as Exclude<IdeaFilter, 'all'>,
+      // Older employee endpoints expose decision state only; do not invent an owner.
+      reviewState: (item.review_state ?? item.status) as Exclude<IdeaFilter, 'all'> | 'in_progress',
     };
   });
   const micros = (at: string) =>

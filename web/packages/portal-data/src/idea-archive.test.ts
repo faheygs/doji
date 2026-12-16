@@ -10,6 +10,23 @@ import { createEmployeeSession } from './employee-session';
 import { assertEmployeeRead } from './employee-read-policy';
 
 describe('bounded idea history', () => {
+  it('uses authoritative assignment state without changing decision filters or terminal outcomes', () => {
+    const raw = ideaArchiveFixture(1, 'pending');
+    const parse = (change: object) =>
+      ideaArchive({ ...raw, items: [{ ...raw.items[0], ...change }] }, 'all', null).items[0];
+    expect(parse({ review_state: 'in_progress' })).toMatchObject({
+      status: 'pending',
+      reviewState: 'in_progress',
+    });
+    expect(parse({ review_state: 'pending' })?.reviewState).toBe('pending');
+    expect(parse({})?.reviewState).toBe('pending');
+    for (const status of ['approved', 'rejected']) {
+      expect(parse({ status, review_state: status })?.reviewState).toBe(status);
+      expect(() => parse({ status, review_state: 'in_progress' })).toThrow();
+    }
+    for (const review_state of [null, true, 'assigned', 'approved', ['pending']])
+      expect(() => parse({ review_state })).toThrow();
+  });
   it('preserves only an actual validated submitted-Doji reference', () => {
     const raw = ideaArchiveFixture(1);
     expect(
