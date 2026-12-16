@@ -13,7 +13,7 @@ export function versionWorkflowImports(source: string, revision: string): string
       ? node.moduleSpecifier
       : ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword
         ? node.arguments[0] : undefined;
-    if (specifier && ts.isStringLiteral(specifier) && /(?:^\.\/|\/admin-portal\/)(?:workflow-[a-z-]+|business-applications|business-privacy)\.js$/.test(specifier.text))
+    if (specifier && ts.isStringLiteral(specifier) && /(?:^\.\/|\/admin-portal\/)(?:workflow-[a-z-]+|record-reference|business-applications|business-privacy)\.js$/.test(specifier.text))
       edits.push({ start: specifier.getStart(parsed), end: specifier.end,
         text: JSON.stringify(`${specifier.text}?v=${revision}`) });
     ts.forEachChild(node, visit);
@@ -35,6 +35,7 @@ export function versionAdminWorkflowHtml(html: string, revision: string): string
 export async function versionAdminWorkflow(root: string) {
   const modules = ['contracts', 'case', 'workspace', 'view', 'review', 'events']
     .map(name => `admin-portal/workflow-${name}.js`);
+  modules.push('admin-portal/record-reference.js');
   for (const name of ['business-applications', 'business-privacy']) {
     const path = `admin-portal/${name}.js`;
     try { await access(`${root}/${path}`); modules.push(path); }

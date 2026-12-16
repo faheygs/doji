@@ -117,6 +117,7 @@ if (businessPrivacyEnabled) {
 }
 if (staffWorkflowEnabled) {
   for (const name of [
+    'record-reference',
     'workflow-contracts',
     'workflow-case',
     'workflow-workspace',

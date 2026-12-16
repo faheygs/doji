@@ -11,11 +11,12 @@ test('versions script and stylesheet even when an older fixed query version exis
 });
 test('versions static, dynamic and re-export workflow dependencies consistently', () => {
   const source = `import {x} from './workflow-contracts.js';
+import {recordReference} from './record-reference.js';
 export {y} from './workflow-review.js';
 const lazy = import('/admin-portal/workflow-workspace.js');
 const preview = import('/identity/employee-preview/admin-portal/workflow-workspace.js');`;
   const actual = versionWorkflowImports(source, revision);
-  assert.equal(actual.split(`?v=${revision}`).length, 5);
+  assert.equal(actual.split(`?v=${revision}`).length, 6);
 });
 test('does not change other imports, API strings, comments or already versioned imports', () => {
   const source = `import {x} from './other.js';
