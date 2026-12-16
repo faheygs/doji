@@ -1,5 +1,23 @@
 # Release and investigation records
 
+## Moderation Staging qualification
+
+- [Employee workflow integration](EMPLOYEE_MODERATION_STAGING_2026-12-14.md)
+- [Employee decision recovery](EMPLOYEE_RECOVERY_STAGING_2026-12-15.md)
+- [Moderation closeout review](MODERATION_CLOSEOUT_REVIEW_2026-12-13.md)
+- [Workflow and terminal-decision qualification](MODERATION_WORKFLOWS_DEV_2026-12-05.md)
+- [Reported-account context](PORTAL_REPORT_HISTORY_STAGING_2026-12-03.md)
+- [Original complaint preservation](PORTAL_REPORT_INTAKE_STAGING_2026-12-05.md)
+- [Report walkthrough](PORTAL_REPORT_WALKTHROUGH_2026-12-05.md)
+- [Portal source ownership](PORTAL_SOURCE_RECOVERY_2026-12-03.md)
+- [Removal triage](REMOVAL_TRIAGE_DEV_2026-12-06.md)
+- [Removal workflow qualification](REMOVAL_WORKFLOW_STAGING_2026-12-13.md)
+- [Evidence preservation](REPORT_EVIDENCE_STAGING_2026-12-05.md)
+
+These records qualify only their recorded Staging boundaries. The hosted redesign
+is being prepared through the protected main pipeline; production remains held
+until the remaining portal sections and a separate production release are approved.
+
 - [December 9 retained mobile fixes](MOBILE_FEEDBACK_RELEASE_2026-12-09.md): clean
   release scope, exact-head verification and remaining native/store gates.
 

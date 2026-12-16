@@ -15,7 +15,7 @@ test('assigned reviewer starts review without fields and then requests informati
   await page.getByRole('button', { name: 'Start review', exact: true }).click();
   expect(f.commands).toEqual([]);
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(page.getByText('Saved. The current case is shown above.')).toBeVisible();
+  await expect(page.getByText('Action recorded. Current case requested.')).toBeVisible();
   expect(f.commands[0]?.p_input).toEqual({
     action: 'reviewing',
     note: 'Review started by assigned employee.',
@@ -30,7 +30,7 @@ test('assigned reviewer starts review without fields and then requests informati
     .fill('Please clarify the exact content reference.');
   await page.getByRole('button', { name: 'Request information', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(page.getByText('Saved. The current case is shown above.')).toBeVisible();
+  await expect(page.getByText('Action recorded. Current case requested.')).toBeVisible();
   expect(f.commands[1]?.p_input.action).toBe('needs_information');
   expect(f.commands[1]?.p_revision).toBe(2);
   expect(f.external).toEqual([]);
@@ -67,7 +67,7 @@ test('completed removal requires linked report and both restricted verification 
   expect(f.commands).toEqual([]);
   await expect(page.getByRole('dialog')).toContainText('does not remove content');
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(page.getByText('Saved. The current case is shown above.')).toBeVisible();
+  await expect(page.getByText('Action recorded. Current case requested.')).toBeVisible();
   expect(f.commands[0]?.p_input.action).toBe('removed');
   expect(f.commands[0]?.p_input.copies_review).toBe('Synthetic identical copy evidence checked.');
   expect(f.external).toEqual([]);

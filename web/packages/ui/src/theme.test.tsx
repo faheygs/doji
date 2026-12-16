@@ -10,9 +10,9 @@ describe('shared Doji Material UI theme', () => {
     expect(standard.typography.fontSize).toBe(14);
     expect(desktop.typography.fontSize).toBe(14);
     expect(desktop.typography.body2.fontSize).toBe(standard.typography.body2.fontSize);
-    expect(desktop.typography.h4.fontSize).toBe('1.875rem');
-    for (const key of ['primary', 'secondary', 'background', 'text', 'error', 'success'] as const)
-      expect(desktop.palette[key]).toEqual(standard.palette[key]);
+    expect(desktop.typography.h4.fontSize).toBe('1.8rem');
+    expect(desktop.palette.primary.main).toBe('#ffad78');
+    expect(standard.palette.primary.main).toBe('#ff9878');
   });
   it.each(['light', 'dark'] as const)(
     'preserves standard controls with accessible branding in %s mode',

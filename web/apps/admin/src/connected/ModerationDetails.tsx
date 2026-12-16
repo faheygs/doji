@@ -54,7 +54,7 @@ export function ModerationSummary({ data, actor }: { data: ModerationRecord; act
           ['Reason', report.summary.reason_detail_label],
           ['Reporter', report.reporter?.label],
           ['Reported member', report.subject?.label],
-          ['Report notes', report.summary.notes],
+          ['Reporter’s statement', report.reporterStatement],
         ]}
       />
     </RecordSection>
@@ -79,9 +79,11 @@ export function ModerationDetails({ data }: { data: ModerationRecord }) {
           </RecordSection>
           <Decision value={appeal.original} title="Decision being appealed" />
           <Alert severity="info">
-            {appeal.historicalSnapshot
-              ? 'Historical evidence is reported as retained; inspect available preserved decision media below.'
-              : 'A full historical content snapshot was not retained. Current content below is not evidence of what the reviewer originally saw.'}
+            {report.capturedAt
+              ? 'The reported version is preserved at intake. It is distinct from any separate decision-time snapshot.'
+              : appeal.historicalSnapshot
+                ? 'Historical evidence is reported as retained; inspect available preserved decision media below.'
+                : 'A full historical content snapshot was not retained. Current content below is not evidence of what the reviewer originally saw.'}
           </Alert>
           {!appeal.canReview && (
             <Alert severity="warning">
@@ -100,9 +102,11 @@ export function ModerationDetails({ data }: { data: ModerationRecord }) {
       {!appeal && report.currentDecision && (
         <Decision value={report.currentDecision} title="Current report decision" />
       )}
-      <RecordSection title="Current content">
+      <RecordSection title={report.capturedAt ? 'Reported content' : 'Current content'}>
         <Typography color="text.secondary" sx={{ mb: 2 }}>
-          Current authorized record—not a historical snapshot.
+          {report.capturedAt
+            ? 'Preserved when reported · ' + report.capturedAt
+            : 'Current authorized record—not a historical snapshot.'}
         </Typography>
         {!report.contentExists && (
           <Alert severity="warning" sx={{ mb: 2 }}>
@@ -111,7 +115,12 @@ export function ModerationDetails({ data }: { data: ModerationRecord }) {
         )}
         <Values
           rows={[
-            ['Content state', report.context.content_state],
+            [
+              'Original content',
+              report.capturedAt && !report.originalAvailable
+                ? 'Deleted · review copy retained'
+                : report.context.content_state,
+            ],
             ['Created', report.context.content_created_at],
             ['Doji', report.context.challenge_title || report.context.daily_event_title],
             [

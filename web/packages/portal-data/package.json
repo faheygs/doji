@@ -6,6 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./employee": "./src/employee-session.ts",
+    "./decision-recovery": "./src/decision-recovery.ts",
+    "./decision-recovery-drafts": "./src/decision-recovery-drafts.ts",
     "./announcements": "./src/announcements.ts",
     "./idea-record": "./src/idea-record.ts",
     "./privacy-record": "./src/privacy-record.ts",

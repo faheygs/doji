@@ -23,7 +23,7 @@ export function IdeaRecord({
   const [params] = useSearchParams();
   const archive = params.get('filter') ?? params.get('archive');
   const history = ideaFilters.includes(archive as IdeaFilter);
-  const command = useIdeaCommand(controller);
+  const command = useIdeaCommand(controller, id);
   const allowed = !!state.session && state.operator?.capabilities.operations_read === true;
   const query = useQuery({
     queryKey: state.session

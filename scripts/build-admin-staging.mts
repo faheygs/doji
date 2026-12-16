@@ -16,6 +16,8 @@ export const stagingFlags = Object.freeze({
   independentEmployeeIdentity: true,
   staffWorkflowEnabled: true,
   staffWorkflowRealtimeEnabled: true,
+  moderationWorkflowEnabled: true,
+  moderationRecoveryEnabled: true,
   businessApplicationsEnabled: true,
   businessPrivacyEnabled: true,
   healthEventsEnabled: false,
@@ -63,6 +65,7 @@ export async function assembleStagingSite(
   destination: string,
   worker: string,
   assetPath = 'staging',
+  entry: 'review' | 'connected' = 'review',
 ) {
   assert.match(assetPath, /^(staging|[a-f0-9]{40})$/);
   await mkdir(destination);
@@ -78,7 +81,10 @@ export async function assembleStagingSite(
     errorOnExist: true,
     force: false,
   });
-  const html = stagingHtml(await readFile(join(candidate, 'connected.html'), 'utf8'), assetPath);
+  const source = await readFile(join(candidate, `${entry}.html`), 'utf8');
+  const html = stagingHtml(source, assetPath).replace('<head>', entry === 'review'
+    ? '<head>\n<meta name="doji-release-scope" content="staging-only">'
+    : '<head>');
   for (const entry of ['index.html', 'connected.html'])
     await writeFile(join(destination, entry), html, { flag: 'wx' });
   await cp(join(candidate, 'doji-icon.png'), join(destination, 'doji-icon.png'));
@@ -138,18 +144,18 @@ export async function buildAdminStaging(output: string, sourceSha?: string) {
     const { build: viteBuild } = await import('../web/node_modules/vite/dist/node/index.js');
     const { build: bundle } =
       await import('../infra/doji-orchestrator/node_modules/esbuild/lib/main.js');
-    const candidate = join(scratch, 'connected');
+    const candidate = join(scratch, 'moderation-staging');
     await viteBuild({
       root: join(repository, 'web/apps/admin'),
       configFile: join(repository, 'web/apps/admin/vite.config.ts'),
       envDir: false,
-      mode: 'connected',
+      mode: 'moderation-staging',
       base: `/react-admin/${sourceSha ?? 'staging'}/`,
       build: { outDir: candidate, emptyOutDir: false, sourcemap: false },
     });
     execFileSync(
       process.execPath,
-      [join(repository, 'web/tests/connected-artifacts.ts'), candidate],
+      [join(repository, 'web/tests/moderation-staging-artifacts.ts'), candidate],
       {
         cwd: join(repository, 'web'),
         stdio: 'inherit',

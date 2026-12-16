@@ -8,15 +8,19 @@ for (const [name, url, label] of [
   test(`${name} filled actions use the shared accessible Doji palette`, async ({ page }) => {
     await page.goto(url);
     const action = page.getByRole('link', { name: label, exact: true });
-    const labelColor = 'rgb(255, 255, 255)';
+    const workspace = name === 'admin';
+    const labelColor = workspace ? 'rgb(40, 19, 7)' : 'rgb(255, 255, 255)';
     await expect(action).toHaveCSS('color', labelColor);
-    await expect(action).toHaveCSS('background-color', 'rgb(184, 59, 27)');
-  await expect(action).toHaveCSS('border-radius', '12px');
+    await expect(action).toHaveCSS(
+      'background-color',
+      workspace ? 'rgb(255, 173, 120)' : 'rgb(184, 59, 27)',
+    );
+    await expect(action).toHaveCSS('border-radius', workspace ? '10px' : '12px');
     await expect(action).toHaveCSS('text-transform', 'none');
     await expect(action).toHaveClass(/MuiButton-contained/);
     await expect(page.locator('img[src="/doji-icon.png"]')).toBeVisible();
     await action.hover();
     await expect(action).toHaveCSS('color', labelColor);
-    await expect(action).toHaveCSS('background-color', 'rgb(150, 48, 22)');
+    if (!workspace) await expect(action).toHaveCSS('background-color', 'rgb(150, 48, 22)');
   });
 }

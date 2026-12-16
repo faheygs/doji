@@ -1,29 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
 import { invalidatePortalAreas } from '@doji/portal-data';
 import type { EmployeeSessionController } from '@doji/portal-data/employee';
-import type { SafetyCommand, SafetyInput } from '@doji/portal-data/safety-command';
+import { validSafetyCommand, type SafetyInput } from '@doji/portal-data/safety-command';
 import type { SafetyRecord } from '@doji/portal-data/safety-record';
+import { recalledSafety, rememberSafety } from './safety-recovery';
+import { safetyRecoveryDraft } from '@doji/portal-data/decision-recovery-drafts';
+import { useDecisionRecovery } from './useDecisionRecovery';
+
+const uncertainMessage =
+  'The outcome is unconfirmed. Retry only the identical action; do not submit a different action.';
 
 /** A timed-out command retains its exact immutable payload and idempotency key. */
 export function useSafetyCommand(controller: EmployeeSessionController, id: string) {
+  const recovery = useDecisionRecovery(controller, 'removal', id);
   const scope = useRef<AbortController | null>(null);
-  const intent = useRef<SafetyCommand | null>(null);
+  const ownerSession = useRef(controller.getSnapshot().session);
+  const intent = useRef(recalledSafety(ownerSession.current, id));
   const running = useRef(false);
   const [state, setState] = useState({
     busy: false,
-    uncertain: false,
+    uncertain: !!intent.current,
     blocked: false,
-    message: '',
+    message: intent.current ? uncertainMessage : '',
   });
   useEffect(() => {
     const abort = new AbortController();
     scope.current = abort;
-    return () => {
-      abort.abort();
-      intent.current = null;
-    };
+    return () => abort.abort();
   }, [controller, id]);
-  async function submit(item: SafetyRecord, input: SafetyInput) {
+  async function submit(item?: SafetyRecord, input?: SafetyInput) {
     const abort = scope.current,
       session = controller.getSnapshot();
     if (
@@ -32,30 +37,40 @@ export function useSafetyCommand(controller: EmployeeSessionController, id: stri
       running.current ||
       state.blocked ||
       !session.session ||
-      !item.canWrite
+      session.session !== ownerSession.current
     )
       return;
-    intent.current ??= Object.freeze({
-      p_id: id,
-      p_revision: item.revision,
-      p_command_id: crypto.randomUUID(),
-      p_input: Object.freeze({ ...input }),
-    });
+    if (!intent.current) {
+      if (!item?.canWrite || item.id !== id || !input) return;
+      const command = Object.freeze({
+        p_id: id,
+        p_revision: item.revision,
+        p_command_id: crypto.randomUUID(),
+        p_input: Object.freeze({ ...input }),
+      });
+      if (!validSafetyCommand(command)) return;
+      intent.current = Object.freeze({ command, queue: item.queue });
+    }
+    const savedIntent = intent.current;
+    rememberSafety(session.session, id, savedIntent);
     const current = () =>
       !abort.signal.aborted && controller.getSnapshot().session === session.session;
     running.current = true;
     setState({ busy: true, uncertain: false, blocked: false, message: '' });
     try {
-      await controller.changeSafety(intent.current, item.queue, abort.signal);
+      await controller.changeSafety(savedIntent.command, savedIntent.queue, abort.signal);
       if (!current()) return;
       intent.current = null;
-      await invalidatePortalAreas(session.cache!, session.session, ['work', 'safety']);
+      rememberSafety(session.session, id, null);
+      await invalidatePortalAreas(session.cache!, session.session, ['work', 'safety']).catch(
+        () => {},
+      );
       if (current()) {
         setState({
           busy: false,
           uncertain: false,
           blocked: false,
-          message: 'Saved. The current case is shown above.',
+          message: 'Action recorded. Current case requested.',
         });
         return true;
       }
@@ -64,25 +79,43 @@ export function useSafetyCommand(controller: EmployeeSessionController, id: stri
       const status =
         error && typeof error === 'object' && 'status' in error ? Number(error.status) : null;
       const rejected = status !== null && [400, 401, 403, 404, 409, 422].includes(status);
-      if (rejected) intent.current = null;
+      if (rejected) {
+        intent.current = null;
+        rememberSafety(session.session, id, null);
+      }
       setState({
         busy: false,
         uncertain: !rejected,
         blocked: rejected,
         message: rejected
           ? 'This action was not accepted. Refresh the case before continuing.'
-          : 'The outcome is unconfirmed. Retry only the same action, or refresh to check the case.',
+          : uncertainMessage,
       });
     } finally {
       running.current = false;
     }
   }
   function refreshed(item: SafetyRecord | undefined) {
-    if (running.current) return false;
-    if (!item || (intent.current && item.revision <= intent.current.p_revision)) return false;
-    intent.current = null;
+    if (running.current || intent.current || !item || item.id !== id) return false;
     setState({ busy: false, uncertain: false, blocked: false, message: '' });
     return true;
   }
+  if (recovery.enabled)
+    return {
+      ...recovery,
+      submit: (item?: SafetyRecord, input?: SafetyInput) => {
+        if (!item || !input) return recovery.submit();
+        if (!item.canWrite || item.id !== id) return Promise.resolve(undefined);
+        return recovery.submit(
+          safetyRecoveryDraft({
+            p_id: id,
+            p_revision: item.revision,
+            p_command_id: crypto.randomUUID(),
+            p_input: input,
+          }),
+        );
+      },
+      refreshed: (item: SafetyRecord | undefined) => item?.id === id && recovery.refreshed(),
+    };
   return { ...state, submit, refreshed };
 }

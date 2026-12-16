@@ -26,11 +26,11 @@ test('employee autofill uses the neutral surface without changing input behavior
     const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
     await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['autofill'] });
     const input = page.locator(selector);
-    await expect(input).toHaveCSS('box-shadow', 'rgb(26, 27, 32) 0px 0px 0px 100px inset');
-    await expect(input).toHaveCSS('-webkit-text-fill-color', 'rgb(247, 245, 242)');
+    await expect(input).toHaveCSS('box-shadow', 'rgb(32, 30, 39) 0px 0px 0px 100px inset');
+    await expect(input).toHaveCSS('-webkit-text-fill-color', 'rgb(245, 241, 251)');
     await input.focus();
     await expect(input).toBeFocused();
-    await expect(input).toHaveCSS('box-shadow', 'rgb(26, 27, 32) 0px 0px 0px 100px inset');
+    await expect(input).toHaveCSS('box-shadow', 'rgb(32, 30, 39) 0px 0px 0px 100px inset');
   }
   await page.screenshot({ path: testInfo.outputPath('neutral-autofill.png') });
   await cdp.detach();

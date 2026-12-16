@@ -12,6 +12,17 @@ allowance, account membership or availability is guaranteed by this inventory;
 dated capacity checks below qualify only their specified release.
 Existing plans are not permission to incur new costs.
 
+Hosted moderation reuses the existing `doji-admin-staging` Cloudflare Pages project,
+Staging employee WorkOS application, Supabase project and isolated Ably application.
+Source owners are `web/apps/admin/src/review`, the admin package scripts and
+`infra/portal-identity`. Workflow/recovery gates are Staging-only; no new service,
+secret, provider collection, queue or polling loop is added. Proxy secrets remain
+in the protected Cloudflare environment; SQL/runtime credentials remain in Staging
+server secrets, never browser code. Deployment requires exact-head quality checks,
+unchanged bindings and a healthy rollback deployment. Recovery history/evidence
+must survive rollback. Production promotion is held while other portal sections
+remain unfinished; the new artifact contains no production package.
+
 First-to-Doji reads and lifetime awards reuse the existing environment-specific Supabase database,
 private winner ledger and standard tier Sparks path; no new service, credential,
 job or push path is added. Source owners are `member_first_doji_v1*` and

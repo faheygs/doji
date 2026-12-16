@@ -1,4 +1,5 @@
 import { applicationFields } from '../../../../website/business-portal/application-form.mts';
+import { recordReference } from '../../../../website/admin-portal/record-reference.mts';
 import { ownership, record, uuid } from '../../../../website/admin-portal/workflow-contracts.mts';
 import type { EmployeeSessionController } from './employee-session';
 
@@ -52,6 +53,7 @@ export function businessApplication(value: unknown, id: string) {
   if (new Set(history.map((entry) => entry.revision)).size !== history.length) throw bad();
   return {
     id,
+    reference: recordReference(value.reference, 'business_application'),
     revision: value.revision,
     state: String(value.state),
     details,

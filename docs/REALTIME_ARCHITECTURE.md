@@ -464,6 +464,16 @@ session-bound, capped and best effort, not proof of notification delivery.
 
 ## Employee and business boundaries
 
+Redesigned moderation shares the session-scoped `work` and `safety` query families.
+Information requests/replies, ownership, related cases and decision recovery use
+existing ID-only workflow hints and foreground/reconnect reconciliation, not new
+polling. Retain loaded content on transient refresh failures while blocking actions;
+permission denial removes it. Toggling history must not remount retained photos.
+The Staging private recovery journal is read on record mount and invalidation;
+it never executes on mount, foreground or events. Explicit retry reauthorizes and
+commits the original command and journal receipt atomically. No member Auth changes,
+new events, browser persistence or idle-session renewal are introduced.
+
 The React portals use same-origin proxies and independent WorkOS server runtimes,
 opaque host cookies, explicit operation allowlists and private session SQL.
 The former shared-member Supabase portal login is not the current sign-in design.

@@ -177,6 +177,13 @@ jobs:
       - run: npm run test:health-events:database
       - run: npm run test:admin-development
       - run: npm run test:admin-development:database
+      - name: Moderation workflows, authorization and retaining rollback
+        run: |
+          node scripts/test-report-conversation-database.mts
+          node scripts/test-safety-conversation-database.mts
+          node scripts/test-safety-ownership-database.mts
+          node scripts/test-submitted-doji-terminal.mts
+          node scripts/test-moderation-closeout-database.mts
       - run: npm run test:database:repro
       - uses: actions/upload-artifact@v4
         if: always()

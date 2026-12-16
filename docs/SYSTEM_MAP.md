@@ -1,5 +1,20 @@
 # System and code map
 
+The redesigned moderation workspace lives in `web/apps/admin/src/review/`, with
+presentation-only components in `src/workspace/` and the centralized Doji MUI theme.
+`ReviewSessionView` shares the employee access gate with Dev; `review.html` is the
+hosted Staging entry. `scripts/build-admin-staging.mts` packages it behind the fixed
+Staging Pages proxy; `build-admin-release.mts` emits no production candidate while
+the redesign remains Staging-only. `src/mock-workspace/` is an offline preview and
+must not enter hosted assets. The retained connected entry remains independently
+testable, not a second navigation destination in the redesigned workspace.
+
+Employee-only bridge/recovery source is under `infra/portal-identity/employee-*`
+and `supabase/overlays/employee_moderation_*`. Already installed Staging contracts
+preserve original complaints, intake photo evidence, ownership and decision history.
+Their exact installation/rollback evidence is indexed in `docs/releases/README.md`;
+the Pages deployment must never install SQL or redeploy shared/member runtimes.
+
 Mobile action feedback uses shared `components/ui/Button.tsx`,
 `InlineFeedback` and `PausedReadFeedback`. `lib/actionFeedback.ts` supplies safe
 action-specific errors; `hooks/useActionIntent.ts` owns account-fenced, memory-only

@@ -4,6 +4,7 @@ import type { PortalFetch } from '../../../../infra/portal-identity/portal-contr
 export const localAdminOrigin = 'http://127.0.0.1:4313';
 export const localStagingFlags = Object.freeze({
   independentEmployeeIdentity: true,
+  moderationWorkflowEnabled: true,
   staffWorkflowEnabled: true,
   businessApplicationsEnabled: true,
   businessPrivacyEnabled: true,
@@ -11,6 +12,11 @@ export const localStagingFlags = Object.freeze({
   healthSnapshotEnabled: true,
   announcementComposeEnabled: true,
   historyReadsEnabled: true,
+});
+// Recovery is installed in the employee runtime, not the separate persona gateway.
+export const localEmployeeStagingFlags = Object.freeze({
+  ...localStagingFlags,
+  moderationRecoveryEnabled: true,
 });
 export const localRoutes: Readonly<Record<string, string>> = Object.freeze({
   '/auth/start': 'POST',

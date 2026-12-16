@@ -42,7 +42,7 @@ async function setup(capabilities: Record<string, boolean>, row = item) {
           scope: input.args.p_queue ? 'staff_safety_v1' : 'staff_inbox_v1',
           order: 'oldest_first',
           items: [row],
-          authorized_queues: ['report'],
+          authorized_queues: [row.kind],
           next_cursor: { at, key: row.key },
           ...(input.args.p_queue ? { queue: input.args.p_queue, closed: input.args.p_closed } : {}),
         });
@@ -53,6 +53,92 @@ async function setup(capabilities: Record<string, boolean>, row = item) {
   return { client, calls };
 }
 describe('employee queue adapter', () => {
+  it.each(['mine', 'unassigned'] as const)(
+    'rejects a safety response outside the %s owner scope',
+    async (owner) => {
+      const { client } = await setup(
+        { moderation_read: true },
+        {
+          ...item,
+          assigned_to: '30000000-0000-4000-8000-000000000003',
+        },
+      );
+      await expect(
+        readEmployeeQueue(
+          client,
+          'trust-safety',
+          null,
+          new AbortController().signal,
+          false,
+          20,
+          'report',
+          owner,
+        ),
+      ).rejects.toThrow('ownership');
+      await client.signOut();
+    },
+  );
+  it('sends report and owner filters before the cursor limit', async () => {
+    const { client, calls } = await setup({ moderation_read: true });
+    await readEmployeeQueue(
+      client,
+      'trust-safety',
+      null,
+      new AbortController().signal,
+      false,
+      20,
+      'report',
+      'mine',
+    );
+    expect(calls[0]?.args).toMatchObject({ p_kind: 'report', p_filter: 'mine', p_limit: 20 });
+    await client.signOut();
+  });
+  it('reads only removal requests before pagination in either authorized queue', async () => {
+    const { client, calls } = await setup(
+      { moderation_read: true, legal_read: true },
+      {
+        ...item,
+        kind: 'external_intake',
+        key: 'external_intake:' + caseId,
+        ownership_model: 'existing_intake',
+        origin: 'external',
+      },
+    );
+    for (const area of ['trust-safety', 'restricted-safety'] as const)
+      await readEmployeeQueue(
+        client,
+        area,
+        null,
+        new AbortController().signal,
+        false,
+        20,
+        'external_intake',
+      );
+    expect(calls.map((call) => call.args)).toEqual([
+      expect.objectContaining({ p_queue: 'moderation', p_kind: 'external_intake', p_limit: 20 }),
+      expect.objectContaining({
+        p_queue: 'restricted_safety',
+        p_kind: 'external_intake',
+        p_limit: 20,
+      }),
+    ]);
+    await client.signOut();
+  });
+  it('rejects non-removal rows from a removal-only read', async () => {
+    const { client } = await setup({ moderation_read: true });
+    await expect(
+      readEmployeeQueue(
+        client,
+        'trust-safety',
+        null,
+        new AbortController().signal,
+        false,
+        20,
+        'external_intake',
+      ),
+    ).rejects.toThrow('scope');
+    await client.signOut();
+  });
   it('overview uses one authorized 25-row team snapshot, not personal scope or per-queue fanout', async () => {
     const { client, calls } = await setup({ moderation_read: true });
     await readEmployeeOverview(client, new AbortController().signal);

@@ -69,7 +69,7 @@ export function HealthHistory({
                   <TableRow key={title} hover>
                     <TableCell component="th" scope="row">
                       <Button
-                        variant="text"
+                        variant="outlined"
                         onClick={() => setDetail(title!)}
                         sx={{ p: 0, justifyContent: 'flex-start', textAlign: 'left' }}
                       >

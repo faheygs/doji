@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const directory = process.argv[2]
   ? pathToFileURL(resolve(process.argv[2]) + sep)
@@ -62,6 +63,9 @@ const entryBytes = [...initialPaths].reduce(
   0,
 );
 assert.ok(entryBytes <= 180 * 1024, 'Sign-in entry exceeds its existing JavaScript budget');
+const authenticatedWorkspace = scripts.filter((file) => file.startsWith('ConnectedWorkspace-'));
+assert.equal(authenticatedWorkspace.length, 1, 'Authenticated workspace must remain deferred');
+assert.ok(!html.includes(authenticatedWorkspace[0]!), 'Do not preload the workspace at sign-in');
 // Operations is a separately deferred read-only route, with its own 16 KiB budget.
 // The whole-workspace allowance grows by 15 KiB for this feature; sign-in stays at 180.
 const operations = scripts.filter((file) => file.startsWith('OperationsRecord-'));
@@ -240,4 +244,12 @@ console.log(
 );
 console.log(
   'No runtime configuration, preview fixtures or source maps embedded. This is not production qualification.',
+);
+execFileSync(
+  process.execPath,
+  [
+    fileURLToPath(new URL('./connected-initialization.ts', import.meta.url)),
+    fileURLToPath(directory),
+  ],
+  { stdio: 'inherit', timeout: 15_000 },
 );

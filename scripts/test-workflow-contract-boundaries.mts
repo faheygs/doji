@@ -1,11 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { recordReference } from '../website/admin-portal/record-reference.mts';
+import { browserAssetPath, readBrowserSource } from '../website/browser-source.mts';
 import { assignees, ownership, workPage, workKinds, label } from '../website/admin-portal/workflow-contracts.mts';
 const id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const at = '2026-10-08T01:00:00Z';
 const ref = { kind: 'suggestion', id } as const;
 const owner = { ...ref, revision: 0, source_version: 'v1', owner_label: 'Unassigned', assigned_to: null,
   can_claim: true, can_release: false, can_assign: false, can_decide: false, actionable: true };
+
+test('server record references retain their typed browser module and reject invented identifiers', () => {
+  assert.equal(browserAssetPath('admin-portal/record-reference.mts'), 'admin-portal/record-reference.js');
+  assert.match(readBrowserSource('admin-portal/record-reference.js'), /export\s*\{/);
+  for (const [kind, prefix] of Object.entries({ report: 'RPT', appeal: 'APL', suggestion: 'DJ',
+    business_application: 'BIZ', external_intake: 'SAFE', business_privacy: 'PRV' })) {
+    const type = kind as Parameters<typeof recordReference>[1];
+    assert.equal(recordReference(`${prefix}-0001`, type), `${prefix}-0001`);
+    assert.equal(recordReference(null, type), undefined);
+    assert.equal(recordReference(undefined, type), undefined);
+    for (const invalid of [1, '', `${prefix}-0000`, `${prefix}-123`, 'OTHER-1234', `${prefix}-${'1'.repeat(20)}`])
+      assert.throws(() => recordReference(invalid, type), /could not be verified/);
+  }
+});
 
 test('ownership rejects malformed versions, identities and capabilities', () => {
   assert.deepEqual(ownership(owner, ref), owner);

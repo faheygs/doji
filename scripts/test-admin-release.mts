@@ -13,7 +13,7 @@ import {
   productionHealthPredecessor,
   verifyProductionTransition,
 } from './admin-release-policy.mts';
-import { assembleAdminRelease } from './build-admin-release.mts';
+import { assembleAdminRelease, finalizeAdminStaging } from './build-admin-release.mts';
 import { assembleStagingSite } from './build-admin-staging.mts';
 import {
   deployAdminRelease,
@@ -136,7 +136,7 @@ test('release packages share exact frontend bytes but keep environment policy an
     );
     await writeFile(join(candidate, 'doji-icon.png'), 'synthetic icon');
     await mkdir(join(root, 'staging'));
-    await assembleStagingSite(candidate, join(root, 'staging/site'), 'staging proxy', sha);
+    await assembleStagingSite(candidate, join(root, 'staging/site'), 'staging proxy', sha, 'connected');
     await assembleAdminRelease(root, sha, 'production proxy');
     const productionConfig = await readFile(
       join(root, 'production/site/react-admin-config.js'),
@@ -265,6 +265,27 @@ test('release packages share exact frontend bytes but keep environment policy an
     await rm(root, { recursive: true, force: true });
   }
 });
+test('redesigned Staging package has no production artifact and cannot enter promotion', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'doji-staging-only-test-'));
+  try {
+    const candidate = join(root, 'candidate');
+    await mkdir(join(candidate, 'assets'), { recursive: true });
+    await writeFile(join(candidate, 'assets/app.js'), 'synthetic review');
+    await writeFile(join(candidate, 'review.html'),
+      `<head><title>Review</title><script src="/react-admin/${sha}/assets/app.js"></script></head>`);
+    await writeFile(join(candidate, 'doji-icon.png'), 'synthetic icon');
+    await mkdir(join(root, 'staging'));
+    await assembleStagingSite(candidate, join(root, 'staging/site'), 'staging proxy', sha);
+    await finalizeAdminStaging(root, sha);
+    await verifyAdminPackage(join(root, 'staging'), 'staging', sha);
+    await assert.rejects(readFile(join(root, 'production/manifest.json')));
+    await assert.rejects(assembleAdminRelease(root, sha, 'production proxy'), /Staging-only/);
+    await assert.rejects(verifyStagedRelease(root, sha));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('production entry denies staging bindings and preview hosts before accessing assets or APIs', async () => {
   let reads = 0;
   const env = {

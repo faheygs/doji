@@ -154,6 +154,7 @@ export function createEmployeeBrowserTransport(
         if (
           !(
             name === 'portal_platform_health_summary_v1' ||
+            (name === 'employee_moderation_recovery_v1' && args.action === 'read') ||
             (config.healthSnapshotEnabled === true &&
               ['portal_platform_health_v1', 'get_admin_event_health_history_v1'].includes(name))
           )
@@ -266,7 +267,13 @@ export function createEmployeeBrowserTransport(
       if (path === '/portal/admin/platform-health-summary' && method === 'GET')
         return rpc('portal_platform_health_summary_v1', {});
       const operation = employeeDirectRoute(path, method, config);
-      if (operation) return rpc(operation, body);
+      if (operation)
+        return rpc(
+          operation === 'get_admin_safety_removal_v1' && config.moderationWorkflowEnabled === true
+            ? 'get_admin_safety_conversation_v1'
+            : operation,
+          body,
+        );
       const url = new URL(path, origin);
       if (url.origin !== origin) throw fail('Invalid portal destination.', 400);
       const route = portalRouteFor(url);
@@ -275,8 +282,14 @@ export function createEmployeeBrowserTransport(
         get_admin_operator_directory_v1: 'get_admin_employee_directory_v1',
         admin_set_operator_role_v1: 'admin_set_employee_role_v1',
       };
-      const name = aliases[route.rpc] || route.rpc;
-      return rpc(name, route.args(url, body));
+      const args = route.args(url, body);
+      const name =
+        config.moderationWorkflowEnabled === true &&
+        route.rpc === 'get_admin_editorial_item_v1' &&
+        args.p_kind === 'suggestions'
+          ? 'get_admin_idea_review_v1'
+          : aliases[route.rpc] || route.rpc;
+      return rpc(name, args);
     },
     async signEvidence(bucket: string, path: string) {
       if (!bucket || !path) return null;

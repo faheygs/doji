@@ -347,11 +347,14 @@ export function createEmployeeHttp(
             await revoke(saved.actor.sessionId);
             throw fail();
           }
-          // Automatic summary refresh is not user activity and must not defeat idle expiry.
+          // Background reconciliation must not defeat idle expiry.
           if (
             path !== '/api/rpc' ||
             !(
               input?.name === 'portal_platform_health_summary_v1' ||
+              (input?.name === 'employee_moderation_recovery_v1' &&
+                record(input.args) &&
+                input.args.action === 'read') ||
               (policy.healthSnapshotEnabled === true &&
                 ['portal_platform_health_v1', 'get_admin_event_health_history_v1'].includes(
                   String(input?.name),

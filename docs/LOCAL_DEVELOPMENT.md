@@ -436,15 +436,20 @@ Release flow:
    checks still cover the monorepo; they are not deployments of the other apps.
 3. Test `https://admin-staging.dojipro.com`. Record its successful **Admin staging**
    run ID, not the Quality run ID. Hosted staging retains login/MFA.
-4. In GitHub Actions, choose **Admin production → Run workflow → main** and enter
-   that staging run ID. Review the source SHA and approve the production environment.
-   The saved production package uses the same compiled frontend as staging; no rebuild.
+4. Production promotion is currently held. The moderation redesign is Staging-only
+   while the other portal sections remain unfinished. New artifacts contain no
+   production package and cannot pass promotion verification. A future production
+   path needs separate review, qualification and owner approval.
 
 Only the admin Pages frontend and its same-origin employee proxy are released.
 No database, Edge runtime, shared Worker, business/site or mobile deployment runs.
 Backend contract changes need their own approved rollout before dependent UI.
 `build-admin-release.mts` requires a clean exact-SHA checkout, ignores env files,
-and emits public manifests and two target-pinned packages outside the repository.
+and emits a public manifest and one Staging-pinned package outside the repository.
+The entry is `review.html`, using the existing independent employee authentication
+and the qualified Staging moderation workflow/recovery flags. The production
+configuration remains unchanged. Retained legacy package tests do not authorize
+building or promoting the Staging-only entry for production.
 The local development gateway and impersonation UI are excluded from hosted assets.
 
 Each GitHub environment has `CLOUDFLARE_API_TOKEN` as a secret and

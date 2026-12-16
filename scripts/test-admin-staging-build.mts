@@ -47,8 +47,7 @@ test('real release builds meet budgets and keep asset bytes independent of commi
       [
         'web/node_modules/@playwright/test/cli.js',
         'test',
-        '--config=web/playwright.design.config.ts',
-        'root-release.spec.ts',
+        '--config=web/playwright.hosted-staging.config.ts',
         '--workers=1',
         '--output=' + join(temporary, 'browser'),
       ],
@@ -59,7 +58,6 @@ test('real release builds meet budgets and keep asset bytes independent of commi
         env: {
           ...process.env,
           DOJI_REACT_RELEASE_DIR: join(temporary, shas[0]!, 'site'),
-          DOJI_REACT_ROOT_RELEASE: '1',
         },
       },
     );
@@ -121,6 +119,8 @@ test('staging permits scoped realtime but no production endpoints or health-even
   assert.equal(stagingFlags.independentEmployeeIdentity, true);
   assert.equal(stagingFlags.staffWorkflowEnabled, true);
   assert.equal(stagingFlags.staffWorkflowRealtimeEnabled, true);
+  assert.equal(stagingFlags.moderationWorkflowEnabled, true);
+  assert.equal(stagingFlags.moderationRecoveryEnabled, true);
   assert.equal(stagingFlags.businessApplicationsEnabled, true);
   assert.equal(stagingFlags.businessPrivacyEnabled, true);
   assert.equal(stagingFlags.healthEventsEnabled, false);
@@ -160,11 +160,13 @@ test('package contains connected admin assets and exact flags, not legacy or pre
     const candidate = join(temporary, 'candidate');
     await mkdir(join(candidate, 'assets'), { recursive: true });
     await writeFile(join(candidate, 'assets/app.js'), 'synthetic connected bundle');
-    await writeFile(join(candidate, 'connected.html'), html);
+    await writeFile(join(candidate, 'review.html'), html);
     await writeFile(join(candidate, 'doji-icon.png'), 'synthetic icon');
     const site = join(temporary, 'site');
     await assembleStagingSite(candidate, site, 'synthetic proxy');
-    assert.equal(await readFile(join(site, 'index.html'), 'utf8'), stagingHtml(html));
+    assert.equal(await readFile(join(site, 'index.html'), 'utf8'), stagingHtml(html).replace(
+      '<head>', '<head>\n<meta name="doji-release-scope" content="staging-only">',
+    ));
     assert.equal(await readFile(join(site, '_headers'), 'utf8'), stagingHeaders);
     assert.equal(await readFile(join(site, '_worker.js'), 'utf8'), 'synthetic proxy');
     assert.equal(

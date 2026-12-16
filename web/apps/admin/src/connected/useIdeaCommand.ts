@@ -2,17 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import { invalidatePortalAreas } from '@doji/portal-data';
 import type { EmployeeSessionController } from '@doji/portal-data/employee';
 import { validIdeaInput, type IdeaInput } from '@doji/portal-data/idea-command';
+import { recalledIdea, rememberIdea } from './idea-recovery';
+import { ideaRecoveryDraft } from '@doji/portal-data/decision-recovery-drafts';
+import { useDecisionRecovery } from './useDecisionRecovery';
 
-export function useIdeaCommand(controller: EmployeeSessionController) {
+const uncertainMessage =
+  'The outcome is unconfirmed. Retry only the identical action; do not submit a different decision.';
+export function useIdeaCommand(controller: EmployeeSessionController, recoveryId?: string) {
+  const recovery = useDecisionRecovery(controller, 'suggestion', recoveryId);
   const scope = useRef<AbortController | null>(null),
     running = useRef(false);
-  const pending = useRef<IdeaInput | null>(null);
+  const ownerSession = useRef(controller.getSnapshot().session);
+  const pending = useRef<IdeaInput | null>(recalledIdea(ownerSession.current, recoveryId));
   const [completed, setCompleted] = useState(0);
   const [state, setState] = useState({
     busy: false,
-    uncertain: false,
+    uncertain: !!pending.current,
     blocked: false,
-    message: '',
+    message: pending.current ? uncertainMessage : '',
   });
   useEffect(() => {
     const abort = new AbortController();
@@ -22,15 +29,24 @@ export function useIdeaCommand(controller: EmployeeSessionController) {
   async function submit(input?: Omit<IdeaInput, 'key'>) {
     const abort = scope.current,
       session = controller.getSnapshot();
-    if (!abort || abort.signal.aborted || running.current || state.blocked || !session.session)
+    if (
+      !abort ||
+      abort.signal.aborted ||
+      running.current ||
+      state.blocked ||
+      !session.session ||
+      session.session !== ownerSession.current
+    )
       return;
     if (!pending.current && input)
       pending.current = Object.freeze({ ...input, key: crypto.randomUUID() });
     const intent = pending.current;
     if (!intent || !validIdeaInput(intent)) {
       pending.current = null;
+      rememberIdea(session.session, recoveryId, null);
       return;
     }
+    rememberIdea(session.session, recoveryId, intent);
     const current = () =>
       !abort.signal.aborted && controller.getSnapshot().session === session.session;
     running.current = true;
@@ -39,7 +55,10 @@ export function useIdeaCommand(controller: EmployeeSessionController) {
       await controller.reviewIdea(intent, abort.signal);
       if (!current()) return;
       pending.current = null;
-      await invalidatePortalAreas(session.cache!, session.session, ['work', 'audit']);
+      rememberIdea(session.session, recoveryId, null);
+      await invalidatePortalAreas(session.cache!, session.session, ['work', 'audit']).catch(
+        () => {},
+      );
       if (current()) {
         setCompleted((value) => value + 1);
         setState({
@@ -55,14 +74,17 @@ export function useIdeaCommand(controller: EmployeeSessionController) {
       const status =
         error && typeof error === 'object' && 'status' in error ? Number(error.status) : 0;
       const rejected = [400, 401, 403, 404, 409, 422].includes(status);
-      if (rejected) pending.current = null;
+      if (rejected) {
+        pending.current = null;
+        rememberIdea(session.session, recoveryId, null);
+      }
       setState({
         busy: false,
         uncertain: !rejected,
         blocked: rejected,
         message: rejected
           ? 'Action was not accepted. Refresh the record before continuing.'
-          : 'The outcome is unconfirmed. Retry only the identical action; do not submit a different decision.',
+          : uncertainMessage,
       });
     } finally {
       running.current = false;
@@ -70,9 +92,26 @@ export function useIdeaCommand(controller: EmployeeSessionController) {
   }
   return {
     ...state,
-    completed,
-    submit,
+    ...(recovery.enabled
+      ? {
+          busy: state.busy || recovery.busy,
+          uncertain: state.uncertain || recovery.uncertain,
+          blocked: state.blocked || recovery.blocked,
+          message: recovery.message || state.message,
+        }
+      : {}),
+    completed: completed + recovery.completed,
+    submit: (input?: Omit<IdeaInput, 'key'>) => {
+      if (recovery.enabled && (!input || ['approved', 'rejected'].includes(input.action)))
+        return recovery.submit(
+          input ? ideaRecoveryDraft({ ...input, key: crypto.randomUUID() }) : undefined,
+        );
+      if (recovery.enabled && (recovery.busy || recovery.uncertain || recovery.blocked))
+        return Promise.resolve(undefined);
+      return submit(input);
+    },
     refreshed: () => {
+      if (recovery.enabled && (recovery.blocked || recovery.uncertain)) return recovery.refreshed();
       if (running.current || pending.current) return false;
       setState({ busy: false, uncertain: false, blocked: false, message: '' });
       return true;

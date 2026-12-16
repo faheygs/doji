@@ -449,6 +449,7 @@ for (const name of [
   'portal_platform_health_summary_v1',
   'portal_platform_health_v1',
   'get_admin_event_health_history_v1',
+  'employee_moderation_recovery_v1',
 ])
   test(`automatic cached read ${name} cannot keep an idle employee session alive`, async () => {
     const f = fixture({ healthSnapshotEnabled: name !== 'portal_platform_health_summary_v1' }),
@@ -456,13 +457,15 @@ for (const name of [
     for (let n = 0; n < 2; n++) {
       f.advance(600000);
       assert.equal(
-        (await f.request('/api/rpc', { name, args: {} }, s.cookie, s.data.csrf)).status,
+        (await f.request('/api/rpc', { name, args: { action: 'read' } }, s.cookie, s.data.csrf))
+          .status,
         200,
       );
     }
     f.advance(600001);
     assert.equal(
-      (await f.request('/api/rpc', { name, args: {} }, s.cookie, s.data.csrf)).status,
+      (await f.request('/api/rpc', { name, args: { action: 'read' } }, s.cookie, s.data.csrf))
+        .status,
       401,
     );
     assert.equal(f.sessions.size, 0);

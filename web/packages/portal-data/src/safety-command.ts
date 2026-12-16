@@ -4,6 +4,8 @@ import type { SafetyQueue } from './safety-record';
 
 export const safetyActions = {
   claim: 'Assign to me',
+  assign: 'Save assignment',
+  escalate: 'Urgent escalation',
   reviewing: 'Start review',
   needs_information: 'Request information',
   removed: 'Record completed removal',
@@ -17,6 +19,7 @@ export type SafetyInput = Readonly<{
   message?: string;
   access_review?: string;
   copies_review?: string;
+  target?: string;
 }>;
 export type SafetyCommand = Readonly<{
   p_id: string;
@@ -43,11 +46,16 @@ export function validSafetyCommand(input: SafetyCommand) {
     !Object.hasOwn(safetyActions, value.action) ||
     !bounded(value.note, 10) ||
     Object.keys(value).some(
-      (key) => !['action', 'note', 'message', 'access_review', 'copies_review'].includes(key),
+      (key) =>
+        !['action', 'note', 'message', 'access_review', 'copies_review', 'target'].includes(key),
     ) ||
     (value.message !== undefined && !bounded(value.message, 0))
   )
     return false;
+  if (value.action === 'assign')
+    return uuid(value.target) && Object.keys(value).sort().join(',') === 'action,note,target';
+  if (value.action === 'escalate') return Object.keys(value).sort().join(',') === 'action,note';
+  if (value.target !== undefined) return false;
   if (value.action === 'claim' && Object.keys(value).sort().join(',') !== 'action,note')
     return false;
   if (!['claim', 'reviewing'].includes(value.action) && !bounded(value.message, 10)) return false;

@@ -56,6 +56,7 @@ describe('employee external safety contracts', () => {
       { assigned_to: undefined },
       { state: 'removed' },
       { revision: -1 },
+      { workflow_escalated_at: 'not a timestamp' },
       { history: new Array(31).fill(fixture.history[0]) },
     ])
       expect(() => safetyRecord({ ...fixture, ...change }, safetyId)).toThrow();

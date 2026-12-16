@@ -1,7 +1,9 @@
 import { ownership, record, uuid } from '../../../../website/admin-portal/workflow-contracts.mts';
+import { recordReference } from '../../../../website/admin-portal/record-reference.mts';
 import type { EmployeeSessionController } from './employee-session';
 import { evidenceReferences, preservedReferences } from './moderation-evidence';
 import { reportHistory, appealHistory } from './moderation-history';
+import { systemReport } from './system-report';
 export type ModerationKind = 'report' | 'appeal';
 export const invalidCase = () =>
   Error('Case evidence could not be verified. Refresh before continuing.');
@@ -32,6 +34,11 @@ function identity(value: unknown) {
 export function decision(value: unknown, expectedId?: string) {
   if (!record(value) || !uuid(value.id) || (expectedId && value.id !== expectedId))
     throw invalidCase();
+  // Report reads use user_notice; appeal reads use member_notice.
+  const memberNotice = caseText(value.member_notice);
+  const userNotice = caseText(value.user_notice);
+  if (value.member_notice != null && value.user_notice != null && memberNotice !== userNotice)
+    throw invalidCase();
   return {
     id: value.id,
     ...fields(value, [
@@ -40,12 +47,12 @@ export function decision(value: unknown, expectedId?: string) {
       'policy_code',
       'severity',
       'rationale',
-      'member_notice',
       'account_action',
       'account_action_state',
       'decided_at',
       'restriction_ends_at',
     ]),
+    member_notice: value.member_notice != null ? memberNotice : userNotice,
   };
 }
 export function reportRecord(value: unknown, id: string) {
@@ -59,13 +66,26 @@ export function reportRecord(value: unknown, id: string) {
     !record(value.triage_state) ||
     !['moderation', 'restricted_safety'].includes(String(value.triage_state.queue)) ||
     !record(value.media_manifest) ||
-    value.media_manifest.source !== 'current_content' ||
-    value.media_manifest.historical_snapshot !== false ||
+    !(
+      (value.media_manifest.source === 'current_content' &&
+        value.media_manifest.historical_snapshot === false) ||
+      (value.media_manifest.source === 'report_intake' &&
+        value.media_manifest.historical_snapshot === true &&
+        typeof value.media_manifest.captured_at === 'string' &&
+        Number.isFinite(Date.parse(value.media_manifest.captured_at)) &&
+        typeof value.media_manifest.original_available === 'boolean')
+    ) ||
     !Array.isArray(value.media_manifest.items) ||
     value.media_manifest.items.length > 3 ||
     !['post', 'comment', 'poll_response', 'account', 'profile_photo'].includes(
       String(value.target_kind),
     )
+  )
+    throw invalidCase();
+  if (
+    value.reporter_statement_contract !== undefined &&
+    (value.reporter_statement_contract !== 1 ||
+      (value.reporter_statement !== null && typeof value.reporter_statement !== 'string'))
   )
     throw invalidCase();
   const assigned = value.triage_state.assigned_to ?? value.assigned_to ?? null;
@@ -82,11 +102,24 @@ export function reportRecord(value: unknown, id: string) {
   const media = evidenceReferences(value.media_manifest.items);
   return {
     id,
+    systemObservation: systemReport(value),
+    reference: recordReference(value.reference, 'report'),
     queue: String(value.triage_state.queue),
     assignedTo: assigned as string | null,
     owner: identity(value.triage_state.owner ?? value.owner),
     reporter: identity(value.reporter),
     subject: identity(value.reported_user),
+    // Only the explicit preservation contract is authoritative after a decision.
+    reporterStatement:
+      value.reporter_statement_contract === 1
+        ? value.reporter_statement === null
+          ? null
+          : caseText(value.reporter_statement)
+        : value.status === 'pending' &&
+            value.current_decision == null &&
+            value.decision_summary == null
+          ? caseText(value.notes)
+          : null,
     targetKind: String(value.target_kind),
     summary: fields(value, [
       'status',
@@ -106,6 +139,14 @@ export function reportRecord(value: unknown, id: string) {
     ]),
     evidence,
     contentExists: value.evidence.exists,
+    capturedAt:
+      value.media_manifest.source === 'report_intake'
+        ? caseText(value.media_manifest.captured_at, 100)
+        : null,
+    originalAvailable:
+      value.media_manifest.source === 'report_intake'
+        ? value.media_manifest.original_available === true
+        : value.evidence.exists,
     manifest: media.map(({ slot, kind, availability }) => ({ slot, kind, availability })),
     media,
     preserved: preservedReferences(value.preserved_media_manifest, currentDecision?.id ?? null),
@@ -145,7 +186,16 @@ export function appealRecord(value: unknown, id: string) {
   void _preserved;
   return {
     id,
-    report: reportRecord(currentReport, value.appeal.report_id),
+    reference: recordReference(value.reference, 'appeal'),
+    report: {
+      ...reportRecord(currentReport, value.appeal.report_id),
+      reporterStatement:
+        currentReport.reporter_statement_contract === 1
+          ? currentReport.reporter_statement === null
+            ? null
+            : caseText(currentReport.reporter_statement)
+          : null,
+    },
     original,
     preserved: preservedReferences(preserved, original.id),
     originalMedia:

@@ -2,6 +2,7 @@
 // supplied by the portal. The database reauthorizes each fixed atomic operation.
 import { employeeRouteContracts } from './employee-route-contracts.mts';
 import { employeeWorkflowContracts, employeeWorkflowSql } from './employee-workflow-contracts.mts';
+import { employeeModerationContracts, employeeModerationSql } from './employee-moderation-contracts.mts';
 import {
   employeeHealthContracts,
   employeeHealthSql,
@@ -21,6 +22,7 @@ const contracts = Object.freeze({
   ...employeeRouteContracts,
   ...employeeWorkflowContracts,
   ...employeeHealthContracts,
+  ...employeeModerationContracts,
 });
 export const employeeOperations = Object.freeze(
   Object.fromEntries(Object.entries(contracts).map(([name, c]) => [name, c.fields])),
@@ -33,6 +35,7 @@ export function createEmployeeApplicationAdapter(
     historyReadsEnabled?: boolean;
     monitorHistoryEnabled?: boolean;
     mobileWorkflowReadsEnabled?: boolean;
+    moderationWorkflowEnabled?: boolean;
     identity?: { clientId: string; issuerClientId?: string };
   } = {},
 ) {
@@ -49,7 +52,10 @@ export function createEmployeeApplicationAdapter(
   const historyReadsEnabled = options.historyReadsEnabled === true;
   const monitorHistoryEnabled = options.monitorHistoryEnabled === true;
   const mobileWorkflowReadsEnabled = options.mobileWorkflowReadsEnabled === true;
+  const moderationWorkflowEnabled = options.moderationWorkflowEnabled === true;
   async function command(actor: EmployeeActor, input: EmployeeCommand, signal: AbortSignal) {
+    const moderation = !!input && Object.hasOwn(employeeModerationContracts, input.name);
+    if (moderation && !moderationWorkflowEnabled) throw fail(403);
     if (input?.name === 'get_admin_monitor_history_v1' && !monitorHistoryEnabled) throw fail(403);
     if (input?.name === 'get_admin_mobile_workflows_v1' && !mobileWorkflowReadsEnabled)
       throw fail(403);
@@ -128,6 +134,11 @@ export function createEmployeeApplicationAdapter(
         (typeof value !== 'string' || !Number.isFinite(Date.parse(value)) || value.length > 50)
       )
         throw fail(400);
+      if (
+        type === 'date' &&
+        (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+          !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)
+      ) throw fail(400);
       if (name === 'p_limit' && (typeof value !== 'number' || value < 1 || value > 50))
         throw fail(400);
     }
@@ -135,7 +146,9 @@ export function createEmployeeApplicationAdapter(
     try {
       return await execute(
         'doji_employee_application',
-        history
+        moderation
+          ? employeeModerationSql
+          : history
           ? employeeHistorySql
           : compose
             ? employeeAnnouncementSql

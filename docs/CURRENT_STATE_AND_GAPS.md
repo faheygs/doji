@@ -6,6 +6,21 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Moderation's redesigned employee-login Dev flow is qualified against Staging:
+reports, removal requests, submitted Dojis, appeals, requester replies, retained
+photo evidence and explicit decision recovery. Fresh employee sign-in restored a
+pending action without execution; explicit identical retry committed one decision.
+See the [workflow receipt](releases/EMPLOYEE_MODERATION_STAGING_2026-12-14.md),
+[recovery receipt](releases/EMPLOYEE_RECOVERY_STAGING_2026-12-15.md) and
+[remaining closeout checks](releases/MODERATION_CLOSEOUT_REVIEW_2026-12-13.md).
+
+The hosted Staging release candidate selects `review.html`, enables the already
+qualified employee workflow/recovery integrations and excludes Dev impersonation
+and mock records. Its protected package emits **Staging only**, not a promotable
+production artifact. Exact-head PR/main checks and hosted acceptance remain open;
+source preparation is not deployment. Other portal sections remain unfinished.
+No mobile, shared backend, notification or production deployment is included.
+
 The retained mobile action-feedback fixes merged through PR #116, followed by the
 shared accessibility-label correction in PR #117. Exact main `e7cea8f` passed all
 four quality jobs. The next source-only allocation prepares version 1.0.17,
