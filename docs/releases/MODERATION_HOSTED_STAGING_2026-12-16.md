@@ -52,7 +52,7 @@ lost-acknowledgement and explicit retry scenarios are recorded separately in the
 They were not all repeated against the hosted URL in this pass. Member media denial
 qualification remains in the [removal receipt](REMOVAL_WORKFLOW_STAGING_2026-12-13.md).
 
-## Remaining closeout item
+## Assignment-state correction and closeout
 
 DJ-0063 exposed a status-contract mismatch before its final decision: after assignment,
 the record showed In progress but the table still showed Pending review. This is not
@@ -84,6 +84,34 @@ Installed only the Staging employee dispatcher projection, MD5
 definitions/owners/ACLs and unchanged dispatcher grants; member/business/service
 roles remained denied. The private capture retains the predecessor definition,
 guarded inverse, rehearsal and installation receipts. No employee runtime, member
-function, table data or policy was deployed. Protected UI merge/deployment and
-cross-tab assignment acceptance remain pending. Other portal sections and
-production remain deferred.
+function, table data or policy was deployed.
+
+Protected [PR #120](https://github.com/faheygs/doji/pull/120) merged as
+`bf5c0241fa96af7af1b9ddafe46e216304cc5a25`. All four exact-head jobs passed on
+PR run `49827324054` and main run `49831438924`. Local web qualification passed
+124 files / 686 tests; PR web qualification additionally passed 206 browser,
+three Staging-adapter and two exact-package tests. Coverage retained all existing
+budgets; no exception or branch-protection bypass was used.
+
+[Staging deployment run](https://github.com/faheygs/doji/actions/runs/49835053356)
+completed successfully. Hosted `release.json` reported the exact merged SHA and
+Staging target. Deployment `efc914ab-e4c2-406a-b6be-42ba7a03170c` replaces
+`5752535c-e7f0-4c71-a321-72c63ed20dcb`, retained as its gated rollback predecessor.
+Package SHA-256: `ae4e91d0513c8e0634884e8780cd31d321829d5d1756131e6f0368606d1a017b`.
+
+Fresh hosted employee acceptance used DJ-0062, the existing synthetic Android
+release-test suggestion. The queue loaded the deployed bundle before the test and
+then stayed untouched: no refresh, navigation, filter change or focus-triggered
+interaction was used after assignment. Both tabs had connected live updates.
+Assign-to-me populated Gavin without saving; Assign committed once. The other
+tab's row changed from Pending review to In progress automatically. The record
+matched, showed Assignment saved, retained Gavin as owner, recorded Gavin's
+assignment at 08:40:38 America/Denver on December 16, and offered only Accept Doji
+and Reject Doji. No decision was submitted; the test suggestion remains assigned.
+Both tabs' captured error logs were empty. Existing final accepted/rejected rows
+remained visible. The duplicate record tab was closed and the queue left open.
+
+The same two UI source changes are present in the running owner Dev checkout;
+fresh live acceptance above was hosted, not a claim of renewed localhost login.
+Moderation's recorded Staging closeout checks are complete. Other portal sections
+and production remain deferred; member behavior and contracts remain unchanged.
