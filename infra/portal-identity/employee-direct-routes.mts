@@ -1,6 +1,8 @@
 // Employee-only same-origin routing. No new shared Worker/member endpoints.
 import { employeeModerationRoutes } from './employee-moderation-contracts.mts';
+import { employeeAccessRoutes } from './employee-access-contracts.mts';
 export interface EmployeeFeatureGates {
+  employeeAccessEnabled?: boolean;
   moderationRecoveryEnabled?: boolean;
   moderationWorkflowEnabled?: boolean;
   healthSnapshotEnabled?: boolean;
@@ -37,6 +39,12 @@ const direct: Readonly<Record<string, string>> = Object.freeze({
   '/staff-workflow/assignees': 'get_admin_case_assignees_v1',
 });
 export function employeeDirectRoute(path: string, method: string, config: EmployeeFeatureGates) {
+  if (Object.hasOwn(employeeAccessRoutes, path)) {
+    if (method !== 'POST') throw Object.assign(Error('Invalid portal request.'), { status: 400 });
+    if (config.employeeAccessEnabled !== true)
+      throw Object.assign(Error('Employee access management is not enabled.'), { status: 403 });
+    return employeeAccessRoutes[path]!;
+  }
   if (path === '/moderation/recovery') {
     if (method !== 'POST') throw Object.assign(Error('Invalid portal request.'), { status: 400 });
     if (config.moderationRecoveryEnabled !== true)

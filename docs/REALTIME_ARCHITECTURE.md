@@ -488,6 +488,17 @@ online and reconnect recheck authority before bounded visible reads.
 Commands preserve exact uncertain intent for deliberate retry. Role changes
 reauthorize before installing new workspace permissions.
 
+The Staging employee-access gate adds identifier-only `employee.access.changed`
+hints on `staff:access:{employeeId}` and `employee.directory.changed` on
+`staff:access:directory`. Only that employee may subscribe to the personal channel;
+only access managers receive directory hints. The existing socket and outbox relay
+are reused, including reconnect/foreground reconciliation; no polling is added.
+Hints reauthorize first, then invalidate the session's `team` reads. Changed
+capabilities clear protected caches and replace the session epoch. Signing rechecks
+authority after I/O. Issued tokens remain TTL-bounded, not instantly revoked, and
+never carry permissions or employee details. Membership changes emit directory
+hints only and cannot alter employee roles.
+
 Employee workflow hints contain kind/ID or queue-only invalidation, not case
 content. Exact channel signing requires fresh area permission. Operations-only
 users do not implicitly acquire moderation topics. Existing issued tokens are

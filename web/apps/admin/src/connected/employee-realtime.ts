@@ -5,6 +5,7 @@ import { record } from '../../../../../website/admin-portal/workflow-contracts.m
 import { createHealthHintFilter } from '../../../../../website/admin-portal/health-model.mts';
 import { loadEmployeeRealtimeSdk } from './employee-realtime-sdk';
 import { subscribeEmployeeAccess } from './employee-access-events';
+import { privateAccessSubscriber } from './employee-private-access';
 import { subscribeAnnouncementEvents } from './employee-announcement-events';
 
 export type EmployeeConnection =
@@ -73,6 +74,11 @@ export function attachEmployeeRealtime(
   const current = () =>
     !stopped && controller.getSnapshot().session === initial.session && controller.isFresh();
   const visible = () => current() && document.visibilityState !== 'hidden' && navigator.onLine;
+  const subscribePrivateAccess = privateAccessSubscriber(() => client, initial.operator.user_id,
+    initial.operator.capabilities.operator_manage === true, current, () => {
+      areas.add('team');
+      schedule();
+    });
   function stop() {
     stopped = true;
     abort.abort();
@@ -151,7 +157,7 @@ export function attachEmployeeRealtime(
       abort.signal,
     );
     if (!current()) return;
-    if (!names.length && !accessHints && !operations) {
+    if (!names.length && !accessHints && !operations && !controller.employeeAccessEnabled) {
       onState('unavailable');
       return;
     }
@@ -172,6 +178,9 @@ export function attachEmployeeRealtime(
             (value) => {
               if (!current()) return callback('Employee session ended.', null);
               callback(null, value);
+              void subscribePrivateAccess(value).catch(() => {
+                if (current()) onState('unavailable');
+              });
               void subscribeHealth(value).catch(() => {
                 if (current()) {
                   healthChannel = 'unavailable';

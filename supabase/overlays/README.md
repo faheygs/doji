@@ -4,6 +4,15 @@ These SQL sources and retaining inverses are used by the local database harness
 and controlled release packaging. They are not documentation drafts and are
 **not an ordered migration directory**.
 
+- `employee_access_v1.sql` installs disabled employee-only atomic access replacement,
+  disabling, membership-only groups, audited receipts and scoped identifier hints.
+  Its retaining rollback disables admission/events without deleting outcomes.
+  `employee_access_staging_fixture.sql` prepares two fake-provider synthetic employee
+  principals, never real provider users; `employee_access_staging_checks.sql` exercises
+  deployed commands entirely in rollback. Both reject non-Staging audiences and
+  are qualified by the network-disabled access database harness. See the
+  [Staging receipt](../../docs/releases/EMPLOYEE_ACCESS_STAGING_2026-12-16.md).
+
 `member_doji_contributor_v1.indexes.sql` installs the bounded editorial lookup
 index concurrently; `member_doji_contributor_v1.sql` adds an authenticated,
 privacy-filtered attribution read. Its rollback removes only the added read/index,
@@ -217,3 +226,11 @@ Do not replay these installations. This does not enable other overlays here.
 
 Cleanup changes paths only, not SQL definitions, grants, deployment order or
 production state. Preserve evidence, leases, receipts and holds during rollback.
+
+## Employee directory and group editing
+
+`employee_access_directory_v2.sql` extends the employee-only access RPC with
+bounded active-employee search and exact member lookup. Group create/update accepts
+an empty reason; access-role changes keep their existing validation. Its paired
+rollback restores the prior RPC and retains all membership/audit records. Staging
+qualification: [December 16](../../docs/releases/EMPLOYEE_ACCESS_STAGING_2026-12-16.md).

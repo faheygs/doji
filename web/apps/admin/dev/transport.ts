@@ -16,6 +16,7 @@ export const localStagingFlags = Object.freeze({
 // Recovery is installed in the employee runtime, not the separate persona gateway.
 export const localEmployeeStagingFlags = Object.freeze({
   ...localStagingFlags,
+  employeeAccessEnabled: true,
   moderationRecoveryEnabled: true,
 });
 export const localRoutes: Readonly<Record<string, string>> = Object.freeze({

@@ -419,6 +419,16 @@ logout and access loss clear protected caches, drafts and session-owned sockets.
 An already-absent employee session can confirm sign-out; storage/revocation failures
 must not be mislabeled as successful cleanup.
 
+Employee access replacement is one version-checked, idempotent transaction. Omitted
+roles are removed; prepared access does not activate pending employees. Disabling
+retains history and last-active-administrator protection. Membership-only groups
+neither grant permissions nor send mail. Each change records actor, time and
+before/after state. Group edits require no reason; access-role changes retain their
+existing reason requirement. Active employees use bounded directory search; exact
+member lookup preserves existing selections beyond the current page.
+Unknown outcomes retain the identical command for explicit
+retry within the current session; automatic reads never execute a change.
+
 Local admin development has a distinct staging-only credential/persona path,
 not an MFA bypass for hosted sessions. Active staging employee records retain real
 database permissions, developer/persona audit attribution and revocation checks.

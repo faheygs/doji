@@ -207,6 +207,14 @@ export function createEmployeeSession(
     touch: scheduleExpiry,
   };
   return Object.freeze({
+    employeeAccessEnabled: config.employeeAccessEnabled === true,
+    async accessCommand(input: import('./employee-access').AccessInput, signal: AbortSignal) {
+      if (config.employeeAccessEnabled !== true) throw Error('Employee access management is unavailable.');
+      const checkpoint = sessionCheckpoint();
+      const { createEmployeeAccessCommand } = await import('./employee-access');
+      checkpoint();
+      return createEmployeeAccessCommand(commandContext)(input, signal);
+    },
     ...({
       decisionRecovery:
         config.moderationRecoveryEnabled === true

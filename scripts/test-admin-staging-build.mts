@@ -121,6 +121,7 @@ test('staging permits scoped realtime but no production endpoints or health-even
   assert.equal(stagingFlags.staffWorkflowRealtimeEnabled, true);
   assert.equal(stagingFlags.moderationWorkflowEnabled, true);
   assert.equal(stagingFlags.moderationRecoveryEnabled, true);
+  assert.equal(stagingFlags.employeeAccessEnabled, true);
   assert.equal(stagingFlags.businessApplicationsEnabled, true);
   assert.equal(stagingFlags.businessPrivacyEnabled, true);
   assert.equal(stagingFlags.healthEventsEnabled, false);

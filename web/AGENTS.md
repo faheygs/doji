@@ -91,7 +91,7 @@ only the persona bootstrap imports its developer transport. The optional
 `review.html` with Vite mode `moderation-staging` is the hosted Staging entry; verify
 `web/tests/moderation-staging-artifacts.ts` and preserve existing entry/total budgets.
 It rejects non-Staging hosts. The protected Pages builder emits only this Staging
-package, with workflow/recovery flags and no production artifact. The old connected
+package, with workflow/recovery/access flags and no production artifact. The old connected
 entry stays independently tested; it is not an alternate workspace destination.
 Signed-in hosted acceptance remains separate from local build success.
 Submitted-Doji tables use the authorized page's `review_state` for assignment-aware

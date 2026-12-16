@@ -1,0 +1,236 @@
+# Employee access and membership-only groups — Staging
+
+The owner approved employee-only access replacement, membership-only groups and
+live permission updates in Dev against Staging. No production, member behavior,
+WorkOS account changes, emails or new external services are included. A subsequent
+explicit approval added only the Staging Ably access-channel resource restriction.
+
+## Implemented boundary
+
+- Standard MUI controls, required audit reason and explicit confirmations. Existing
+  role names/descriptions are shown accurately; Operations is not an observer role.
+- One atomic role replacement removes omitted roles. Empty roles remove access;
+  disable retains history. Stale versions, unsupported roles, duplicate payload
+  keys and last-active-administrator removal are rejected. Pending access stays pending.
+- Versioned group membership replaces atomically and is independent of permissions.
+  No invites, delivery, provider synchronization or reactivation workflow is added.
+- Actor/time/reason/before-after receipts, bounded directory/groups and cursor history.
+  Unknown outcomes retain their exact payload and request key for explicit retry.
+  No automatic command retry or browser persistence is added. Losing the session
+  discards the local pending intent; cross-session access-command recovery is not
+  implemented and must not be inferred from moderation's separate recovery journal.
+- Existing employee Ably socket receives exact private access/directory hints;
+  it rechecks permissions and invalidates authorized reads without new polling.
+  Business-only access does not grant moderation topics. Tokens remain short-lived,
+  not instantly revoked; each read and command reauthorizes.
+
+## Deployment and rollback
+
+Source is based on reviewed main `f2062e9`, branch `codex/administration-access-staging`.
+The additive `employee_access_v1` overlay installed disabled after isolated tests
+and an exact rolled-back Staging install/disable rehearsal. Existing function,
+owner/ACL, public/Auth/Storage grants and policy fingerprints stayed unchanged.
+The gate was then enabled only in `ohrcupagdoilkwhecict`.
+
+Only `employee-portal-v2` was deployed. Fresh predecessor capture:
+`616691351cb7f647f75588e864d865c720b1daa7001f6ccb0bc65aae516a34c2`.
+Captured deployed runtime matches the candidate SHA-256:
+`1fd634a4c828eb59ae4e4fa3d2024f6710c2477b5ca5dde7c1bdb9f117ae2666`.
+The comparison allows only the access contract, dispatcher, restricted SQL allowlist,
+resource signer, runtime gate and Staging entry. Authentication/provider modules
+and dependency versions matched the predecessor. No shared relay or member runtime
+was deployed. Existing employee moderation and recovery flags remain enabled.
+
+Private evidence and retaining runtime are under
+`%TEMP%/doji-access-staging-20261216/{before,candidate-final,after}`.
+Rollback disables `employee_access_settings` and restores the captured runtime.
+It must retain access outcomes, groups, membership and receipts; reconcile any
+unknown command before issuing a different replacement. No destructive inverse exists.
+Hosted Pages was not deployed; only employee-login Dev enables the new UI flag.
+
+## Verification and remaining acceptance
+
+- Network-disabled database: permissions/MFA, exact replacement, stale edits,
+  identical retry, last administrator, group membership without access changes,
+  history, scoped hints, disabling, pending preparation and retaining rollback passed.
+- Deployed Staging contract exercise passed replacement, identical retry, stale
+  edits, denied non-manager access, group removal, scoped hints, disabling and
+  caller-claim restoration. Every exercise write rolled back. Two explicitly
+  labelled synthetic employee principals remain for browser acceptance; neither
+  has a provider login or member account.
+- Runtime signing: private channel isolation, denied directory subscription and
+  authority change during signing passed. Existing resource/auth boundary suites ran.
+- Web unit suite: 694 tests across 126 files passed with two workers. One unrelated
+  password-feedback timing test failed under the initial highly parallel run and
+  passed individually and in the complete rerun; its source was not changed.
+- UI tests: required reason, removal of old roles, stale-edit selection retention,
+  membership-only payloads and immutable explicit retry passed.
+- Realtime tests: Business-only permission loss clears protected cache/session,
+  directory hints invalidate team reads and repeated authorization does not add
+  subscriptions. These are synthetic transport tests, not live employee sign-in proof.
+- Strict root/web/portal/tooling types, root/web lint, source size and hygiene passed
+  before the final evidence additions; rerun those gates before PR review.
+- Offline runtime suite and 26 follow-up package/authentication boundary tests passed.
+  Local Staging build and emitted-module checks passed at 164.7 KiB sign-in and
+  491.0 KiB total compressed JavaScript, within unchanged budgets. Repository
+  hygiene and handbook links passed after the evidence additions.
+
+## Signed-in Dev acceptance
+
+Fresh employee login on December 16 exercised real Staging commands through the
+Dev browser, with no document refresh:
+
+- Synthetic reviewer A: Operations replaced with Business reviewer, then all roles
+  removed. Both saves displayed the authoritative result and actor/time/reason with
+  before/after history. No actual employee's access changed.
+- Group `[STAGING TEST] Access acceptance 2026-12-16` created with synthetic A/B,
+  then B removed. Group `3da81c66-1d94-41b5-9c1b-c58f770eec87` retains only A.
+  Membership did not restore A's removed permissions. Creation/removal audit entries
+  appeared; reason was required and blank confirmation stayed disabled.
+- A stale membership save from a second tab was rejected with a conflict rather
+  than overwriting the newer membership. The observer tab was not refreshed.
+
+Initial cross-tab acceptance failed. Both tabs
+reported live updates unavailable. The browser received Ably channel denial 40160
+on its exact private access channel. A bounded read-only check of six newly created
+`staff:access:*` outbox entries found none published, with Ably HTTP 401
+`Unauthorized to publish to channel`. No outbox entries were deleted, manually
+retried or mislabelled delivered; existing bounded delivery retries remain intact.
+
+After separate owner approval, the existing Doji Staging `staging-runtime` key
+(`eVKl2g.pmnIEA`) gained only the `staff:access:*` resource pattern. Saved settings
+were read back in Ably. Existing resources, capabilities, revocation settings and
+key material remained unchanged; the production app was untouched. Browser tokens
+remain subscribe-only and exact-channel; employees never receive the wildcard.
+Provider rollback removes only the added pattern after disabling the feature,
+not the shared Staging key. See [Ably capability limits](https://ably.com/docs/auth/capabilities).
+
+Following the saved grant, Dev showed live updates connected. A newly opened
+observer tab was kept untouched during each write in the original signed-in tab:
+
+- Group B added, then removed: checkboxes and expanded history updated automatically.
+- Reviewer B Operations replaced with Business reviewer: the observer removed
+  Operations and selected Business reviewer automatically.
+- Reviewer B's remaining role removed: all observer role checkboxes cleared without
+  navigation or refresh. Both synthetic reviewers now have no roles; the group retains A.
+- A bounded read of all six new personal/directory outbox entries confirmed each
+  published on its first attempt with no error. Earlier failed hints were not
+  deleted or manually replayed; authorized reads reconcile current state.
+- The final simplified UI separates Groups and Employee access with standard MUI
+  tabs. Group selection shows the count; the member list contains only members,
+  with searchable addition, named removal and explicit saving. Live addition and
+  removal passed; switching tabs preserved unsaved selections.
+- History is a plain actor/action/member/date line, with no nested accordions,
+  reasons or before/after text. Names resolve from the authorized directory;
+  missing identities use an explicit unavailable-member label, never invented names.
+  Full audit receipts remain unchanged in storage. Nine focused history/editor
+  tests passed, including partial-directory blocking, stale drafts and cancellation.
+  Strict web types, web lint, source size and repository hygiene passed. The final
+  UI artifact remained within existing budgets (164.7 KiB sign-in, 491.6 KiB total)
+  and passed emitted-module startup checks; disposable build output was removed.
+
+Synthetic principals use fake provider subjects and cannot prove real WorkOS
+sign-in. Target-session revocation still requires an eligible test session; do not
+change an actual employee's access to disguise that gap. The observer checks above
+used two administrator tabs, not the affected employee's authenticated session.
+No production, email or member changes occurred. No complete end-to-end readiness
+claim is made until that remaining session check passes.
+
+## Directory and full-page membership refinement
+
+The revised Dev UI opens active employees into separate Access and Groups sections.
+Groups use linked cards and counts; creation and editing share a full-page,
+searchable MUI transfer list. Group saves require neither a reason nor a second
+confirmation. History is not displayed; stored audit receipts are retained.
+
+The employee-only directory overlay adds bounded active-employee search and exact
+member lookup, including members outside the first result page. Isolated tests
+covered 105 employees, pagination, literal search, authorization, missing members,
+reason-free group commands, idempotent retry and exact rollback. A rolled-back
+Staging rehearsal preceded installation; existing member functions, grants and
+policies remained unchanged. The runtime upgrade changed only the employee access
+route contract. Downloaded installed runtime hash matched
+`82568efbb6c2c5b170b4c387b235dfa24b3ea1484d3ea5ee96c7422c1d6f0d47`.
+
+Live Dev checks passed creation, searching, moving members, direct saving and
+employee-page membership removal. An untouched second tab updated its group count
+from one to two without refreshing. Only synthetic reviewers were changed; the
+new `[STAGING TEST] Member picker` group retains both for further testing.
+
+All 703 web tests across 128 files passed, along with root/web typechecking and
+lint, database qualification, runtime tests, source size and hygiene checks.
+The UI build passed startup and size checks (164.7 KiB sign-in, 492.9 KiB total).
+No hosted UI, production, provider identity, email or member behavior changed.
+The affected-employee session check described above remains outstanding.
+
+## Dedicated affected-session test identity
+
+The owner separately approved a dedicated Staging test employee, without emails,
+production access or changes to Gavin/Kedd. `[STAGING TEST] Open-session reviewer`
+(`77155e6b-f110-4b45-9e47-b495b1f3cfff`) was prepared active in Staging with `moderator`
+and `business_reviewer` only. Its new identity is in the intentionally shared employee
+directory; only Staging received an application mapping and role grant. No production
+application/database, member account, invitation or email endpoint was changed/called.
+The synthetic non-deliverable contact is preverified only for this test identity;
+normal password/authenticator authentication remains required.
+
+Bounded readback confirmed its exact roles and no member login. Gavin/Kedd employee
+and principal fingerprints match the pre-setup snapshot. An initial post-commit
+verification expected two query results where the CLI returns only the final one;
+separate read-only queries corrected that check, without replaying setup.
+
+The credential and preparation/verification receipts are under the owner/SYSTEM-only
+`%TEMP%/doji-access-session-20261216`, never Git or browser storage. The owner completed
+password/authenticator sign-in in a separate in-app browser, leaving Gavin's Chrome
+session intact.
+
+### Affected-session acceptance
+
+Both changes used the employee access UI in Gavin's Dev session and the existing
+atomic Staging command. The affected browser was not refreshed, navigated, signed
+in again or hot-reloaded between each save and its observed access removal.
+
+- With both roles, the test session opened synthetic report RPT-0058 and its evidence
+  and recorded decision. Removing `moderator` replaced the record with
+  “Report access is unavailable.” Its content and record controls disappeared.
+- After that automatic denial was observed, normal in-app navigation opened the
+  Business queue and synthetic application `a6100000-0000-4000-8000-000000000001`.
+  Remaining `business_reviewer` access still authorized queue and detail data.
+- Removing that final role while the application stayed open automatically cleared
+  the workspace and displayed employee sign-in with “Your employee session ended.
+  Sign in again.” The admin editor confirmed all roles cleared.
+- Bounded Staging readback confirmed `roles=[]`, active test identity, no member
+  login, and unchanged full employee/principal fingerprints for Gavin and Kedd.
+  The test identity and audit history remain; no access was restored after testing.
+
+This closes the earlier affected-session gap for Dev against Staging. It does not
+qualify a hosted Access frontend, production, or unrelated Business workflows.
+Business overview counts showed “Staging work read failed” while its queue/detail
+reads succeeded; retain that as a Business-section issue, not a permission-test pass
+for overview counts. No emails, production changes or member-session changes occurred.
+
+## Hosted frontend readiness review
+
+The Staging-only Pages builder now enables the installed Access and Groups contract.
+It still produces no production artifact. Failed member reads expose an explicit
+retry and retain selections; paused or failed required reads block saving. These
+small UI fixes were also applied to the running Dev copy without changing its
+Staging bindings. The approved group-card and full-page editor design is unchanged.
+
+Fresh local checks passed: 704 web tests across 129 files, strict root/web types,
+root/web lint, source-size checks, isolated employee-access database qualification,
+and 42 runtime/authentication/package tests. Installation checks reject repeated
+installation, unchanged upgrades and unrelated runtime drift.
+
+The exact Staging package passed all five package checks and four browser checks,
+including employee search/detail, reason-free creation, transfer-list membership,
+failed-read recovery and explicit identical-key retry after an uncertain save.
+Every browser upstream was synthetic and unexpected requests were blocked. Both
+builds produced identical assets; startup and unchanged byte budgets passed at
+164.7 KiB sign-in and 493.0 KiB total compressed JavaScript.
+
+Still required: reviewed protected PR with exact-head CI (including the independent
+coverage budgets), main checks, separately authorized hosted Staging deployment,
+then signed-in hosted acceptance. Local packaged tests and the earlier live Dev
+permission tests do not replace that hosted acceptance. No deployment, production
+change, email, provider change or real employee access change occurred in this review.

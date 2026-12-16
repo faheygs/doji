@@ -21,6 +21,7 @@
     "./audit-entry": "./src/audit-entry.ts",
     "./audit-export": "./src/audit-export.ts",
     "./employee-team": "./src/employee-team.ts",
+    "./employee-access": "./src/employee-access.ts",
     "./employee-queues": "./src/employee-queues.ts",
     "./personal-work": "./src/personal-work.ts",
     "./business-record": "./src/business-record.ts",

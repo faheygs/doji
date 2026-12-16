@@ -3,6 +3,9 @@ import { validAuditExportPath } from './audit-export';
 import { validIdeaArchivePath } from './idea-archive-path';
 import { validAnnouncementPath } from './announcement-path';
 const postReads = new Set([
+  '/administration/access',
+  '/administration/history',
+  '/administration/employees',
   '/moderation/overview-v2',
   '/moderation/queue-v2',
   '/staff-workflow/personal',

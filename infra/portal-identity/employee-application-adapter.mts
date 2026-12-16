@@ -1,6 +1,7 @@
 // Server-side boundary: accepts only a verified employee identity, never a UUID
 // supplied by the portal. The database reauthorizes each fixed atomic operation.
 import { employeeRouteContracts } from './employee-route-contracts.mts';
+import { employeeAccessContracts, employeeAccessSql } from './employee-access-contracts.mts';
 import { employeeWorkflowContracts, employeeWorkflowSql } from './employee-workflow-contracts.mts';
 import { employeeModerationContracts, employeeModerationSql } from './employee-moderation-contracts.mts';
 import {
@@ -23,6 +24,7 @@ const contracts = Object.freeze({
   ...employeeWorkflowContracts,
   ...employeeHealthContracts,
   ...employeeModerationContracts,
+  ...employeeAccessContracts,
 });
 export const employeeOperations = Object.freeze(
   Object.fromEntries(Object.entries(contracts).map(([name, c]) => [name, c.fields])),
@@ -36,6 +38,7 @@ export function createEmployeeApplicationAdapter(
     monitorHistoryEnabled?: boolean;
     mobileWorkflowReadsEnabled?: boolean;
     moderationWorkflowEnabled?: boolean;
+    employeeAccessEnabled?: boolean;
     identity?: { clientId: string; issuerClientId?: string };
   } = {},
 ) {
@@ -53,7 +56,10 @@ export function createEmployeeApplicationAdapter(
   const monitorHistoryEnabled = options.monitorHistoryEnabled === true;
   const mobileWorkflowReadsEnabled = options.mobileWorkflowReadsEnabled === true;
   const moderationWorkflowEnabled = options.moderationWorkflowEnabled === true;
+  const employeeAccessEnabled = options.employeeAccessEnabled === true;
   async function command(actor: EmployeeActor, input: EmployeeCommand, signal: AbortSignal) {
+    const access = !!input && Object.hasOwn(employeeAccessContracts, input.name);
+    if (access && !employeeAccessEnabled) throw fail(403);
     const moderation = !!input && Object.hasOwn(employeeModerationContracts, input.name);
     if (moderation && !moderationWorkflowEnabled) throw fail(403);
     if (input?.name === 'get_admin_monitor_history_v1' && !monitorHistoryEnabled) throw fail(403);
@@ -146,7 +152,7 @@ export function createEmployeeApplicationAdapter(
     try {
       return await execute(
         'doji_employee_application',
-        moderation
+        access ? employeeAccessSql : moderation
           ? employeeModerationSql
           : history
           ? employeeHistorySql
