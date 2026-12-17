@@ -230,6 +230,10 @@ wait explanations to that same cache. `platform-incidents.ts` validates its proj
 `CleanupExplanations` and `PlatformHealthIncidents` own deferred presentation.
 `qualify-platform-incidents-staging.mts` pins the Staging project and tested source,
 checks existing contracts, and qualifies a retaining rollback before enablement.
+`platform_cleanup_holds_v1` corrects only the two private monitoring reads to
+recognize existing report-evidence holds. Its paired inverse restores exact saved
+definitions; `qualify-cleanup-holds-staging.mts` pins Staging and rehearses the
+synthetic regression and rollback before installation. Cleanup commands are unchanged.
 `lib/submissionJourney.ts` links mobile submission
 steps in the existing diagnostic timeline; it is not an aggregate analytics service.
 It also owns typed post/poll content validation and pre-upload phase attribution.

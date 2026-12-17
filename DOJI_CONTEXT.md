@@ -415,7 +415,9 @@ states; unknown totals and missing monitoring never become zero or healthy.
 
 Platform Health records independent readiness and cleanup incidents from the existing
 Staging observation cache. A deferred cleanup run or missing reading cannot confirm
-recovery. Cleanup explanations describe evidence holds and known claim/retry waits;
+recovery. Cleanup explanations include both report-evidence and moderation holds
+without double-counting; protected media has no inferred cleanup retry date.
+They describe known claim/retry waits;
 they never authorize deletion or invent a reason for unclassified pending work.
 
 Employee sessions use independent WorkOS password/authenticator proof and opaque

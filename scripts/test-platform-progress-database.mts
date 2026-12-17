@@ -22,6 +22,9 @@ try {
     'workflow_health_v1',
     'employee_health_snapshot_v1',
     'moderation_media_ledger_v1',
+    'moderation_media_restoration_v1',
+    'moderation_media_cleanup_v1',
+    'report_evidence_preservation_v1',
     'doji_readiness_v1',
   ])
     sql(read(`supabase/overlays/${name}.sql`));
@@ -35,6 +38,21 @@ try {
   sql(read('supabase/overlays/platform_incidents_v1.sql'));
   console.log(sql(read('supabase/tests/platform_incidents.sql')));
   assert.equal(fingerprint(), before, 'Incident collection preserves existing contracts');
+  sql(
+    "update employee_health_snapshot_private.settings set enabled=true,project_ref='ohrcupagdoilkwhecict'",
+  );
+  const monitoringBefore =
+    sql(`select md5(string_agg(pg_get_functiondef(oid)||coalesce(proacl::text,''),'|' order by oid))
+    from pg_proc where prokind='f' and pronamespace in ('platform_progress_private'::regnamespace,'platform_incidents_private'::regnamespace)`);
+  sql(read('supabase/overlays/platform_cleanup_holds_v1.sql'));
+  console.log(sql(read('supabase/tests/platform_cleanup_holds.sql')));
+  assert.equal(fingerprint(), before, 'Hold classification preserves member and cleanup commands');
+  sql(read('supabase/overlays/platform_cleanup_holds_v1.rollback.sql'));
+  assert.equal(
+    sql(`select md5(string_agg(pg_get_functiondef(oid)||coalesce(proacl::text,''),'|' order by oid))
+    from pg_proc where prokind='f' and pronamespace in ('platform_progress_private'::regnamespace,'platform_incidents_private'::regnamespace)`),
+    monitoringBefore,
+  );
   sql(
     "insert into platform_incidents_private.incidents(signal,reason,opened_at,last_observed_at) values('cleanup_run','cleanup_failed',now(),now())",
   );
