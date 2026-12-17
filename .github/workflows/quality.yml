@@ -175,6 +175,7 @@ jobs:
       - run: npm run test:database:prepare
       - run: npm run test:database
       - run: npm run test:health-events:database
+      - run: node scripts/test-platform-progress-database.mts
       - run: npm run test:admin-development
       - run: npm run test:admin-development:database
       - name: Moderation workflows, authorization and retaining rollback

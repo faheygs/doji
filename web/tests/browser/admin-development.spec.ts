@@ -204,7 +204,7 @@ test(`local persona flow, reload, switching, writes and revocation (${database ?
       .getByRole('link', { name: /^Administration / })
       .click();
     await page.getByRole('link', { name: 'Platform health', exact: true }).click();
-    await expect(page.getByRole('complementary', { name: 'Health summary' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Needs attention' })).toBeVisible();
     await expect.poll(() => calls.some((c) => c.name === 'portal_platform_health_v1')).toBe(true);
     await page.getByRole('button', { name: 'App launcher' }).click();
     await page

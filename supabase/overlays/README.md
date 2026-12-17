@@ -4,6 +4,13 @@ These SQL sources and retaining inverses are used by the local database harness
 and controlled release packaging. They are not documentation drafts and are
 **not an ordered migration directory**.
 
+- `platform_progress_v1.sql` adds disabled private readiness/cleanup probes to the
+  existing employee-health snapshot insert. Requires `doji_readiness_v1` and the
+  existing workflow/cache/media-ledger contracts. Its retaining inverse disables
+  collection and removes only the hook. Staging qualification is recorded in
+  [the monitoring receipt](../../docs/releases/PLATFORM_PROGRESS_STAGING_2026-12-17.md).
+  Do not bulk-apply it or enable it through a frontend deployment.
+
 - `employee_access_direct_save_v1.sql` permits reason-free access saves after
   `employee_access_directory_v2`, without changing permissions or member contracts.
   Its guarded inverse restores validation and retains all history. Restore the

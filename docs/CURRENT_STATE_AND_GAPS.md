@@ -6,6 +6,20 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Platform Health's redesigned source is in Dev against Staging, not yet merged or
+deployed to hosted Staging. Its overview links attention items and service cards
+to app issues, delivery, backend attempts, incidents and device reports. Coverage
+remains partial: missing/stale readings and deferred work are not an all-clear.
+It reuses existing authorized reads and cached summary refresh. The approved
+Staging-only readiness/cleanup addition now enriches that cache with latest/next
+Doji configuration and bounded media/account cleanup progress. Failure, stale-data
+and recovery paths passed isolated database, rolled-back Staging and packaged UI
+tests. Employee-login Dev displays the real readings. No member behavior or
+production changes were made. See the
+[monitoring qualification](releases/PLATFORM_PROGRESS_STAGING_2026-12-17.md).
+The shared workspace header/navigation still overflows at phone widths; this is
+a separate responsive-shell gap, not part of desktop Platform Health qualification.
+
 Administration Access and Groups is qualified in employee-login Dev and hosted
 Staging at PR #123 / main `4eab59d`. Searchable employee detail pages, group cards
 and a two-list membership editor use direct saves without reasons or confirmation

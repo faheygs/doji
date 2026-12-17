@@ -296,6 +296,18 @@ Both environments were qualified within existing capacity; see the
 Rollback disables reads and capture while retaining observations.
 No additional spending is approved.
 
+Staging Platform Health additionally uses `platform_progress_v1` and the existing
+`doji_readiness_v1` probe in `ohrcupagdoilkwhecict`. Purpose: latest/next Doji checks
+and bounded media/account cleanup progress for authorized employees. Source owner:
+`supabase/overlays`, `portal-data/platform-progress` and admin `PlatformHealthProgress`.
+It reuses existing protected collector/portal credentials; no new secret or vendor.
+Private database gates are enabled only in Staging. Indexed samples cap each queue
+at 100 plus a sentinel within the existing collector deadline; release requires
+isolated permissions, failure/recovery and rollback checks. Rollback disables the
+gates and removes the snapshot hook while retaining evidence. Dev is connected;
+hosted frontend rollout remains pending. See the
+[qualification record](releases/PLATFORM_PROGRESS_STAGING_2026-12-17.md).
+
 ## Development, testing and repository services
 
 The admin release workflow reuses GitHub Actions and existing Cloudflare

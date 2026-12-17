@@ -25,6 +25,8 @@ const source = scripts.map((file) => readFileSync(new URL(file, assets), 'utf8')
 assert.ok(!scripts.some(file => file.startsWith('employee-access-') || file.startsWith('employee-private-access-')),
   'Staging-only Access commands and private hints must not ship in the retained connected entry');
 assert.ok(!source.includes('staff:access:'), 'Do not bundle Staging access subscriptions in the retained entry');
+assert.ok(!source.includes('protected for review') && !source.includes('Invalid bounded count'),
+  'Do not bundle Staging progress panels or their parser in the retained entry');
 assert.match(source, /https:\/\/admin\.dojipro\.com/);
 assert.match(source, /staff:workflow:/);
 assert.doesNotMatch(

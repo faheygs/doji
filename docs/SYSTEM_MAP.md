@@ -215,8 +215,17 @@ Web versions are separately locked in [web workspace](../web/package.json) and
 its app/package manifests. Do not collapse web React 19.3 into mobile React 19.2.
 Do not upgrade packages merely to match a tutorial.
 
-Health presentation lives in `website/admin-portal/health-model.mts` and connected
-admin Operations components. `lib/submissionJourney.ts` links mobile submission
+Health assessment lives in `website/admin-portal/health-model.mts`. Redesigned
+Platform Health uses `review/DevelopmentHealth.tsx` and its `PlatformHealth*`
+views for attention, service checks and coverage, reusing connected Operations
+evidence tables and the existing session-scoped health reads/summary refresh.
+`platform_progress_v1` enriches the existing snapshot insert with private bounded
+readiness/cleanup probes; Staging alone is enabled. `platform-progress.ts` projects
+the result and `PlatformHealthProgress` displays it without a new refresh loop.
+The owned database harness is `scripts/test-platform-progress-database.mts`;
+`qualify-platform-health-staging.mts` gates exact-source qualification and retaining
+rollback. This does not deploy with the frontend or change member commands.
+`lib/submissionJourney.ts` links mobile submission
 steps in the existing diagnostic timeline; it is not an aggregate analytics service.
 It also owns typed post/poll content validation and pre-upload phase attribution.
 `memberReadDiagnostics` retains request-scoped lifecycle evidence for both retry

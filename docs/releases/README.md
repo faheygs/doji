@@ -2,6 +2,7 @@
 
 ## Administration Staging qualification
 
+- [Doji readiness and cleanup progress](PLATFORM_PROGRESS_STAGING_2026-12-17.md)
 - [Employee access and membership-only groups](EMPLOYEE_ACCESS_STAGING_2026-12-16.md)
 
 ## Moderation Staging qualification
