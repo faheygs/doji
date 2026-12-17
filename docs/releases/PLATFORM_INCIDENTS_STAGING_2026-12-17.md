@@ -41,12 +41,52 @@ an exhaustive storage inventory, phone delivery, or a scheduled retry guarantee.
   across release IDs and emitted-module initialization.
 - Shared MUI dependency grouping keeps the unchanged limits: 167.7 KiB sign-in,
   507.4 KiB total against 180/509 KiB caps. The retained production entry's grouping
-  is unchanged. Full web check (729 tests), root typecheck and lint passed.
+  is unchanged. Full web check (730 tests), root typecheck, lint, size and hygiene passed.
 
 The real Dev tab is `http://127.0.0.1:4313/#/administration/health`. Its source files
-were selectively updated only after matching the reviewed base. Hosted frontend
-deployment is not included in this work; PR review and hosted qualification remain.
-Synthetic packaged tests do not establish hosted parity on their own.
+were selectively updated only after matching the reviewed base.
+
+## Hosted Staging closeout
+
+PR [#127](https://github.com/faheygs/doji/pull/127) merged as
+`6282358fdaa99a74b8f2154ea18867fbe1c0c31b` after all four exact-head gates passed.
+Main run `50170520199` passed application, coverage, database and web-migration.
+Its first web attempt hit an existing permission-test request-count race at
+`employee-connected.spec.ts:174`: the trace's twelfth request was
+`get_admin_staff_event_channels_v1`, not restricted queue data. Only the failed
+web job was rerun; all gates passed without source, assertion or timeout changes.
+The all-request counter remains a test-stability follow-up, not a permission bypass.
+
+Automatic Staging run `50175211480` passed plan, package, deploy and postchecks.
+Receipt `4cb77f3d-084f-47b7-97d6-dbf0e8b6793a` targets only
+`doji-admin-staging`, with verified package SHA-256
+`ed7d90f6a7a945a3404bf2dec19d5dc81f803ba35094578fba9b12db53b917f4`.
+The previous deployment `ff516c4b-c5f8-4b81-b8ea-ee798d31e7a5` remains the
+frontend rollback. No database reinstall was needed for this frontend deployment.
+
+Signed-in Chrome acceptance at `https://admin-staging.dojipro.com` confirmed:
+
+- Overview links open the new cleanup and incident details.
+- Actual cleanup shows two queued media items: one protected for review, one
+  awaiting worker checks, and no deleted accounts. The last attempt was deferred
+  at 15:42:15 Mountain; it was not mislabeled failed or completed.
+- Review protection and the missing exact pending-item reason are stated explicitly.
+- Readiness/cleanup history correctly shows zero recorded incidents; existing
+  independent/platform monitor history remains present with distinct recovered
+  versus changed-issue outcomes. No synthetic incident was inserted for presentation.
+- The open Incidents tab advanced from 15:42:44 to 15:43:44 Mountain without
+  refresh or navigation, retaining the selected tab. Returning to cleanup showed
+  that same fresh observation. No browser console errors were returned.
+
+Failure/stale/recovery admission remains verified by the isolated database,
+rolled-back Staging rehearsal and exact-package browser tests described above;
+no live outage or committed synthetic incident was created during hosted acceptance.
+Unclassified cleanup reasons remain a coverage gap, not an inferred diagnosis.
+Deletion rules, member behavior and email delivery were unchanged.
+Production still served `9bf78fe16ef5ed8b30233a9b27675bcde5c6341c`, with the same
+public configuration SHA-256
+`e12918c33ed8624665d12837066b6866aa8d6bb1fc320ca5764683ccd8f13702`
+before and after this deployment. No production deployment ran.
 
 ## Recovery and evidence
 
@@ -59,3 +99,5 @@ Private pinned receipts and retaining SQL are stored outside source at
 `preflight.json`, `validated.json`, `installed.json`, `verification.json`, and
 `retaining-rollback.sql`. Source, fixture and runner hashes bind installation to the
 successful rehearsal. Provider responses and credentials are not committed.
+The verified hosted deployment receipt is retained in `hosted-release/deployment.json`
+under that same private evidence directory.

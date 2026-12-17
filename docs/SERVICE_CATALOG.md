@@ -310,8 +310,9 @@ readiness/cleanup frontend are qualified. See the
 The Staging-only `platform_incidents_v1` extension adds independent incident history
 and bounded claim/retry explanations inside that same capture. It uses no new service,
 credential, provider call or alert delivery. Five current signals and 25 history rows
-bound reads; rollback disables only its hook and retains history. Dev is connected;
-its hosted frontend rollout remains pending. See the
+bound reads; rollback disables only its hook and retains history. Dev and hosted
+Staging at PR #127 / main `6282358` are qualified, including automatic employee-screen
+reconciliation. No production enablement or alert delivery changed. See the
 [incident qualification](releases/PLATFORM_INCIDENTS_STAGING_2026-12-17.md).
 
 ## Development, testing and repository services
