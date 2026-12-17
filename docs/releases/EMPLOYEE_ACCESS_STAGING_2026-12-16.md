@@ -257,3 +257,69 @@ its required Rolldown/PostCSS dependency updates. Root/mobile locks and deployme
 settings are unchanged. The high-severity audit gate passes; nine moderate tooling
 findings remain in the existing ESLint/minimatch and semver dependency chains.
 No blanket audit fix, production deployment or additional service was used.
+
+### Hosted acceptance and direct-save follow-up
+
+PR #122 merged as `c70a0c2d85148bc198861bd6d37e55df6f426d32`.
+Main run `49944681187` passed all four jobs; Staging run `49946773044`
+passed plan, package and deployment. Hosted `release.json` and the loaded
+workspace asset both identified that exact Staging source.
+
+Signed-in hosted group creation, addition and removal updated an untouched second
+tab without document refresh. An unsaved group draft survived a concurrent member
+change, displayed its stale warning and blocked saving. Reload selection restored
+the authoritative values. The synthetic acceptance group ended with reviewer A
+only. Gavin/Kedd fingerprints matched the retained baseline; the dedicated
+open-session employee remained role-free. Hosted permission-removal acceptance
+is not complete and must not be inferred from the earlier Dev result.
+
+The owner requested direct access saves with no reason or confirmation dialog.
+The candidate replaces the dialog with the same session-fenced save mechanism used
+for groups, preserving immutable explicit retries and MUI loading/disabled controls.
+`employee_access_direct_save_v1` relaxes only the private command's reason validation
+and records absent audit reasons as NULL; it changes no shared table constraint,
+public/member function or permission. No invented reason is recorded. Its guarded
+inverse restores both exact private function definitions without deleting history.
+
+Seventeen focused UI/contract tests passed, including uncertain retries, concurrent
+taps, failed follow-up reads, stale edits and session fencing. The network-disabled
+database test passed reason-free replacement/disabling, authorization/MFA denial,
+last-admin protection, audit attribution/time, private hints, exact rollback and
+unchanged public/member function/grant fingerprints. Web types/lint and repository
+size/hygiene passed before the final test additions; protected exact-head checks
+remain required. Restore the prior UI before reverting SQL.
+
+After explicit Staging approval, the exact two-function rollback was captured and
+the live transaction rehearsal applied the forward change, exercised reason-free
+synthetic commands, restored the definitions and rolled back all fixture writes.
+The subsequent install committed only those two private definitions. Readback
+verified unchanged non-target functions, policies, grants and Gavin/Kedd records;
+the dedicated test employee remained role-free. Private rollback receipts are in
+`%TEMP%/doji-direct-save-evidence-Shkydz` and remain untracked.
+
+The matching UI was connected to the running Dev checkout only after each replaced
+file matched the reviewed baseline. All five exact-package browser tests passed,
+including direct access save without a dialog/reason and immutable retry; web types
+and the seventeen focused tests passed again. The package stays within unchanged
+budgets at 164.7 KiB sign-in / 492.4 KiB total compressed JavaScript.
+
+### Direct-save live Dev acceptance — December 17
+
+After the owner's explicit grant approval, Gavin's employee-login Dev session
+saved Moderation reviewer and Business reviewer directly for the dedicated
+synthetic employee at 16:19:45 UTC. No reason or confirmation dialog appeared.
+That employee signed in separately with password/MFA, opened RPT-0058 and remained
+on the report while Gavin removed Moderation at 16:21:58 UTC. Without any refresh
+or navigation in the observer, protected content cleared to "Report access is
+unavailable." The same session then read the synthetic Business queue and record.
+Removing Business at 16:22:51 UTC cleared that open record and returned to sign-in
+automatically, again without refreshing.
+
+Final read-only Staging checks confirmed roles `[]`, unchanged Gavin/Kedd employee
+and principal fingerprints, and unchanged non-target functions, permissions,
+policies and table grants. All three access receipts retained the correct actor,
+time and before/after roles with an empty reason; matching shared audit rows retained
+NULL reasons. No report/business action was executed. Hosted UI still serves
+PR #122; the reviewed frontend update and hosted permission-removal acceptance
+remain required. This verifies Dev against Staging, not hosted UI parity or a
+production release. No production changes, emails or provider changes were made.

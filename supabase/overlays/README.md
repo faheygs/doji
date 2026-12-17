@@ -4,6 +4,11 @@ These SQL sources and retaining inverses are used by the local database harness
 and controlled release packaging. They are not documentation drafts and are
 **not an ordered migration directory**.
 
+- `employee_access_direct_save_v1.sql` permits reason-free access saves after
+  `employee_access_directory_v2`, without changing permissions or member contracts.
+  Its guarded inverse restores validation and retains all history. Restore the
+  previous UI before rollback. Staging installation requires separate approval.
+
 - `employee_access_v1.sql` installs disabled employee-only atomic access replacement,
   disabling, membership-only groups, audited receipts and scoped identifier hints.
   Its retaining rollback disables admission/events without deleting outcomes.

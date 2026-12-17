@@ -19,7 +19,7 @@ const call = (name: string, args: unknown = {}, subject?: string, mfa?: boolean)
 const version = (n: number) => sql(`select updated_at from public.admin_employees where id='${id(n)}'`);
 const input = (n: number, roles: string[], more: Record<string, unknown> = {}) => ({
   action: 'replace', target: id(n), expectedVersion: version(n), roles,
-  reason: 'Synthetic access replacement test', requestId: randomUUID(), ...more,
+  reason: '', requestId: randomUUID(), ...more,
 });
 const command = (value: unknown, subject?: string) => call('employee_access_command_v1', { p_input: value }, subject);
 try {
@@ -37,6 +37,9 @@ try {
   sql(source('supabase/overlays/employee_access_v1.sql'));
   const originalRpc = sql("select pg_get_functiondef('portal_identity_private.employee_access_rpc_v1(text,text,text,text,boolean,text,jsonb)'::regprocedure)");
   sql(source('supabase/overlays/employee_access_directory_v2.sql'));
+  const directoryRpc = sql("select pg_get_functiondef('portal_identity_private.employee_access_rpc_v1(text,text,text,text,boolean,text,jsonb)'::regprocedure)");
+  const originalReplace = sql("select pg_get_functiondef('portal_identity_private.employee_access_replace_v1(uuid,jsonb)'::regprocedure)");
+  sql(source('supabase/overlays/employee_access_direct_save_v1.sql'));
   assert.equal(fingerprint(), before);
   assert.throws(() => call('employee_access_snapshot_v1'));
   sql('update portal_identity_private.employee_access_settings set enabled=true');
@@ -51,12 +54,17 @@ try {
   assert.throws(() => call('employee_access_directory_v2', { p_search: '', p_after: null, p_ids: null }, 'user_access_2'));
   assert.throws(() => call('employee_access_directory_v2', { p_search: '', p_after: null, p_ids: null }, 'user_access_1', false));
   assert.throws(() => search('x'.repeat(161)));
-  assert.throws(() => command(input(2, [], { reason: '' })), /./, 'Role changes still require a reason');
+  for (const reason of [null, ' ', 'x'.repeat(1001)]) assert.throws(() => command(input(2, [], { reason })));
   const replace = input(2, ['business_reviewer']);
   const receipt = command(replace);
   assert.deepEqual(receipt.after.roles, ['business_reviewer']);
   assert.deepEqual(receipt.before.roles, ['moderator']);
   assert.equal(command(replace).replayed, true);
+  const accessHistory = call('employee_access_history_v1', { p_target: id(2), p_before_at: null, p_before_id: null });
+  assert.equal(accessHistory.items[0].reason, '');
+  assert.equal(accessHistory.items[0].actor_name, 'Test access 1');
+  assert.ok(accessHistory.items[0].occurred_at);
+  assert.equal(sql(`select reason is null from public.admin_audit_log where request_id='${replace.requestId}'`), 't');
   assert.throws(() => command({ ...replace, roles: ['moderator'] }));
   assert.throws(() => command({ ...replace, requestId: randomUUID() }));
   assert.throws(() => command(input(3, ['super_admin']), 'user_access_2'));
@@ -103,6 +111,11 @@ try {
     if (fixture.endsWith('checks')) assert.equal(result, 't');
   }
   const counts = sql('select count(*) from portal_identity_private.employee_access_receipts;select count(*) from portal_identity_private.employee_group_members');
+  sql(source('supabase/overlays/employee_access_direct_save_v1.rollback.sql'));
+  assert.equal(sql("select pg_get_functiondef('portal_identity_private.employee_access_rpc_v1(text,text,text,text,boolean,text,jsonb)'::regprocedure)"), directoryRpc);
+  assert.equal(sql("select pg_get_functiondef('portal_identity_private.employee_access_replace_v1(uuid,jsonb)'::regprocedure)"), originalReplace);
+  assert.equal(sql('select count(*) from portal_identity_private.employee_access_receipts;select count(*) from portal_identity_private.employee_group_members'), counts);
+  assert.throws(() => command(input(2, [])), /./, 'Rollback restores the prior validation');
   sql(source('supabase/overlays/employee_access_directory_v2.rollback.sql'));
   assert.equal(sql("select pg_get_functiondef('portal_identity_private.employee_access_rpc_v1(text,text,text,text,boolean,text,jsonb)'::regprocedure)"), originalRpc);
   assert.equal(sql('select count(*) from portal_identity_private.employee_access_receipts;select count(*) from portal_identity_private.employee_group_members'), counts);

@@ -26,7 +26,20 @@ a separate Business-section gap. This is not
 hosted frontend or production qualification. The Staging-only frontend package now
 enables Access and Groups in source; packaged browser tests cover employee search,
 group creation/membership, failed reads and explicit identical retry. Hosted
-deployment and signed-in acceptance remain pending protected PR/main checks. See the
+deployment completed from PR #122 / main `c70a0c2` after all four main jobs passed.
+Hosted group creation, member additions/removals and stale-draft protection passed
+across open tabs without refreshing. Hosted employee-session permission removal
+remains pending; the dedicated test employee still has no roles. The follow-up
+direct-save candidate removes access reasons/confirmation without fabricating
+audit text. Its UI and isolated SQL/rollback checks passed. The approved private
+SQL update is installed in Staging after a rolled-back rehearsal and exact rollback
+capture; matching UI is connected in Dev. Five packaged browser tests and web types
+passed. Live direct saves and no-refresh permission removal passed in employee-login
+Dev: removing Moderation cleared the open report while Business remained readable;
+removing Business ended the session. The dedicated employee is role-free, audit
+receipts retain actor/time with no reason, and Gavin/Kedd and member-contract
+fingerprints are unchanged. The reviewed hosted frontend update and hosted
+permission-removal acceptance remain pending. See the
 [access qualification record](releases/EMPLOYEE_ACCESS_STAGING_2026-12-16.md).
 
 Moderation's redesigned employee-login Dev flow is qualified against Staging:

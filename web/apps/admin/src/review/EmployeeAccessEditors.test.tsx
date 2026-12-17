@@ -4,8 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { EmployeeAccessEditor } from './EmployeeAccessEditor';
 import { EmployeeGroupEditor } from './EmployeeGroupEditor';
-import { AccessChangeDialog, pendingAccess } from './AccessChangeDialog';
-import { useGroupSave } from './useGroupSave';
+import { pendingAccess } from './pendingAccess';
+import { useAccessSave } from './useAccessSave';
 import type { EmployeeSessionController } from '@doji/portal-data/employee';
 import { createEmployeeSession } from '@doji/portal-data/employee';
 import { employeeDirectory } from '@doji/portal-data/employee-team';
@@ -15,7 +15,7 @@ const render = (view: ReactNode) => renderView(view, { wrapper: ({ children }) =
 const removeMember = () => { fireEvent.click(screen.getByRole('menuitemcheckbox', { name: new RegExp(employee.name) })); fireEvent.click(screen.getByRole('button', { name: 'Remove selected members' })); };
 afterEach(cleanup);
 function DirectGroupSave({ controller, saved }: { controller: EmployeeSessionController; saved(): Promise<void> }) {
-  const group = useGroupSave(controller, saved);
+  const group = useAccessSave(controller, saved);
   return <><button disabled={group.busy} onClick={() => void group.save({ action: 'create-group', target: employee.id, expectedRevision: null, name: 'Reviewers', members: [] })}>Create group</button>
     {group.retry && <button disabled={group.busy} onClick={() => void group.save()}>Retry save</button>}{group.error}</>;
 }
@@ -92,7 +92,12 @@ it('blocks replacing partial membership and preserves a stale draft', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Reload selection' }));
   expect(screen.getByText('Members (1)')).toBeVisible();
 });
-it('unknown save offers only an identical retry and requires a reason before the first command', async () => {
+function DirectAccessSave({ controller, saved }: { controller: EmployeeSessionController; saved(): Promise<void> }) {
+  const access = useAccessSave(controller, saved);
+  return <><EmployeeAccessEditor employee={employee} blocked={access.busy || access.retry} busy={access.busy} submit={draft => { void access.save(draft); }} />
+    {access.retry && <button disabled={access.busy} onClick={() => void access.save()}>Retry save</button>}{access.error}</>;
+}
+it('saves access directly without a reason and offers only identical retry after an unknown outcome', async () => {
   const calls: Record<string, unknown>[] = [];
   const controller = createEmployeeSession({ independentEmployeeIdentity: true, employeeAccessEnabled: true }, {
     origin: 'https://admin-staging.dojipro.com', upstream: async (url, init) => {
@@ -105,18 +110,18 @@ it('unknown save offers only an identical retry and requires a reason before the
     },
   });
   await controller.restore();
-  const saved = vi.fn(async () => {}), close = vi.fn();
-  render(<AccessChangeDialog controller={controller} draft={{ action: 'replace', target: employee.id, expectedVersion: employee.changedAt, roles: [] }} title="Update access" onClose={close} onSaved={saved} />);
-  expect(screen.getByRole('button', { name: 'Confirm change' })).toBeDisabled();
-  fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: 'Synthetic removal check' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Retry identical change' })).toBeEnabled());
-  expect(screen.getByRole('textbox', { name: 'Reason' })).toBeDisabled();
+  const saved = vi.fn(async () => {});
+  render(<DirectAccessSave controller={controller} saved={saved} />);
+  fireEvent.click(screen.getByRole('checkbox', { name: /^Operations/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Update access' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Retry save' })).toBeEnabled());
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.queryByRole('textbox', { name: 'Reason' })).not.toBeInTheDocument();
+  expect(calls[0]?.reason).toBe('');
   expect(pendingAccess(controller)).toBeDefined();
-  fireEvent.click(screen.getByRole('button', { name: 'Retry identical change' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Retry save' }));
   await waitFor(() => expect(saved).toHaveBeenCalledOnce());
   expect(calls).toHaveLength(2); expect(calls[1]).toEqual(calls[0]);
   expect(pendingAccess(controller)).toBeUndefined();
-  expect(close).toHaveBeenCalledOnce();
   cleanup(); await controller.signOut();
 });
