@@ -6,16 +6,18 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
-Platform Health's redesigned source is in Dev against Staging, not yet merged or
-deployed to hosted Staging. Its overview links attention items and service cards
+Platform Health is qualified in Dev and hosted Staging at PR #125 / main `870eb10`.
+Its overview links attention items and service cards
 to app issues, delivery, backend attempts, incidents and device reports. Coverage
 remains partial: missing/stale readings and deferred work are not an all-clear.
 It reuses existing authorized reads and cached summary refresh. The approved
 Staging-only readiness/cleanup addition now enriches that cache with latest/next
 Doji configuration and bounded media/account cleanup progress. Failure, stale-data
 and recovery paths passed isolated database, rolled-back Staging and packaged UI
-tests. Employee-login Dev displays the real readings. No member behavior or
-production changes were made. See the
+tests. Hosted employee-session verification confirmed real readings, automatic
+source-time updates without refresh and overview-to-detail navigation. All four
+PR/main gates and the inspected Staging deployment retry passed. No member behavior
+or production changes were made. See the
 [monitoring qualification](releases/PLATFORM_PROGRESS_STAGING_2026-12-17.md).
 The shared workspace header/navigation still overflows at phone widths; this is
 a separate responsive-shell gap, not part of desktop Platform Health qualification.
@@ -564,14 +566,15 @@ configuration verification matched the staging project, endpoint and environment
 Checks with empty environment labels require that exact verified monitor binding;
 missing or conflicting configuration fails closed. No SQL, Worker, timer or
 alert-routing change is part of this importer.
-Auth outcomes, authoritative answer/reward evidence, poll readiness, storage
+Auth outcomes, authoritative answer/reward evidence, complete storage
 inventory and phone-delivery evidence remain unfinished.
-A default-off, service-only `inspect_doji_readiness_v1` probe is now prepared for
+The service-only `inspect_doji_readiness_v1` probe checks
 one exact occurrence: poll options, a live poll's shared card and server window
 consistency. Missing scheduling-time cards are expected, not failures. It performs
-no activation, repair or member write and has bounded option reads. Collector
-selection, cached portal presentation and hosted qualification are not connected
-yet; this preparation does not close the readiness coverage gap.
+no activation, repair or member write and has bounded option reads. Staging's
+`platform_progress_v1` connects latest/next occurrence selection, cached portal
+presentation and hosted qualification; see the December 17 qualification above.
+This proves bounded configuration checks, not participation or reward success.
 These preparations do not establish complete health coverage. Production flags,
 mobile artifacts, services, spending and real sends remain unchanged.
 
