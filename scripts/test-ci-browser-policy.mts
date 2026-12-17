@@ -15,6 +15,18 @@ const lockedVersion = (path: string): string =>
     'node_modules/@playwright/test'
   ].version;
 
+test('package-only Staging suites run in their release harness, not the preview server', () => {
+  const config = (name: string) => readFileSync(new URL(`../web/${name}`, import.meta.url), 'utf8');
+  const preview = config('playwright.config.ts');
+  const packaged = config('playwright.hosted-staging.config.ts');
+  for (const suite of ['hosted-staging-release.spec.ts', 'hosted-platform-health.spec.ts']) {
+    assert.ok(preview.match(/testIgnore:\s*\[[\s\S]*?\]/)?.[0].includes(suite));
+    assert.ok(packaged.match(/testMatch:\s*\[[\s\S]*?\]/)?.[0].includes(suite));
+  }
+  assert.match(readFileSync(new URL('./test-admin-staging-build.mts', import.meta.url), 'utf8'),
+    /--config=web\/playwright\.hosted-staging\.config\.ts/);
+});
+
 test('preflight loads both real locked clients without registering competing test runners', () => {
   const root = loadBrowserClient(fileURLToPath(new URL('../', import.meta.url)));
   const web = loadBrowserClient(fileURLToPath(new URL('../web/', import.meta.url)));
