@@ -12,8 +12,10 @@ Staging rehearsals cover failure, unknown/stale observations, recovery, permissi
 and retaining rollback; packaged browser tests cover automatic reconciliation.
 PR #127 / main `6282358` is deployed and qualified in hosted Staging. Employee
 verification confirmed actual cleanup explanations, incident coverage and automatic
-source-time updates without refresh. Exact reasons for unclassified pending cleanup
-work are not yet recorded by the worker.
+source-time updates without refresh. The separately approved Staging monitoring
+correction now recognizes report-evidence holds as well as moderation holds,
+without double-counting shared holds or suggesting retry dates for held media.
+Exact reasons for other unclassified pending work are not yet recorded by the worker.
 Deletion rules, member behavior, emails and production are unchanged. See the
 [incident qualification](releases/PLATFORM_INCIDENTS_STAGING_2026-12-17.md).
 

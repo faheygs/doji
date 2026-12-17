@@ -638,6 +638,10 @@ payload. Existing summary/detail reconciliation carries the readings; local expi
 uses each source timestamp. Evidence holds, active claims and retries are distinct
 from pending work, not deletion authorization. The retaining inverse detaches the
 hook; old observations expire normally. Production enablement remains separate.
+The Staging `platform_cleanup_holds_v1` correction includes the existing indexed
+report-evidence hold lookup alongside moderation holds, counting their union once.
+Held objects are excluded from claim-expiry suggestions. It changes only private
+monitoring definitions, not evidence admission, cleanup commands or retention.
 The Staging-only `platform_incidents_v1` hook runs after progress enrichment in
 the same serialized capture. Five independent signals retain open/recovered or
 superseded history; reads return open plus recent incidents (25 maximum). Three

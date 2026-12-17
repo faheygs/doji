@@ -90,6 +90,53 @@ before and after this deployment. No production deployment ran.
 
 ## Recovery and evidence
 
+### Report-evidence hold correction
+
+The owner separately approved the monitoring-only correction after closeout PR #128
+merged as `9bc3f155b23b202c3e27629f0aae2f0574a7591e`. Its PR/main gates passed.
+Read-only Staging inspection found both queued media objects protected by report
+evidence; only one also had a moderation hold. The original monitoring read counted
+only moderation holds, incorrectly leaving the other item awaiting checks.
+
+`platform_cleanup_holds_v1.sql` was installed in Staging at
+`2026-12-17T23:31:46.551Z` after isolated and rolled-back Staging qualification.
+It changes only `platform_progress_private.cleanup_v1()` and
+`platform_incidents_private.capture_v1(jsonb,timestamptz)`: classify the union of
+existing hold types and exclude report-held media from claim-expiry suggestions.
+No worker, member command, deletion rule, evidence record or permission changed.
+
+Regressions cover report-only/moderation-only/overlapping holds, missing originals,
+pending work, active/expired claims, bounded counts, caller denials, hold-read failure
+and recovery, and exact definition rollback. Existing member, employee, storage and
+evidence-function/grant fingerprints and RLS policies remain unchanged. The Staging
+rehearsal rolled back all synthetic records; no test queue entries were retained.
+Other unclassified worker deferrals remain a separate coverage gap.
+
+The untouched employee-login Dev cleanup tab advanced from the pre-install
+16:31:44 Mountain observation to 16:32:45 and changed from one protected/one pending
+to **two protected, zero awaiting checks, zero waiting**, without refresh or
+navigation. Its missing-reason message disappeared. A subsequent ordinary reload
+restored the employee session and the same corrected counts. No UI source or
+deployment was needed. The normal 23:33:44 UTC Staging snapshot independently
+confirmed those counts and a null media retry time. Existing React styling warnings
+remain; historical Vite reload errors did not recur on the fresh page load.
+
+Root typecheck, lint, size and hygiene passed. Focused cleanup-explanation,
+Platform Health progress and progress-data web tests passed (three files, seven tests).
+The full root Jest run passed all 329 suites and 5,815 tests; existing React test
+warnings remain. This was not a new coverage-budget run.
+PR #128's main gates passed and its
+documentation-only Staging pipeline skipped package/deploy. This correction's
+source is on `codex/cleanup-hold-reasons`, not yet merged through its own PR.
+
+Private pinned preflight, validation, installation and verification receipts are in
+`C:\Users\gfahe\AppData\Local\Temp\doji-cleanup-holds-20261217`.
+The paired `platform_cleanup_holds_v1.rollback.sql` restores the two saved definitions
+only when their installed hashes still match; it retains all queue/evidence/history
+data. No production changes or notifications were made.
+
+### Original incident integration
+
 `platform_incidents_v1.rollback.sql` disables capture and drops only the new hook;
 all incident/history tables remain. Existing progress/health capture continues.
 An older frontend ignores the additive field; no member rollback is required.
