@@ -3,6 +3,7 @@ import type { EmployeeHealth } from '@doji/portal-data/employee-health';
 import { progressFresh } from '../../../../packages/portal-data/src/platform-progress';
 import type { PlatformProgress } from '../../../../packages/portal-data/src/platform-progress';
 import { observation } from '../connected/OperationsTables';
+import { CleanupExplanations } from './CleanupExplanations';
 
 const phaseLabels = {
   scheduled: 'Scheduled',
@@ -179,6 +180,7 @@ export function PlatformHealthProgress({
                 </Typography>
               )}
               <Divider />
+              <CleanupExplanations cleanup={cleanup} details={data?.progress.details} />
               <Typography variant="body2">
                 Last completed run: {success ? observation(success.observed_at) : 'Not recorded'}
               </Typography>

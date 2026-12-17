@@ -4,6 +4,12 @@ These SQL sources and retaining inverses are used by the local database harness
 and controlled release packaging. They are not documentation drafts and are
 **not an ordered migration directory**.
 
+- `platform_incidents_v1.sql` extends enabled Staging progress observations with
+  independent incident history and bounded cleanup claim/retry explanations.
+  Requires `platform_progress_v1`; no member or cleanup commands change. Its
+  retaining inverse disables collection and removes only the added hook. See the
+  [Staging qualification](../../docs/releases/PLATFORM_INCIDENTS_STAGING_2026-12-17.md).
+
 - `platform_progress_v1.sql` adds disabled private readiness/cleanup probes to the
   existing employee-health snapshot insert. Requires `doji_readiness_v1` and the
   existing workflow/cache/media-ledger contracts. Its retaining inverse disables

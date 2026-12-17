@@ -16,11 +16,11 @@ export default defineConfig(({ mode }) => ({
     : {}),
   build: {
     sourcemap: false,
-    ...(mode === 'connected'
+    ...(['connected', 'moderation-staging'].includes(mode)
       ? {
-          outDir: 'dist/connected',
+          outDir: `dist/${mode}`,
           rolldownOptions: {
-            input: 'connected.html',
+            input: mode === 'connected' ? 'connected.html' : 'review.html',
             output: {
               codeSplitting: {
                 groups: [
@@ -29,16 +29,13 @@ export default defineConfig(({ mode }) => ({
                     test: /node_modules\/(?:react(?:-dom)?\/|@emotion\/|@mui\/(?:system|utils|styled-engine|material)\/)/,
                     // Consolidate frequently shared primitives, not route-only controls.
                     // Keep their dependency closure together to preserve initialization order.
-                    minShareCount: 8,
+                    minShareCount: mode === 'connected' ? 8 : 2,
                   },
                 ],
               },
             },
           },
         }
-      : {}),
-    ...(mode === 'moderation-staging'
-      ? { outDir: 'dist/moderation-staging', rolldownOptions: { input: 'review.html' } }
       : {}),
   },
 }));

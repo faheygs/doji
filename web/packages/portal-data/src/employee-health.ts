@@ -89,7 +89,11 @@ export function healthSnapshot(value: unknown) {
     // The retained production entry does not ship the Staging-only progress contract.
     progress:
       import.meta.env?.MODE === 'connected'
-        ? { readiness: { status: 'disabled' as const }, cleanup: { status: 'disabled' as const } }
+        ? {
+            readiness: { status: 'disabled' as const },
+            cleanup: { status: 'disabled' as const },
+            details: { status: 'disabled' as const },
+          }
         : platformProgress(record(value.workflows) ? value.workflows.progress : undefined),
     monitor_history: monitorHistory(value.monitor_history),
     mobile_workflows: mobileWorkflowRead(value.mobile_workflows),

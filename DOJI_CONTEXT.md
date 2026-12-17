@@ -413,6 +413,11 @@ and a Team directory with focused access editing. History is a status filter in
 the same domain table. Use bounded MUI pagination and distinct empty/error/loading
 states; unknown totals and missing monitoring never become zero or healthy.
 
+Platform Health records independent readiness and cleanup incidents from the existing
+Staging observation cache. A deferred cleanup run or missing reading cannot confirm
+recovery. Cleanup explanations describe evidence holds and known claim/retry waits;
+they never authorize deletion or invent a reason for unclassified pending work.
+
 Employee sessions use independent WorkOS password/authenticator proof and opaque
 host cookies. Server permissions are rechecked on reads/commands. Lock, expiry,
 logout and access loss clear protected caches, drafts and session-owned sockets.

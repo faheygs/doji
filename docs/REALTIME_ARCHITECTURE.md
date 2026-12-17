@@ -638,6 +638,13 @@ payload. Existing summary/detail reconciliation carries the readings; local expi
 uses each source timestamp. Evidence holds, active claims and retries are distinct
 from pending work, not deletion authorization. The retaining inverse detaches the
 hook; old observations expire normally. Production enablement remains separate.
+The Staging-only `platform_incidents_v1` hook runs after progress enrichment in
+the same serialized capture. Five independent signals retain open/recovered or
+superseded history; reads return open plus recent incidents (25 maximum). Three
+consecutive observations admit readiness/read failures; explicit cleanup failure
+receipts admit immediately. Unknown readings and deferred runs never recover an
+incident. Bounded claim/retry lookups expose eligibility, not a promised run time.
+No new polling, events, alerts, deletion rules or member commands are introduced.
 Sentry's bounded unresolved production issue groups are not per-Doji attribution,
 crash-free sessions or feature success rates.
 

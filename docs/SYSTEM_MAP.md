@@ -225,6 +225,11 @@ the result and `PlatformHealthProgress` displays it without a new refresh loop.
 The owned database harness is `scripts/test-platform-progress-database.mts`;
 `qualify-platform-health-staging.mts` gates exact-source qualification and retaining
 rollback. This does not deploy with the frontend or change member commands.
+`platform_incidents_v1` adds private observation-side history and bounded cleanup
+wait explanations to that same cache. `platform-incidents.ts` validates its projection;
+`CleanupExplanations` and `PlatformHealthIncidents` own deferred presentation.
+`qualify-platform-incidents-staging.mts` pins the Staging project and tested source,
+checks existing contracts, and qualifies a retaining rollback before enablement.
 `lib/submissionJourney.ts` links mobile submission
 steps in the existing diagnostic timeline; it is not an aggregate analytics service.
 It also owns typed post/poll content validation and pre-upload phase attribution.
