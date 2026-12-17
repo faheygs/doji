@@ -630,6 +630,14 @@ must verify request/provider volume before enabling the gates.
 
 Monitoring and portal display are different contracts. Missing/stale/failed reads
 are unavailable, not healthy or zero. No traffic is not measured zero latency.
+The Staging-only `platform_progress_v1` snapshot insert hook adds latest/next
+exact-occurrence readiness and oldest-first cleanup samples (100 rows per queue,
+plus one overflow sentinel). Private indexed reads run inside the existing capture
+deadline; failures isolate each source. It adds no job, browser polling or socket
+payload. Existing summary/detail reconciliation carries the readings; local expiry
+uses each source timestamp. Evidence holds, active claims and retries are distinct
+from pending work, not deletion authorization. The retaining inverse detaches the
+hook; old observations expire normally. Production enablement remains separate.
 Sentry's bounded unresolved production issue groups are not per-Doji attribution,
 crash-free sessions or feature success rates.
 
@@ -637,7 +645,8 @@ The optional exact-occurrence readiness probe is read-only and service-only.
 Scheduling-time poll cards are not required: activation creates them atomically.
 Only a live poll requires an available shared card. Option inspection is capped;
 oversized sets stay unqualified. Inspection never restores moderated content,
-activates/closes a Doji or proves alarm delivery. Collector integration remains gated.
+activates/closes a Doji or proves alarm delivery. Its bounded Staging cache integration
+is enabled as described above; production integration remains gated.
 
 Submission diagnostics reuse the existing 24-step, session-scoped mobile timeline.
 An in-memory journey distinguishes local validation, upload, command, receipt lookup and feed display;

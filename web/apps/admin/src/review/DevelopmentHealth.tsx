@@ -1,81 +1,184 @@
-import { Alert, Box, Button, Stack, Typography } from '@mui/material';
+import { lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  LinearProgress,
+  Stack,
+  Tab,
+  Tabs,
+  Typography,
+} from '@mui/material';
 import type { EmployeeSessionController } from '@doji/portal-data/employee';
+import { sentryReadProblem } from '@doji/portal-data/employee-health';
+import { TableFrame } from '@doji/ui';
 import { useEmployeeHealth } from '../connected/useEmployeeHealth';
-import { Heading, Section } from '../workspace/RecordPrimitives';
-import { RecordGrid } from '../workspace/RecordGrid';
+import { OperationsHistory, OperationsIssues } from '../connected/OperationsTables';
+import { Heading } from '../workspace/RecordPrimitives';
+import { PlatformHealthOverview } from './PlatformHealthOverview';
+import HealthSummaryStatus from '../connected/HealthSummaryStatus';
+import { PlatformHealthDelivery } from './PlatformHealthDelivery';
+import { PlatformHealthCoverage } from './PlatformHealthCoverage';
+import { healthChecks, type HealthSection } from './platform-health-model';
 
-const columns = [
-  { field: 'name', headerName: 'Workflow', flex: 1, minWidth: 160 },
-  { field: 'label', headerName: 'Evidence', flex: 1, minWidth: 140 },
-  { field: 'detail', headerName: 'Interpretation', flex: 1, minWidth: 220 },
-];
+const Evidence = lazy(() =>
+  import('./PlatformHealthEvidence').then((module) => ({
+    default: module.PlatformHealthEvidence,
+  })),
+);
+const sections = [
+  'Overview',
+  'App issues',
+  'Delivery',
+  'Backend & cleanup',
+  'Incidents',
+  'Device reports',
+  'Coverage',
+] as const;
+const evidenceSections = { 3: 4, 4: 5, 5: 6 } as const;
 export function DevelopmentHealth({ controller }: { controller: EmployeeSessionController }) {
-  const permitted = controller.getSnapshot().operator?.capabilities.operations_read === true;
-  const { snapshot, data, assessment, refresh } = useEmployeeHealth(controller);
-  const unavailable = !permitted
-    ? 'Operations permission required.'
-    : snapshot.isError
-      ? 'Staging observations unavailable. No health conclusion can be drawn.'
-      : undefined;
+  const session = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const permitted =
+    session.phase === 'ready' && session.operator?.capabilities.operations_read === true;
+  const { snapshot, history, data, rows, assessment, refresh } = useEmployeeHealth(controller);
+  const [tab, setTab] = useState<HealthSection>(0);
+  const panel = useRef<HTMLDivElement>(null);
+  const loading = snapshot.isPending && snapshot.fetchStatus !== 'paused';
+  const issuesCurrent = assessment.signals.some(
+    (signal) => signal.name.startsWith('App errors') && signal.state !== 'unknown',
+  );
+  const sentryProblem = sentryReadProblem(data?.sentry, snapshot.isError, issuesCurrent);
+  const checks = healthChecks(assessment, data, Date.now());
+  const openSection = (section: HealthSection) => {
+    setTab(section);
+    // Card navigation moves focus into the detail view rather than leaving it on a removed card.
+    requestAnimationFrame(() => {
+      panel.current?.focus();
+      panel.current?.scrollIntoView({ block: 'nearest' });
+    });
+  };
+  if (!permitted) return <Alert severity="warning">Platform health access is unavailable.</Alert>;
   return (
-    <Stack data-table-page spacing={3}>
+    <Stack spacing={2} sx={{ minWidth: 0 }}>
       <Heading
         title="Platform health"
-        description="What is observed, how fresh it is, and what is not measured."
+        description="App issues, service checks and what needs attention."
         action={
-          <Button variant="outlined" disabled={!permitted || snapshot.isFetching} onClick={refresh}>
-            Refresh
-          </Button>
+          <Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+            <HealthSummaryStatus controller={controller} chip={Chip} open={() => openSection(6)} />
+            <Button
+              variant="outlined"
+              loading={snapshot.isFetching || history.isFetching}
+              onClick={refresh}
+            >
+              Refresh
+            </Button>
+          </Stack>
         }
       />
-      <Box sx={{ display: 'flex', gap: 3, flex: 1, minHeight: 0 }}>
-        <Box
-          component="aside"
-          aria-label="Health summary"
-          sx={{ width: 280, flexShrink: 0, overflow: 'auto' }}
-        >
-          <Stack spacing={2}>
-            <Alert severity={unavailable ? 'warning' : 'info'}>
-              {unavailable ?? assessment.summary}
-            </Alert>
-            <Section title="Current observations">
-              <Typography>{unavailable ? 'Unavailable' : assessment.title}</Typography>
-              <Typography sx={{ mt: 2 }} color="text.secondary">
-                {assessment.coverageLabel}
-              </Typography>
-            </Section>
-            <Section title="Source time">
-              <Typography>
-                {data?.generated_at ? new Date(data.generated_at).toLocaleString() : 'Unavailable'}
-              </Typography>
-              <Typography color="text.secondary" sx={{ mt: 1 }}>
-                Stored source observations. Loading this page does not make old observations
-                current.
-              </Typography>
-            </Section>
-            <Section title="Incident history">
-              <Typography>
-                Workflow signals are not a complete incident history or proof of phone delivery.
-              </Typography>
-            </Section>
-          </Stack>
-        </Box>
-        <RecordGrid
-          label="Workflow coverage"
-          rows={
-            unavailable || !data
-              ? []
-              : assessment.signals.map((signal) => ({ ...signal, id: signal.name }))
+      <Box sx={{ height: 4 }}>
+        {(snapshot.isFetching || history.isFetching) && (
+          <LinearProgress aria-label="Updating health readings" />
+        )}
+      </Box>
+      {snapshot.fetchStatus === 'paused' && (
+        <Alert severity="warning">
+          You’re offline. Current platform health cannot be verified.
+        </Alert>
+      )}
+      {snapshot.isError && (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" onClick={refresh}>
+              Retry
+            </Button>
           }
-          columns={columns}
-          loading={permitted && (snapshot.isPending || snapshot.isFetching)}
-          unavailable={!permitted ? unavailable : undefined}
-          error={permitted && snapshot.isError && !snapshot.isFetching ? unavailable : undefined}
-          paused={permitted && snapshot.fetchStatus === 'paused'}
-          onRetry={refresh}
-          emptyTitle="No workflow observations"
-          emptyDescription="No observations were returned. This does not establish that the platform is healthy."
-        />
+        >
+          Health readings could not be loaded. This does not mean the app is down.
+        </Alert>
+      )}
+      <Tabs
+        value={tab}
+        onChange={(_, value: HealthSection) => setTab(value)}
+        variant="scrollable"
+        scrollButtons="auto"
+        allowScrollButtonsMobile
+        aria-label="Platform health sections"
+        sx={{ borderBottom: 1, borderColor: 'divider' }}
+      >
+        {sections.map((label, index) => (
+          <Tab key={label} label={label} id={`health-tab-${index}`} aria-controls="health-panel" />
+        ))}
+      </Tabs>
+      <Box
+        ref={panel}
+        id="health-panel"
+        role="tabpanel"
+        aria-labelledby={`health-tab-${tab}`}
+        tabIndex={-1}
+        sx={{ minWidth: 0 }}
+      >
+        {tab === 0 ? (
+          <PlatformHealthOverview
+            checks={checks}
+            loading={loading}
+            failed={snapshot.isError}
+            paused={snapshot.fetchStatus === 'paused'}
+            onOpen={openSection}
+          />
+        ) : tab === 1 ? (
+          <Stack spacing={2}>
+            <Typography color="text.secondary">
+              Unresolved Sentry issues seen in the last 24 hours. Open an issue to investigate.
+            </Typography>
+            <OperationsIssues
+              data={data?.sentry.issues ?? []}
+              loading={loading}
+              failed={snapshot.isError}
+              available={issuesCurrent}
+              problem={sentryProblem}
+              retry={refresh}
+            />
+          </Stack>
+        ) : tab === 2 ? (
+          <Stack spacing={3}>
+            <PlatformHealthDelivery
+              checks={checks.filter(
+                (check) => check.section === 2 && !check.id.startsWith('Recent'),
+              )}
+              loading={loading}
+            />
+            <OperationsHistory
+              data={rows}
+              loading={history.isPending && history.fetchStatus !== 'paused'}
+              failed={history.isError || history.fetchStatus === 'paused'}
+              retry={refresh}
+            />
+          </Stack>
+        ) : tab === 6 ? (
+          <PlatformHealthCoverage
+            checks={checks}
+            data={data}
+            loading={loading}
+            failed={snapshot.isError}
+          />
+        ) : (
+          <Suspense fallback={<TableFrame label={sections[tab]} state="loading" footer={null} />}>
+            <Evidence
+              section={evidenceSections[tab]}
+              data={data}
+              sentryProblem={sentryProblem}
+              historyFailed={history.isError}
+              historyLoading={history.isPending}
+              historyCount={rows.length}
+              loading={loading}
+              failed={snapshot.isError}
+              retry={refresh}
+            />
+          </Suspense>
+        )}
       </Box>
     </Stack>
   );

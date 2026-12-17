@@ -101,6 +101,11 @@ Only the Auth boundary is synthetic; this does not replace hosted project-Auth,
 capacity or physical-device acceptance. The test uses the owned network-disabled
 database room and leaves no synthetic count rows for later cases.
 
+`node scripts/test-platform-progress-database.mts` qualifies the private readiness/
+cleanup cache hook, bounded samples, holds/retries, failure/stale/recovery states,
+permission denial and retaining rollback in the same network-disabled harness.
+The database CI job runs it; hosted qualification remains a separate approved step.
+
 ## Required checks before merging
 
 [Quality gates](../.github/workflows/quality.yml) runs on pull requests, pushes to

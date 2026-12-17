@@ -34,6 +34,12 @@ export function useEmployeeHealth(controller: EmployeeSessionController) {
       snapshot.data?.sentry.observed_at,
       snapshot.data?.generated_at,
       snapshot.data?.workflows?.observed_at,
+      snapshot.data?.progress.readiness.status === 'ready'
+        ? snapshot.data.progress.readiness.observed_at
+        : null,
+      snapshot.data?.progress.cleanup.status === 'ready'
+        ? snapshot.data.progress.cleanup.observed_at
+        : null,
       snapshot.data?.mobile_workflows.checked_at,
     ]
       .filter((x): x is string => !!x)
