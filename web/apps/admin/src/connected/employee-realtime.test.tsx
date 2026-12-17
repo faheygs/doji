@@ -100,6 +100,7 @@ async function fixture(
   const stop = attachEmployeeRealtime(controller, enabled, state, load, healthState);
   stops.push(stop);
   await vi.advanceTimersByTimeAsync(0);
+  await vi.dynamicImportSettled();
   return {
     controller,
     upstream,

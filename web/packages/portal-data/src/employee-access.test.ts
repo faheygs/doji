@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { accessSnapshot, validAccessInput, type AccessInput } from './employee-access';
 import { createEmployeeSession } from './employee-session';
 import { assertEmployeeRead } from './employee-read-policy';
@@ -7,6 +7,15 @@ const input: AccessInput = { action: 'replace', target: teamActor, requestId: te
   expectedVersion: '2026-12-16T10:00:00Z', roles: ['moderator'], reason: 'Synthetic access check' };
 const signal = () => new AbortController().signal;
 describe('atomic employee access', () => {
+  it('keeps the Staging-only command unavailable in the retained connected entry', async () => {
+    vi.stubEnv('MODE', 'connected');
+    try {
+      const client = createEmployeeSession({ independentEmployeeIdentity: true, employeeAccessEnabled: true },
+        { origin: 'https://admin.dojipro.com' });
+      expect(client.employeeAccessEnabled).toBe(false);
+      await expect(client.accessCommand(input, signal())).rejects.toThrow('unavailable');
+    } finally { vi.unstubAllEnvs(); }
+  });
   it('validates replacement, empty-role removal and membership-only payloads', () => {
     expect(validAccessInput(input)).toBe(true);
     expect(validAccessInput({ ...input, roles: [] })).toBe(true);

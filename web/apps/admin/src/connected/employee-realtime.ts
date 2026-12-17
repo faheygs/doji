@@ -5,7 +5,6 @@ import { record } from '../../../../../website/admin-portal/workflow-contracts.m
 import { createHealthHintFilter } from '../../../../../website/admin-portal/health-model.mts';
 import { loadEmployeeRealtimeSdk } from './employee-realtime-sdk';
 import { subscribeEmployeeAccess } from './employee-access-events';
-import { privateAccessSubscriber } from './employee-private-access';
 import { subscribeAnnouncementEvents } from './employee-announcement-events';
 
 export type EmployeeConnection =
@@ -74,11 +73,6 @@ export function attachEmployeeRealtime(
   const current = () =>
     !stopped && controller.getSnapshot().session === initial.session && controller.isFresh();
   const visible = () => current() && document.visibilityState !== 'hidden' && navigator.onLine;
-  const subscribePrivateAccess = privateAccessSubscriber(() => client, initial.operator.user_id,
-    initial.operator.capabilities.operator_manage === true, current, () => {
-      areas.add('team');
-      schedule();
-    });
   function stop() {
     stopped = true;
     abort.abort();
@@ -162,6 +156,13 @@ export function attachEmployeeRealtime(
       return;
     }
     const sdk = await loadSdk();
+    const subscribePrivateAccess = import.meta.env.MODE !== 'connected' && controller.employeeAccessEnabled
+      ? (await import('./employee-private-access')).privateAccessSubscriber(() => client, initial.operator!.user_id,
+        initial.operator!.capabilities.operator_manage === true, current, () => {
+          areas.add('team');
+          schedule();
+        })
+      : async () => {};
     if (!current()) return;
     client = new sdk.Realtime({
       autoConnect: false,

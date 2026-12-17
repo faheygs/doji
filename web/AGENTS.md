@@ -94,6 +94,9 @@ It rejects non-Staging hosts. The protected Pages builder emits only this Stagin
 package, with workflow/recovery/access flags and no production artifact. The old connected
 entry stays independently tested; it is not an alternate workspace destination.
 Signed-in hosted acceptance remains separate from local build success.
+The retained `connected` build mode excludes the redesigned Access command and
+private access subscriber; `moderation-staging` retains both behind the runtime
+flag. Check both artifacts and unchanged budgets when editing this boundary.
 Submitted-Doji tables use the authorized page's `review_state` for assignment-aware
 status, while `status` remains the decision/filter value. Older endpoints retain
 decision-only compatibility; never infer ownership or fetch every row's detail.

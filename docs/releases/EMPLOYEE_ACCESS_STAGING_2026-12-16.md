@@ -234,3 +234,16 @@ coverage budgets), main checks, separately authorized hosted Staging deployment,
 then signed-in hosted acceptance. Local packaged tests and the earlier live Dev
 permission tests do not replace that hosted acceptance. No deployment, production
 change, email, provider change or real employee access change occurred in this review.
+
+### PR packaging correction
+
+PR #122's first web CI run found the retained connected artifact 732 bytes over
+its core allowance. Its entry has no redesigned Access UI, but the shared session
+controller bundled the new command anyway. The documented Vite build-mode boundary
+now excludes that Staging-only implementation and its private subscriber from
+`connected`; Dev and `moderation-staging` retain the feature behind the runtime gate.
+Both artifact tests enforce the intended inclusion/exclusion. No size cap changed.
+Local checks passed at 173.9 KiB sign-in / 499.3 KiB total for the retained entry
+and 164.7 KiB / 493.3 KiB for redesigned Staging, including emitted initialization,
+all five package tests and all four packaged browser tests. Realtime tests await
+dynamic module loading before exercising the same session-revocation assertions.
