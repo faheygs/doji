@@ -72,6 +72,32 @@ test('packaged Staging keeps anonymous visitors at employee login without data r
   expect(result.runtimeErrors).toEqual([]);
 });
 
+test('packaged access saves directly with no reason or dialog and retries the identical selection', async ({ page }) => {
+  const state = await hostedAccessFixture(page);
+  await page.goto(origin + '/#/administration/access');
+  await page.getByRole('link', { name: /Synthetic employee/ }).click();
+  await page.getByRole('checkbox', { name: 'Operations', exact: true }).uncheck();
+  await page.getByRole('checkbox', { name: 'Moderation reviewer', exact: true }).check();
+  state.failSave = true;
+  await page.getByRole('button', { name: 'Update access', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Retry save', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Reason', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Moderation reviewer', exact: true })).toBeDisabled();
+  expect(state.commands).toHaveLength(1);
+  expect(state.commands[0]).toMatchObject({ action: 'replace', roles: ['moderator'], reason: '' });
+  state.failSave = false;
+  await page.getByRole('button', { name: 'Retry save', exact: true }).click();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Moderation reviewer', exact: true })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Operations', exact: true })).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Update access', exact: true })).toBeDisabled();
+  expect(state.commands).toHaveLength(2);
+  expect(state.commands[1]).toEqual(state.commands[0]);
+  expect(state.unexpected).toEqual([]);
+  expect(state.errors).toEqual([]);
+});
+
 test('packaged access supports employee search, group cards, membership and identical retry', async ({ page }) => {
   const state = await hostedAccessFixture(page);
   await page.goto(origin + '/#/administration/access');

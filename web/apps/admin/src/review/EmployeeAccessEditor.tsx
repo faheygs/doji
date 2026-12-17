@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Alert, Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
 import { employeeRoles, type EmployeeRole, type employeeDirectory } from '@doji/portal-data/employee-team';
 import { roleLabels } from '@doji/portal-data/employee-access';
-import type { AccessDraft } from './AccessChangeDialog';
+import type { AccessDraft } from './pendingAccess';
 
-export function EmployeeAccessEditor({ employee, blocked, submit }: {
-  employee: ReturnType<typeof employeeDirectory>[number]; blocked: boolean;
-  submit(draft: AccessDraft, title: string): void;
+export function EmployeeAccessEditor({ employee, blocked, busy = false, submit }: {
+  employee: ReturnType<typeof employeeDirectory>[number]; blocked: boolean; busy?: boolean;
+  submit(draft: AccessDraft): void;
 }) {
   const [draft, setDraft] = useState<{ roles: EmployeeRole[]; version: string } | null>(null);
   const roles = draft?.roles ?? employee.roles;
@@ -27,12 +27,12 @@ export function EmployeeAccessEditor({ employee, blocked, submit }: {
         label={roleLabels[role]} />)}
     </Stack>
     <Stack direction="row" spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
-      <Button variant="contained" disabled={disabled || !changed} onClick={() => submit({
+      <Button variant="contained" loading={busy} disabled={disabled || !changed} onClick={() => submit({
         action: 'replace', target: employee.id, expectedVersion: draft?.version ?? employee.changedAt, roles: [...roles].sort(),
-      }, `Update access for ${employee.name}`)}>Update access</Button>
+      })}>Update access</Button>
       <Button variant="contained" color="error" disabled={blocked || employee.status === 'disabled'} onClick={() => submit({
         action: 'disable', target: employee.id, expectedVersion: employee.changedAt, roles: [],
-      }, `Disable ${employee.name}`)}>Disable employee</Button>
+      })}>Disable employee</Button>
     </Stack>
   </Stack>;
 }

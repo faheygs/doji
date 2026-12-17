@@ -19,7 +19,10 @@ Administration access lives in `src/review/AdministrationAccess.tsx`, the
 `portal-data/employee-access` contract and `employee_access_v1` private SQL overlay.
 `EmployeeGroups`, `EmployeeGroupEditor` and `EmployeeTransferList` provide cards
 and full-page membership editing. `useAccessEmployees` uses the bounded private
-`employee_access_directory_v2` read; `useGroupSave` preserves explicit identical retries.
+`employee_access_directory_v2` read; `useAccessSave` preserves explicit identical retries
+for direct group and access saves. The additive `employee_access_direct_save_v1`
+overlay removes only the private command's minimum reason length; installation is
+separately gated and retains audit records and member-contract isolation.
 The independent employee runtime dispatches atomic replacement and membership
 commands; `employee-private-access.ts` adds scoped hints to the existing socket.
 Groups have no provider/mail integration or permission inheritance. Staging

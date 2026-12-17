@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Autocomplete, Button, List, ListItem, Stack, TextField, Typography } from '@mui/material';
 import type { EmployeeGroup } from '@doji/portal-data/employee-access';
-import type { AccessDraft } from './AccessChangeDialog';
+import type { AccessDraft } from './pendingAccess';
 import { groupPath } from './EmployeeGroups';
 
 export function EmployeeMemberships({ employeeId, groups, blocked, submit }: {

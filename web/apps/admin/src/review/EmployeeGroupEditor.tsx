@@ -3,7 +3,7 @@ import { Alert, Button, Stack, TextField } from '@mui/material';
 import type { employeeDirectory } from '@doji/portal-data/employee-team';
 import type { EmployeeGroup } from '@doji/portal-data/employee-access';
 import { EmployeeTransferList } from './EmployeeTransferList';
-import type { AccessDraft } from './AccessChangeDialog';
+import type { AccessDraft } from './pendingAccess';
 import type { EmployeeSessionController } from '@doji/portal-data/employee';
 import { EmployeeSearchStatus, useAccessEmployees } from './useAccessEmployees';
 

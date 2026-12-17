@@ -37,7 +37,7 @@ export function validAccessInput(v: AccessInput) {
   if (!record(v) || !uuid(v.target) || !uuid(v.requestId) || typeof v.reason !== 'string' ||
     v.reason !== v.reason.trim() || v.reason.length > 1000) return false;
   if (v.action === 'replace' || v.action === 'disable') return (
-    v.reason.length >= 10 && Object.keys(v).sort().join() === 'action,expectedVersion,reason,requestId,roles,target' &&
+    Object.keys(v).sort().join() === 'action,expectedVersion,reason,requestId,roles,target' &&
     typeof v.expectedVersion === 'string' && Number.isFinite(Date.parse(v.expectedVersion)) &&
     Array.isArray(v.roles) && v.roles.length <= 5 && new Set(v.roles).size === v.roles.length &&
     v.roles.every(r => employeeRoles.includes(r)) && (v.action !== 'disable' || v.roles.length === 0)
@@ -51,7 +51,7 @@ export function validAccessInput(v: AccessInput) {
 export function createEmployeeAccessCommand(options: Parameters<typeof createBusinessOwnership>[0]) {
   return async (value: AccessInput, signal: AbortSignal) => {
     const input = structuredClone(value);
-    if (!validAccessInput(input)) throw Error('Check the access change and reason.');
+    if (!validAccessInput(input)) throw Error('Check the access change.');
     const captured = options.state();
     const current = () => {
       signal.throwIfAborted();

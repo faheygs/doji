@@ -20,7 +20,9 @@ describe('atomic employee access', () => {
     expect(validAccessInput(input)).toBe(true);
     expect(validAccessInput({ ...input, roles: [] })).toBe(true);
     expect(validAccessInput({ ...input, action: 'disable', roles: [] })).toBe(true);
-    for (const patch of [{ roles: ['moderator', 'moderator'] }, { action: 'disable' }, { reason: '' }, { expectedVersion: 'bad' }, { extra: true }])
+    expect(validAccessInput({ ...input, reason: '' })).toBe(true);
+    expect(validAccessInput({ ...input, action: 'disable', roles: [], reason: '' })).toBe(true);
+    for (const patch of [{ roles: ['moderator', 'moderator'] }, { action: 'disable' }, { reason: ' ' }, { reason: 'x'.repeat(1001) }, { expectedVersion: 'bad' }, { extra: true }])
       expect(validAccessInput({ ...input, ...patch } as AccessInput)).toBe(false);
     const group: AccessInput = { action: 'create-group', target: teamActor, requestId: teamKey,
       expectedRevision: null, name: 'Test group', members: [teamActor], reason: input.reason };

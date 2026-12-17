@@ -423,8 +423,8 @@ Employee access replacement is one version-checked, idempotent transaction. Omit
 roles are removed; prepared access does not activate pending employees. Disabling
 retains history and last-active-administrator protection. Membership-only groups
 neither grant permissions nor send mail. Each change records actor, time and
-before/after state. Group edits require no reason; access-role changes retain their
-existing reason requirement. Active employees use bounded directory search; exact
+before/after state. Group and employee-access edits save directly without a reason
+prompt or confirmation dialog. Active employees use bounded directory search; exact
 member lookup preserves existing selections beyond the current page.
 Unknown outcomes retain the identical command for explicit
 retry within the current session; automatic reads never execute a change.
