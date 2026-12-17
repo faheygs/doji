@@ -3,8 +3,8 @@
 ## Scope and state
 
 Owner approved Staging installation and Dev qualification on December 17, 2026.
-Source is on `codex/platform-health-experience`, based on reviewed main `f9e885d`.
-The frontend is in employee-login Dev, not merged or deployed to hosted Staging.
+PR #125 merged as `870eb1022dc8baf8d8607f234d9ee4acc0097333` after exact-head checks.
+The frontend is qualified in employee-login Dev and hosted Staging.
 No production, member command, lifecycle timing, evidence-hold, notification or
 provider changes are included. No new service, secret, paid resource or timer.
 
@@ -55,9 +55,39 @@ Source timestamps advanced in the open Dev view without refresh or navigation.
 The existing deferred cleanup receipt remains visible; this monitoring change does
 not claim to repair the pending cleanup item or create another scheduled Doji.
 
+## Hosted acceptance
+
+All four PR jobs passed in run `50144580397`; all four main jobs passed in
+`50147515140`. Staging run `50150219010` built the exact merged package. Its first
+upload succeeded as `e9ef3330-7e1e-40e7-87f0-30aca684193f`, but the immediate
+release-identity assertion failed. A subsequent public read still returned the
+previous source before later reads returned `870eb10`; no assertion was bypassed.
+Independent read-only verification passed release identity, 27 published asset
+hashes, security headers and same-/cross-origin session denials. `robots.txt` has
+Cloudflare-managed additions with the packaged disallow retained; it is not a
+byte-identical asset and was recorded separately.
+
+After inspection, only the failed Staging deploy job was retried with the identical
+package. It completed all verification stages and produced verified deployment
+`ff516c4b-c5f8-4b81-b8ea-ee798d31e7a5`, unchanged configuration hash and package hash
+`917e35a317ff41661d472a96277e4f33e12126cd0036281d68be09dbd3eea89c`.
+The failed first receipt remains retained, not rewritten as success.
+
+The existing hosted employee session restored after loading the release. Backend
+& cleanup displayed the latest closed Doji, next scheduled occurrence, two queued
+media items (one awaiting checks, one protected) and no queued deleted accounts.
+The source time advanced from 13:31:44 to 13:32:45 Mountain without refreshing or
+navigating. The overview's Doji readiness detail action opened the correct panel.
+Historical deferred work stayed visible rather than being labelled completed.
+These are point-in-time observations; monitoring did not delete or repair items.
+Failure/stale/recovery qualification remains the isolated database, rolled-back
+Staging and exact packaged-browser checks above, not a live hosted outage drill.
+No backend reinstall, member action, provider-setting change or production release
+was performed during hosted rollout.
+
 ## Recovery and evidence
 
-Private receipts, exact SQL hashes, original-contract fingerprints and retaining
+Private receipts, published-package verification, exact SQL hashes, original-contract fingerprints and retaining
 rollback are in the operator's OS temporary evidence directory
 `doji-platform-progress-v2-20261217`. It is not a deployment input in Git.
 `qualify-platform-health-staging.mts verify` reads the cache without changing it.
@@ -66,5 +96,7 @@ Do not replay install: it requires absent schemas and exact preflight state.
 Rollback uses `platform_progress_v1.rollback.sql` followed by the separately
 installed readiness inverse. It disables probes, removes the cache hook and
 retains observations, indexes and member data. Cached observations naturally expire;
-the previous frontend remains compatible. Further hosted rollout/production
-promotion requires its own exact-head checks and approval.
+the previous frontend remains compatible. The pre-feature Pages rollback is
+`02d9c82a-540a-4f3e-9f96-c992e90985ac`; the retry receipt's immediate predecessor
+contains the same new source, so use the pre-feature baseline for a feature rollback.
+Production promotion remains unapproved and requires separate qualification.
