@@ -247,3 +247,13 @@ Local checks passed at 173.9 KiB sign-in / 499.3 KiB total for the retained entr
 and 164.7 KiB / 493.3 KiB for redesigned Staging, including emitted initialization,
 all five package tests and all four packaged browser tests. Realtime tests await
 dynamic module loading before exercising the same session-revocation assertions.
+
+### Web tooling security patch
+
+The PR audit identified critical Vite advisory
+[GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7).
+The separate web workspace moves from 8.3.4 to the patched 8.3.7 release, including
+its required Rolldown/PostCSS dependency updates. Root/mobile locks and deployment
+settings are unchanged. The high-severity audit gate passes; nine moderate tooling
+findings remain in the existing ESLint/minimatch and semver dependency chains.
+No blanket audit fix, production deployment or additional service was used.
