@@ -304,9 +304,15 @@ It reuses existing protected collector/portal credentials; no new secret or vend
 Private database gates are enabled only in Staging. Indexed samples cap each queue
 at 100 plus a sentinel within the existing collector deadline; release requires
 isolated permissions, failure/recovery and rollback checks. Rollback disables the
-gates and removes the snapshot hook while retaining evidence. Dev is connected;
-hosted frontend rollout remains pending. See the
+gates and removes the snapshot hook while retaining evidence. Dev and the hosted
+readiness/cleanup frontend are qualified. See the
 [qualification record](releases/PLATFORM_PROGRESS_STAGING_2026-12-17.md).
+The Staging-only `platform_incidents_v1` extension adds independent incident history
+and bounded claim/retry explanations inside that same capture. It uses no new service,
+credential, provider call or alert delivery. Five current signals and 25 history rows
+bound reads; rollback disables only its hook and retains history. Dev is connected;
+its hosted frontend rollout remains pending. See the
+[incident qualification](releases/PLATFORM_INCIDENTS_STAGING_2026-12-17.md).
 
 ## Development, testing and repository services
 

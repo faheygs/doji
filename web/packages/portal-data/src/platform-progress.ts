@@ -1,4 +1,5 @@
 import { record } from '../../../../website/admin-portal/workflow-contracts.mts';
+import { platformIncidents } from './platform-incidents';
 
 const phases = ['scheduled', 'awaiting_activation', 'live', 'elapsed', 'closed'] as const;
 const issues = [
@@ -115,6 +116,7 @@ export function platformProgress(value: unknown) {
   return {
     readiness: readiness(enabled ? value.readiness : fallback),
     cleanup: cleanup(enabled ? value.cleanup : fallback),
+    details: platformIncidents(enabled ? value.details : fallback),
   };
 }
 export type PlatformProgress = ReturnType<typeof platformProgress>;

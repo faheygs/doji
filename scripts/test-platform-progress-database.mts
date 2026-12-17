@@ -32,6 +32,22 @@ try {
   sql(read('supabase/overlays/platform_progress_v1.sql'));
   console.log(sql(read('supabase/tests/platform_progress.sql')));
   assert.equal(fingerprint(), before, 'Existing member and employee functions/grants unchanged');
+  sql(read('supabase/overlays/platform_incidents_v1.sql'));
+  console.log(sql(read('supabase/tests/platform_incidents.sql')));
+  assert.equal(fingerprint(), before, 'Incident collection preserves existing contracts');
+  sql(
+    "insert into platform_incidents_private.incidents(signal,reason,opened_at,last_observed_at) values('cleanup_run','cleanup_failed',now(),now())",
+  );
+  sql(read('supabase/overlays/platform_incidents_v1.rollback.sql'));
+  assert.equal(
+    sql('select count(*) from platform_incidents_private.incidents'),
+    '1',
+    'Rollback retains evidence',
+  );
+  assert.equal(
+    sql("select count(*) from pg_trigger where tgname='zz_platform_incidents_enrich'"),
+    '0',
+  );
   sql(read('supabase/overlays/platform_progress_v1.rollback.sql'));
   assert.equal(sql('select enabled from platform_progress_private.settings'), 'f');
   assert.equal(sql("select count(*) from pg_trigger where tgname='platform_progress_enrich'"), '0');

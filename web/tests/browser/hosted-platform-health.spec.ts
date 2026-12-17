@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { releaseAsset } from './release-asset';
 import { healthFixture, historyFixture } from '../health-fixture';
 import { progressFixture } from '../platform-progress-fixture';
+import { incidentsFixture } from '../platform-incidents-fixture';
 
 const origin = 'https://admin-staging.dojipro.com';
 async function fixture(page: Page, allowed = true) {
@@ -11,6 +12,7 @@ async function fixture(page: Page, allowed = true) {
     fail: false,
     empty: false,
     progressMode: 'ready' as 'ready' | 'failed' | 'stale',
+    incidentMode: 'failed' as 'failed' | 'stale' | 'unavailable' | 'recovered',
     clockOffset: 0,
     reads: 0,
     unexpected: [] as string[],
@@ -63,13 +65,32 @@ async function fixture(page: Page, allowed = true) {
             Date.now() + state.clockOffset - (state.progressMode === 'stale' ? 181000 : 0),
           ).toISOString(),
         );
+        const details = incidentsFixture(
+          new Date(
+            Date.now() + state.clockOffset - (state.incidentMode === 'stale' ? 181000 : 0),
+          ).toISOString(),
+        );
+        if (state.incidentMode === 'recovered') {
+          details.open_signals = [];
+          details.incidents[0]!.ended_reason = 'recovered';
+          details.incidents[0]!.ended_at = details.observed_at;
+          details.last_attempt.outcome = 'succeeded';
+          details.latest.forEach((item) => {
+            item.state = 'passed';
+            item.reason = null;
+          });
+        }
         return json({
           ...value,
           workflows: {
             progress:
               state.progressMode === 'failed'
                 ? { ...progress, cleanup: { status: 'unavailable' } }
-                : progress,
+                : {
+                    ...progress,
+                    details:
+                      state.incidentMode === 'unavailable' ? { status: 'unavailable' } : details,
+                  },
           },
         });
       }
@@ -126,6 +147,45 @@ test('health overview drills into evidence and fits desktop and small screens', 
       page.getByRole('tabpanel').evaluate((element) => element.scrollWidth <= element.clientWidth),
     )
     .toBe(true);
+  expect(state.unexpected).toEqual([]);
+  expect(state.errors).toEqual([]);
+});
+
+test('incident failure, stale data and recovery reconcile without reloading the page', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const state = await fixture(page);
+  await page.goto(origin + '/#/administration/health');
+  await page.getByRole('tab', { name: 'Incidents', exact: true }).click();
+  const region = page.getByRole('region', { name: 'Readiness and cleanup incidents' });
+  await expect(region.getByText('Unresolved', { exact: true })).toBeVisible();
+  await expect(region.getByText(/Cleanup attempt failed · Post media/)).toBeVisible();
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include('[aria-label="Readiness and cleanup incidents"]')
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  for (const mode of ['unavailable', 'stale', 'recovered'] as const) {
+    state.incidentMode = mode;
+    state.clockOffset += 61000;
+    await page.clock.fastForward(61000);
+    await expect(
+      region.getByText(
+        mode === 'unavailable'
+          ? /Incident tracking unavailable/
+          : mode === 'stale'
+            ? /Reading outdated/
+            : /^Recovered /,
+      ),
+    ).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Incidents', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  }
   expect(state.unexpected).toEqual([]);
   expect(state.errors).toEqual([]);
 });

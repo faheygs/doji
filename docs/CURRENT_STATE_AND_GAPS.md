@@ -6,6 +6,15 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Cleanup explanations and independent readiness/cleanup incident tracking are now
+enabled in Staging and connected to employee-login Dev. Database and rolled-back
+Staging rehearsals cover failure, unknown/stale observations, recovery, permissions
+and retaining rollback; packaged browser tests cover automatic reconciliation.
+The hosted frontend remains at PR #125 until a separate reviewed rollout. Exact
+reasons for unclassified pending cleanup work are not yet recorded by the worker.
+Deletion rules, member behavior, emails and production are unchanged. See the
+[incident qualification](releases/PLATFORM_INCIDENTS_STAGING_2026-12-17.md).
+
 Platform Health is qualified in Dev and hosted Staging at PR #125 / main `870eb10`.
 Its overview links attention items and service cards
 to app issues, delivery, backend attempts, incidents and device reports. Coverage
