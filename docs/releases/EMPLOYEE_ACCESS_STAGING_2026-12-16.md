@@ -323,3 +323,40 @@ NULL reasons. No report/business action was executed. Hosted UI still serves
 PR #122; the reviewed frontend update and hosted permission-removal acceptance
 remain required. This verifies Dev against Staging, not hosted UI parity or a
 production release. No production changes, emails or provider changes were made.
+
+### Hosted direct-save acceptance — December 17
+
+PR #123 merged as `4eab59d6abeffb7cfd4616f7268e052c8cf8901c`. All four exact-head
+PR/main jobs passed in runs `50101140479` and `50105417994`. Staging deployment
+`50108446264` attempt 2 completed verification at deployment
+`02d9c82a-540a-4f3e-9f96-c992e90985ac`; release metadata and loaded browser assets
+matched the merged source. Attempt 1 uploaded successfully but failed its immediate
+entrypoint check. Readback subsequently showed the correct source/security headers
+before rerunning only that failed deployment job with the identical package. The
+original failure cause is not proven. Both receipts are retained; the pre-change
+rollback deployment is `ee40e64a-a920-42b2-a81a-8c27fbd47b65`.
+
+On the new hosted artifact, adding/removing synthetic reviewer B updated an untouched
+group tab from one to two to one members without refreshing. The saving tab briefly
+showed a follow-up read error, then reconciled to the saved one-member state without
+another command. The acceptance group retains reviewer A only.
+
+The owner approved a temporary grant to the dedicated test employee. All three
+hosted saves were direct, with no reason field or confirmation dialog:
+
+- 17:10:50 UTC: grant `moderator` and `business_reviewer`.
+- 17:18:33 UTC: remove Moderation while its separately password/MFA-authenticated
+  session displayed RPT-0058. Without refresh or navigation, report content cleared
+  to "Report access is unavailable." Normal subsequent navigation still read the
+  synthetic Business queue and application.
+- 17:19:06 UTC: remove Business while that application remained open. Without
+  refresh or navigation, the workspace cleared to sign-in with "Your employee
+  session ended. Sign in again."
+
+Final bounded read-only verification confirmed roles `[]`, unchanged Gavin/Kedd
+employee/principal fingerprints and unchanged member contracts, grants and policies.
+Each receipt retained the expected actor, timestamp and exact before/after roles
+with no reason; the corresponding shared audit reason is NULL. No report or
+Business workflow command was executed. These results close the scoped hosted
+Access and Groups acceptance gap. No production, member-session, email or provider
+changes occurred; other portal sections remain independently unqualified.

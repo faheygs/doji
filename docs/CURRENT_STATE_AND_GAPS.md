@@ -6,40 +6,27 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
-Administration access/group replacement is installed behind an employee-only
-Staging gate and connected in employee-login Dev. Groups are membership-only:
-no mail/provider integration and no permission inheritance. Isolated SQL/runtime/UI
-checks cover the employee-only paginated search and direct, reason-free group saves.
-Dev uses searchable employee detail pages, group cards and a two-list membership editor;
-audit receipts remain stored without a group-history panel. The private search and
-membership validation upgrade is installed in Staging only.
-The rolled-back Staging install/rollback rehearsal passed. Signed-in
-replacement/removal, membership creation/removal, audit history and stale-edit
-rejection passed. The separately approved Staging Ably `staff:access:*` grant is
-saved; group additions/removals, access replacement/removal and history update
-across open Dev tabs without refreshing. A dedicated employee's real signed-in
-session passed live removal: moderation content disappeared while Business reads
-remained authorized; removing the final role ended the session without refreshing.
-The test employee now has no roles. Gavin and Kedd are unchanged. Business overview
-counts returned a read error although its queue/detail reads worked; that remains
-a separate Business-section gap. This is not
-hosted frontend or production qualification. The Staging-only frontend package now
-enables Access and Groups in source; packaged browser tests cover employee search,
-group creation/membership, failed reads and explicit identical retry. Hosted
-deployment completed from PR #122 / main `c70a0c2` after all four main jobs passed.
-Hosted group creation, member additions/removals and stale-draft protection passed
-across open tabs without refreshing. Hosted employee-session permission removal
-remains pending; the dedicated test employee still has no roles. The follow-up
-direct-save candidate removes access reasons/confirmation without fabricating
-audit text. Its UI and isolated SQL/rollback checks passed. The approved private
-SQL update is installed in Staging after a rolled-back rehearsal and exact rollback
-capture; matching UI is connected in Dev. Five packaged browser tests and web types
-passed. Live direct saves and no-refresh permission removal passed in employee-login
-Dev: removing Moderation cleared the open report while Business remained readable;
-removing Business ended the session. The dedicated employee is role-free, audit
-receipts retain actor/time with no reason, and Gavin/Kedd and member-contract
-fingerprints are unchanged. The reviewed hosted frontend update and hosted
-permission-removal acceptance remain pending. See the
+Administration Access and Groups is qualified in employee-login Dev and hosted
+Staging at PR #123 / main `4eab59d`. Searchable employee detail pages, group cards
+and a two-list membership editor use direct saves without reasons or confirmation
+dialogs. Groups remain membership-only: no emails, provider synchronization or
+permission inheritance. Actor/time audit receipts remain stored; no fabricated
+reason or group-history panel is added. The private SQL update and exact rollback
+were qualified separately and installed in Staging only.
+
+All four exact-head PR/main jobs passed. Hosted deployment verification completed
+on its second attempt; the first upload succeeded but its immediate entrypoint check
+failed. The original failure cause remains unproven and both receipts are retained.
+Hosted group creation, add/remove, stale-draft protection and direct access saves
+passed. In a real password/MFA test session, removing Moderation cleared the open
+report without refreshing while Business remained readable; removing Business
+cleared its open record and ended the session automatically. The dedicated employee
+has no roles. Gavin/Kedd and member-contract fingerprints are unchanged.
+
+Access and Groups' scoped Staging acceptance is complete, not a production release
+or whole-portal qualification. Business overview counts previously returned a read
+error although queue/detail reads worked; that remains a separate Business gap.
+See the
 [access qualification record](releases/EMPLOYEE_ACCESS_STAGING_2026-12-16.md).
 
 Moderation's redesigned employee-login Dev flow is qualified against Staging:
