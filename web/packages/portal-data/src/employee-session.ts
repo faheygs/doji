@@ -207,6 +207,16 @@ export function createEmployeeSession(
     touch: scheduleExpiry,
   };
   return Object.freeze({
+    // The retained connected entry has no redesigned Access UI. Do not ship its
+    // Staging-only command implementation in that independently tested artifact.
+    employeeAccessEnabled: import.meta.env.MODE !== 'connected' && config.employeeAccessEnabled === true,
+    async accessCommand(input: import('./employee-access').AccessInput, signal: AbortSignal) {
+      if (import.meta.env.MODE === 'connected' || config.employeeAccessEnabled !== true) throw Error('Employee access management is unavailable.');
+      const checkpoint = sessionCheckpoint();
+      const { createEmployeeAccessCommand } = await import('./employee-access');
+      checkpoint();
+      return createEmployeeAccessCommand(commandContext)(input, signal);
+    },
     ...({
       decisionRecovery:
         config.moderationRecoveryEnabled === true

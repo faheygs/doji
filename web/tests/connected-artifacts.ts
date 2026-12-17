@@ -22,6 +22,9 @@ assert.ok(
 const scripts = files.filter((file) => file.endsWith('.js'));
 assert.ok(scripts.length > 0);
 const source = scripts.map((file) => readFileSync(new URL(file, assets), 'utf8')).join('\n');
+assert.ok(!scripts.some(file => file.startsWith('employee-access-') || file.startsWith('employee-private-access-')),
+  'Staging-only Access commands and private hints must not ship in the retained connected entry');
+assert.ok(!source.includes('staff:access:'), 'Do not bundle Staging access subscriptions in the retained entry');
 assert.match(source, /https:\/\/admin\.dojipro\.com/);
 assert.match(source, /staff:workflow:/);
 assert.doesNotMatch(

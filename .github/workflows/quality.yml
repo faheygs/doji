@@ -184,6 +184,7 @@ jobs:
           node scripts/test-safety-ownership-database.mts
           node scripts/test-submitted-doji-terminal.mts
           node scripts/test-moderation-closeout-database.mts
+          node scripts/test-employee-access-database.mts
       - run: npm run test:database:repro
       - uses: actions/upload-artifact@v4
         if: always()

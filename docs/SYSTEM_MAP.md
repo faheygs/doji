@@ -15,6 +15,16 @@ preserve original complaints, intake photo evidence, ownership and decision hist
 Their exact installation/rollback evidence is indexed in `docs/releases/README.md`;
 the Pages deployment must never install SQL or redeploy shared/member runtimes.
 
+Administration access lives in `src/review/AdministrationAccess.tsx`, the
+`portal-data/employee-access` contract and `employee_access_v1` private SQL overlay.
+`EmployeeGroups`, `EmployeeGroupEditor` and `EmployeeTransferList` provide cards
+and full-page membership editing. `useAccessEmployees` uses the bounded private
+`employee_access_directory_v2` read; `useGroupSave` preserves explicit identical retries.
+The independent employee runtime dispatches atomic replacement and membership
+commands; `employee-private-access.ts` adds scoped hints to the existing socket.
+Groups have no provider/mail integration or permission inheritance. Staging
+qualification and rollout remain separate from any hosted frontend deployment.
+
 Mobile action feedback uses shared `components/ui/Button.tsx`,
 `InlineFeedback` and `PausedReadFeedback`. `lib/actionFeedback.ts` supplies safe
 action-specific errors; `hooks/useActionIntent.ts` owns account-fenced, memory-only

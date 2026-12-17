@@ -6,6 +6,29 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Administration access/group replacement is installed behind an employee-only
+Staging gate and connected in employee-login Dev. Groups are membership-only:
+no mail/provider integration and no permission inheritance. Isolated SQL/runtime/UI
+checks cover the employee-only paginated search and direct, reason-free group saves.
+Dev uses searchable employee detail pages, group cards and a two-list membership editor;
+audit receipts remain stored without a group-history panel. The private search and
+membership validation upgrade is installed in Staging only.
+The rolled-back Staging install/rollback rehearsal passed. Signed-in
+replacement/removal, membership creation/removal, audit history and stale-edit
+rejection passed. The separately approved Staging Ably `staff:access:*` grant is
+saved; group additions/removals, access replacement/removal and history update
+across open Dev tabs without refreshing. A dedicated employee's real signed-in
+session passed live removal: moderation content disappeared while Business reads
+remained authorized; removing the final role ended the session without refreshing.
+The test employee now has no roles. Gavin and Kedd are unchanged. Business overview
+counts returned a read error although its queue/detail reads worked; that remains
+a separate Business-section gap. This is not
+hosted frontend or production qualification. The Staging-only frontend package now
+enables Access and Groups in source; packaged browser tests cover employee search,
+group creation/membership, failed reads and explicit identical retry. Hosted
+deployment and signed-in acceptance remain pending protected PR/main checks. See the
+[access qualification record](releases/EMPLOYEE_ACCESS_STAGING_2026-12-16.md).
+
 Moderation's redesigned employee-login Dev flow is qualified against Staging:
 reports, removal requests, submitted Dojis, appeals, requester replies, retained
 photo evidence and explicit decision recovery. Fresh employee sign-in restored a

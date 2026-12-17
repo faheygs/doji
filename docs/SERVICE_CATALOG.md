@@ -23,6 +23,24 @@ unchanged bindings and a healthy rollback deployment. Recovery history/evidence
 must survive rollback. Production promotion is held while other portal sections
 remain unfinished; the new artifact contains no production package.
 
+Staging access management reuses that employee runtime, restricted SQL login and
+isolated Ably application. `employee_access_v1` and `employee-access-contracts.mts`
+own atomic role replacement, audit receipts and membership-only groups. Exact
+personal/directory channels reuse the existing outbox relay, at one directory hint
+per membership change and personal plus directory hints per access change. Reads
+remain bounded; no recurring polling, new service, provider account or mail
+integration is enabled. Existing server-secret locations are unchanged. The runtime
+and SQL gates are Staging-only; hosted UI remains separately gated. Disable admission
+and restore the captured runtime for rollback, retaining access outcomes, groups
+and audit receipts. On December 16, separate owner approval added only
+`staff:access:*` to the existing Staging `staging-runtime` key (`eVKl2g.pmnIEA`)
+resource restrictions, preserving capabilities, other resources and key material.
+Fresh access/group hints published on their first attempt and updated open Dev tabs.
+Browser grants remain exact-channel, subscribe-only. Provider rollback removes only
+that added resource after disabling the feature; never revoke the shared Staging key.
+Target-employee session revocation remains a separate acceptance gate. Live evidence is tracked in the
+[access record](releases/EMPLOYEE_ACCESS_STAGING_2026-12-16.md).
+
 First-to-Doji reads and lifetime awards reuse the existing environment-specific Supabase database,
 private winner ledger and standard tier Sparks path; no new service, credential,
 job or push path is added. Source owners are `member_first_doji_v1*` and
@@ -126,6 +144,13 @@ called out below. Account administration belongs to the owner; engineering acces
 is granted per service and environment, never inherited from an admin-portal role.
 
 ## Hosting and product operations
+
+Employee access qualification uses one owner-approved, Dev/Staging-only test identity
+in the existing shared WorkOS employee directory, with no production application grant.
+Its temporary credential is owner-restricted under `%TEMP%/doji-access-session-20261216`.
+No invitation/email integration or new service is enabled. Normal password/MFA and
+existing capacity limits apply; remove its Staging roles after testing while retaining
+audit history. See the [access qualification record](releases/EMPLOYEE_ACCESS_STAGING_2026-12-16.md#dedicated-affected-session-test-identity).
 
 | Service | What Doji uses it for | Dashboard and identifiers | Source or evidence |
 | --- | --- | --- | --- |

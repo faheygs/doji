@@ -17,6 +17,8 @@ const source = sources.join('\n');
 assert.match(source, /admin-staging\.dojipro\.com/);
 assert.match(source, /moderationWorkflowEnabled/);
 assert.match(source, /staff:workflow:/);
+assert.match(source, /employee_access_command_v1/);
+assert.match(source, /staff:access:/);
 assert.doesNotMatch(source, /Impersonate user|Impersonate User|Develop with staging|\/api\/dev\//);
 assert.doesNotMatch(source, /127\.0\.0\.1:4313|DOJI_ADMIN_DEVELOPMENT_TOKEN|doji_admin_development_4313/);
 assert.doesNotMatch(source, /synthetic-password|Initial synthetic report|sb_secret_|service_role_key|supabase\.co\/auth\/v1/);

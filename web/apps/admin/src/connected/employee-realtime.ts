@@ -151,11 +151,18 @@ export function attachEmployeeRealtime(
       abort.signal,
     );
     if (!current()) return;
-    if (!names.length && !accessHints && !operations) {
+    if (!names.length && !accessHints && !operations && !controller.employeeAccessEnabled) {
       onState('unavailable');
       return;
     }
     const sdk = await loadSdk();
+    const subscribePrivateAccess = import.meta.env.MODE !== 'connected' && controller.employeeAccessEnabled
+      ? (await import('./employee-private-access')).privateAccessSubscriber(() => client, initial.operator!.user_id,
+        initial.operator!.capabilities.operator_manage === true, current, () => {
+          areas.add('team');
+          schedule();
+        })
+      : async () => {};
     if (!current()) return;
     client = new sdk.Realtime({
       autoConnect: false,
@@ -172,6 +179,9 @@ export function attachEmployeeRealtime(
             (value) => {
               if (!current()) return callback('Employee session ended.', null);
               callback(null, value);
+              void subscribePrivateAccess(value).catch(() => {
+                if (current()) onState('unavailable');
+              });
               void subscribeHealth(value).catch(() => {
                 if (current()) {
                   healthChannel = 'unavailable';

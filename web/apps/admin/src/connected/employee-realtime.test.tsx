@@ -24,6 +24,8 @@ async function fixture(
   manager = false,
   healthGrant = false,
   healthAttachFails = false,
+  privateAccess = false,
+  accessOnly = false,
 ) {
   vi.useFakeTimers();
   let session = {
@@ -32,6 +34,8 @@ async function fixture(
       ...actor,
       capabilities: {
         ...actor.capabilities,
+        moderation_read: !accessOnly,
+        business_read: accessOnly,
         operations_read: operations,
         operator_manage: manager,
       },
@@ -46,12 +50,15 @@ async function fixture(
       keyName: 'synthetic.key',
       nonce: 'synthetic',
       mac: 'synthetic',
-      capability: healthGrant ? JSON.stringify({ 'staff:health:operations': ['subscribe'] }) : '{}',
+      capability: JSON.stringify({
+        ...(healthGrant ? { 'staff:health:operations': ['subscribe'] } : {}),
+        ...(privateAccess ? { [`staff:access:${actor.user_id}`]: ['subscribe'], ...(manager ? { 'staff:access:directory': ['subscribe'] } : {}) } : {}),
+      }),
       timestamp: Date.now(),
     });
   });
   const controller = createEmployeeSession(
-    { independentEmployeeIdentity: true, staffWorkflowEnabled: true },
+    { independentEmployeeIdentity: true, staffWorkflowEnabled: true, employeeAccessEnabled: privateAccess },
     { origin: 'https://admin.dojipro.com', upstream },
   );
   await controller.restore();
@@ -61,8 +68,8 @@ async function fixture(
   const channelStates = new Map<string, (change: ChannelStateChange) => void>();
   const close = vi.fn();
   const get = vi.fn((name: string) => ({
-    on: (handler: (change: ChannelStateChange) => void) => {
-      channelStates.set(name, handler);
+    on: (handler: ((change: ChannelStateChange) => void) | string, listener?: (change: ChannelStateChange) => void) => {
+      channelStates.set(name, typeof handler === 'string' ? listener! : handler);
     },
     subscribe: async (handler: (message: Message) => void) => {
       const previous = handlers.get(name);
@@ -93,6 +100,7 @@ async function fixture(
   const stop = attachEmployeeRealtime(controller, enabled, state, load, healthState);
   stops.push(stop);
   await vi.advanceTimersByTimeAsync(0);
+  await vi.dynamicImportSettled();
   return {
     controller,
     upstream,
@@ -121,12 +129,17 @@ async function fixture(
         name: 'moderation.employee.access_changed',
         data: { eventId, aggregateId: valid ? actor.user_id : 'invalid' },
       } as Message),
+    privateHint: (directory = false, target = actor.user_id) =>
+      handlers.get(directory ? 'staff:access:directory' : `staff:access:${actor.user_id}`)?.({
+        name: directory ? 'employee.directory.changed' : 'employee.access.changed',
+        data: { aggregateId: target },
+      } as Message),
     revoke: () => {
       session = {
         ...authenticated,
         operator: {
           ...actor,
-          capabilities: { moderation_read: false, operations_read: false, operator_manage: false },
+          capabilities: { moderation_read: false, business_read: false, operations_read: false, operator_manage: false },
         },
       };
     },
@@ -144,6 +157,27 @@ async function fixture(
   };
 }
 describe('employee socket lifecycle', () => {
+  it('business-only private hints recheck access and clear the old cache without a refresh', async () => {
+    const f = await fixture([], true, false, false, false, false, true, true);
+    f.authorize(); await vi.advanceTimersByTimeAsync(0);
+    expect(f.get.mock.calls.map(([name]) => name)).toEqual([`staff:access:${actor.user_id}`]);
+    const previous = f.controller.getSnapshot();
+    previous.cache!.setQueryData(['private-test'], 'protected');
+    f.privateHint(false, caseId); await vi.advanceTimersByTimeAsync(250);
+    expect(f.controller.getSnapshot().session).toBe(previous.session);
+    f.revoke(); f.privateHint(); await vi.advanceTimersByTimeAsync(250);
+    expect(previous.cache!.getQueryData(['private-test'])).toBeUndefined();
+    expect(f.controller.getSnapshot().session).not.toBe(previous.session);
+    expect(f.close).toHaveBeenCalledOnce();
+  });
+  it('directory changes invalidate only team reads and do not repeatedly subscribe', async () => {
+    const f = await fixture(undefined, true, false, true, false, false, true);
+    f.authorize(); await vi.advanceTimersByTimeAsync(0);
+    f.authorize(); await vi.advanceTimersByTimeAsync(0);
+    expect(f.get.mock.calls.filter(([name]) => name === 'staff:access:directory')).toHaveLength(1);
+    f.privateHint(true); await vi.advanceTimersByTimeAsync(250);
+    expect(f.invalidate.mock.calls.map(([filter]) => filter?.queryKey?.[4])).toEqual(['team']);
+  });
   it('retains one health listener across failed attachment and reauthorization', async () => {
     const f = await fixture(undefined, true, true, false, true, true);
     f.connect();

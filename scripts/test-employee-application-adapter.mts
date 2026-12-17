@@ -150,7 +150,7 @@ test('each allowlisted command preserves one SQL call and arguments', async () =
         assert.deepEqual(parse(p[6]), args);
         return true;
       },
-      { monitorHistoryEnabled: true, mobileWorkflowReadsEnabled: true, moderationWorkflowEnabled: true },
+      { monitorHistoryEnabled: true, mobileWorkflowReadsEnabled: true, moderationWorkflowEnabled: true, employeeAccessEnabled: true },
     );
     assert.equal(await a.command(actor, { name, args }, signal()), true);
     assert.equal(count, 1);

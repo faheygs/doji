@@ -405,6 +405,8 @@ test('staging binds the WorkOS realm, SQL project and storage without production
   assert.doesNotThrow(() => fixture({ patch: shared }));
   assert.doesNotThrow(() => fixture({ patch: { ...shared, moderationWorkflowEnabled: true } }));
   assert.doesNotThrow(() => fixture({ patch: { ...shared, moderationRecoveryEnabled: true } }));
+  assert.doesNotThrow(() => fixture({ patch: { ...shared, employeeAccessEnabled: true } }));
+  assert.throws(() => fixture({ patch: { employeeAccessEnabled: true } }));
   assert.throws(() => fixture({ patch: { moderationRecoveryEnabled: true } }));
   assert.throws(
     () => fixture({ patch: { moderationWorkflowEnabled: true } }),

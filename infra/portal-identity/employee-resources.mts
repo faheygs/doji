@@ -28,6 +28,7 @@ export function validEvidence(bucket: unknown, path: unknown) {
   );
 }
 export interface EmployeeResourceConfig<Actor = EmployeeActor> {
+  employeeAccessEnabled?: boolean;
   staffWorkflowEnabled?: boolean;
   healthEventsEnabled?: boolean;
   storageOrigin: string;
@@ -46,6 +47,7 @@ export function createEmployeeResources<Actor = EmployeeActor>(
     healthSummary,
     staffWorkflowEnabled = false,
     healthEventsEnabled = false,
+    employeeAccessEnabled = false,
   }: EmployeeResourceConfig<Actor>,
 ) {
   if (
@@ -123,11 +125,11 @@ export function createEmployeeResources<Actor = EmployeeActor>(
         // Workflow-only reviewers need no moderation grant. This is the current
         // server-authorized employee session, never browser-supplied permissions.
         const operator =
-          staffWorkflowEnabled || healthEventsEnabled
+          staffWorkflowEnabled || healthEventsEnabled || employeeAccessEnabled
             ? await application.authorize(actor, signal)
             : null;
         if (
-          (staffWorkflowEnabled || healthEventsEnabled) &&
+          (staffWorkflowEnabled || healthEventsEnabled || employeeAccessEnabled) &&
           (!record(operator) ||
             !uuid(operator.user_id) ||
             !record(operator.capabilities) ||
@@ -139,7 +141,7 @@ export function createEmployeeResources<Actor = EmployeeActor>(
           record(operator.capabilities) &&
           operator.capabilities.moderation_read === true;
         const capability =
-          staffWorkflowEnabled || healthEventsEnabled
+          staffWorkflowEnabled || healthEventsEnabled || employeeAccessEnabled
             ? {
                 userId: record(operator) ? operator.user_id : null,
                 isAdmin: true,
@@ -190,12 +192,21 @@ export function createEmployeeResources<Actor = EmployeeActor>(
               signal,
             ),
           );
-        if (staffWorkflowEnabled && !channels.length && !operations) throw fail();
+        const accessChannels = employeeAccessEnabled
+          ? await application.command(actor, { name: 'employee_access_channels_v1', args: {} }, signal)
+          : [];
+        const personalAccess = `staff:access:${capability.userId}`;
+        const accessAdmin = record(operator) && record(operator.capabilities) && operator.capabilities.operator_manage === true;
+        if (!Array.isArray(accessChannels) || accessChannels.length > 2 ||
+          new Set(accessChannels).size !== accessChannels.length ||
+          !accessChannels.every(c => c === personalAccess || (accessAdmin && c === 'staff:access:directory')) ||
+          (employeeAccessEnabled && !accessChannels.includes(personalAccess))) throw fail();
+        if (staffWorkflowEnabled && !channels.length && !operations && !accessChannels.length) throw fail();
         // Both fresh reads must agree before legacy moderation topics are granted.
         const legacyChannels =
-          (!staffWorkflowEnabled && !healthEventsEnabled) ||
+          (!staffWorkflowEnabled && !healthEventsEnabled && !employeeAccessEnabled) ||
           (moderation && (!staffWorkflowEnabled || channels.includes('staff:workflow:moderation')));
-        if (!legacyChannels && !channels.length && !operations) throw fail();
+        if (!legacyChannels && !channels.length && !operations && !accessChannels.length) throw fail();
         signal.throwIfAborted();
         const request = await signRealtime(
           {
@@ -206,12 +217,19 @@ export function createEmployeeResources<Actor = EmployeeActor>(
                 ? { 'doji:global': ['subscribe'], 'moderation:global': ['subscribe'] }
                 : {}),
               ...Object.fromEntries(channels.map((c) => [c, ['subscribe']])),
+              ...Object.fromEntries(accessChannels.map((c) => [c, ['subscribe']])),
               ...(operations ? { 'staff:health:operations': ['subscribe'] } : {}),
             },
           },
           signal,
         );
         signal.throwIfAborted();
+        // Signing can race revocation. Recheck the original authority before releasing a grant.
+        if (employeeAccessEnabled) {
+          const fresh = await application.authorize(actor, signal);
+          if (!record(fresh) || !record(operator) || fresh.user_id !== operator.user_id ||
+            JSON.stringify(fresh.capabilities) !== JSON.stringify(operator.capabilities)) throw fail();
+        }
         return request;
       }
       // These intermediate authorizations are not standalone browser operations.
