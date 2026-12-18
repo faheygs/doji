@@ -653,6 +653,16 @@ Sentry's bounded unresolved production issue groups are not per-Doji attribution
 crash-free sessions or feature success rates.
 
 The optional exact-occurrence readiness probe is read-only and service-only.
+
+Staging's private `platform_completion_health_v1` hook adds a latest-occurrence,
+100-completion sample to the same health snapshot. It compares existing completion
+Sparks receipts with at most two ledger rows per exact reference; no member writes,
+reward recalculation, event or new timer. Contract drift, unsupported policy and
+failed/stale reads are unverified. Recovery requires an uncapped, fully checked
+sample of the same occurrence; a different occurrence is not recovery evidence.
+Employee/Dev detail reads retain their existing authorization and reconciliation.
+This does not cover speed-band eligibility, bonuses, XP or failed attempts.
+
 Scheduling-time poll cards are not required: activation creates them atomically.
 Only a live poll requires an available shared card. Option inspection is capped;
 oversized sets stay unqualified. Inspection never restores moderated content,

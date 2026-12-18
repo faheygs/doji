@@ -4,6 +4,12 @@ These SQL sources and retaining inverses are used by the local database harness
 and controlled release packaging. They are not documentation drafts and are
 **not an ordered migration directory**.
 
+- `platform_completion_health_v1.sql` adds a private bounded completion/Sparks
+  consistency read to the existing cache. Requires the installed economy-v2 and
+  employee-health contracts. Only Staging is enabled; no member/reward commands
+  change. Its retaining inverse removes the hook/index, not records or awards.
+  See [qualification](../../docs/releases/COMPLETION_HEALTH_STAGING_2026-12-18.md).
+
 - `platform_incidents_v1.sql` extends enabled Staging progress observations with
   independent incident history and bounded cleanup claim/retry explanations.
   Requires `platform_progress_v1`; no member or cleanup commands change. Its

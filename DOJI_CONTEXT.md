@@ -420,6 +420,12 @@ without double-counting; protected media has no inferred cleanup retry date.
 They describe known claim/retry waits;
 they never authorize deletion or invent a reason for unclassified pending work.
 
+Staging also checks bounded server-confirmed completions and completion Sparks
+receipts/ledger consistency for the latest Doji through that same cache. This is
+read-only monitoring, not reward recalculation or compensation. Missing, capped,
+stale and unsupported-policy evidence remains explicit; bonuses, XP, exact
+speed-band eligibility and failed submission attempts are outside this check.
+
 Employee sessions use independent WorkOS password/authenticator proof and opaque
 host cookies. Server permissions are rechecked on reads/commands. Lock, expiry,
 logout and access loss clear protected caches, drafts and session-owned sockets.

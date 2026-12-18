@@ -321,6 +321,17 @@ Staging at PR #127 / main `6282358` are qualified, including automatic employee-
 reconciliation. No production enablement or alert delivery changed. See the
 [incident qualification](releases/PLATFORM_INCIDENTS_STAGING_2026-12-17.md).
 
+The Staging-only `platform_completion_health_v1` addition uses the same private
+collector credentials and authorized cache; no new service or secret. Its source
+owners are `supabase/overlays`, portal-data `completion-health` and admin
+`PlatformCompletionHealth`. It checks up to 100 completion/Sparks records plus an
+overflow sentinel, with indexed receipt/ledger probes inside the existing deadline.
+The database gate is enabled in `ohrcupagdoilkwhecict`; Dev visual acceptance and
+hosted frontend rollout remain separate. Release requires permission, reward
+regression, bounded-load and failure/recovery tests. Rollback disables the hook
+and removes its lookup index, retaining records and awards. See
+[qualification](releases/COMPLETION_HEALTH_STAGING_2026-12-18.md).
+
 ## Development, testing and repository services
 
 The admin release workflow reuses GitHub Actions and existing Cloudflare

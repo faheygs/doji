@@ -2,6 +2,7 @@ import { record, uuid } from '../../../../website/admin-portal/workflow-contract
 import type { EmployeeSessionController } from './employee-session';
 import { workflowSnapshot } from './workflow-health';
 import { platformProgress } from './platform-progress';
+import { completionHealth } from './completion-health';
 import { monitorHistory } from './monitor-history';
 import { mobileWorkflowRead } from '../../../../infra/portal-identity/mobile-workflow-read.mts';
 
@@ -86,6 +87,13 @@ export function healthSnapshot(value: unknown) {
     generated_at: date(value.generated_at),
     health_events_enabled: boolean(value.health_events_enabled),
     workflows: workflowSnapshot(value.workflows),
+    completion: completionHealth(
+      import.meta.env?.MODE === 'connected'
+        ? { status: 'disabled' }
+        : record(value.workflows)
+          ? value.workflows.completion
+          : undefined,
+    ),
     // The retained production entry does not ship the Staging-only progress contract.
     progress:
       import.meta.env?.MODE === 'connected'

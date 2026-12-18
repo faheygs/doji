@@ -2,6 +2,7 @@
 
 ## Administration Staging qualification
 
+- [Completion and reward health](COMPLETION_HEALTH_STAGING_2026-12-18.md)
 - [Device reporting and native photo workflows](DEVICE_REPORTING_STAGING_2026-12-17.md)
 - [Cleanup explanations and incident tracking](PLATFORM_INCIDENTS_STAGING_2026-12-17.md)
 - [Doji readiness and cleanup progress](PLATFORM_PROGRESS_STAGING_2026-12-17.md)
