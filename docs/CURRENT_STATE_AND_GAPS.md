@@ -15,6 +15,8 @@ verification confirmed actual cleanup explanations, incident coverage and automa
 source-time updates without refresh. The separately approved Staging monitoring
 correction now recognizes report-evidence holds as well as moderation holds,
 without double-counting shared holds or suggesting retry dates for held media.
+It merged through PR #129 / main `abe5dbc`; hosted employee verification confirmed
+the corrected counts, no-refresh source updates and ordinary reload recovery.
 Exact reasons for other unclassified pending work are not yet recorded by the worker.
 Deletion rules, member behavior, emails and production are unchanged. See the
 [incident qualification](releases/PLATFORM_INCIDENTS_STAGING_2026-12-17.md).

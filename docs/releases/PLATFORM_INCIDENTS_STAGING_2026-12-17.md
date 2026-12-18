@@ -126,8 +126,34 @@ Platform Health progress and progress-data web tests passed (three files, seven 
 The full root Jest run passed all 329 suites and 5,815 tests; existing React test
 warnings remain. This was not a new coverage-budget run.
 PR #128's main gates passed and its
-documentation-only Staging pipeline skipped package/deploy. This correction's
-source is on `codex/cleanup-hold-reasons`, not yet merged through its own PR.
+documentation-only Staging pipeline skipped package/deploy. The correction merged
+through PR #129 as `abe5dbcdc686ae699d71b7c55537ad19f1771350` after exact-head run
+`50185524923` passed application, coverage, database and web-migration.
+
+Hosted employee acceptance confirmed **two protected, zero awaiting checks, zero
+waiting**. Without page refresh or navigation, the source observation advanced from
+16:41:44 to 16:42:44 Mountain and a newly recorded deferred attempt appeared; the
+evidence remained protected and cleanup was not mislabeled completed. A normal
+reload after merge restored the employee session, overview-to-cleanup navigation,
+connected live updates and the same counts at the 16:57:44 observation. No browser
+console errors were returned. The installed monitoring and unchanged existing
+contract/RLS fingerprints were reverified independently.
+
+Main run `50187884838` passed application, database and coverage on its first
+attempt. Its browser job failed a pre-existing preview-table tooltip contrast check
+at `mock-table-height.spec.ts:99`: Axe measured a dark foreground while the retained
+trace specified white text with an active opacity transition. That suggests a
+transition-timing issue, not a proven permanent contrast fix. Only the failed browser
+job was rerun, without changing source, assertions, budgets or timeouts. Its original
+artifact is retained under `main-web-failure` in the private evidence directory.
+The unchanged retry passed; all four main gates are green on attempt two. The
+tooltip transition remains a test-stability follow-up, not a corrected UI defect.
+
+Staging run `50192258620` succeeded. Packaging and deployment were skipped because
+no frontend/runtime source changed; the separately approved monitoring correction
+was already installed. Hosted Staging retains frontend `6282358` and consumes the
+corrected monitoring contract. The public production release was unchanged at
+`9bf78fe16ef5ed8b30233a9b27675bcde5c6341c` before and after verification.
 
 Private pinned preflight, validation, installation and verification receipts are in
 `C:\Users\gfahe\AppData\Local\Temp\doji-cleanup-holds-20261217`.
