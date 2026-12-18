@@ -526,9 +526,12 @@ both before delivery and after successful posting. A fresh physical iPhone
 failure/retry/restart also delivered upload, submission and feed recovery. Both
 histories updated the already-open Dev portal without refreshing; each synthetic
 account has exactly one completed post. The original discarded iPhone batch is
-not recoverable. Source/PR qualification remains separate from these live checks.
-Member contracts/policies remain unchanged. This is not a production or hosted
-Pages release; see [current qualification](releases/SUBMISSION_REPORTING_STAGING_2026-12-18.md).
+not recoverable. PR #136 merged as `91796a7`; all four PR/main checks passed and
+hosted Staging deployed through run `50374421280`. Signed-in hosted acceptance
+confirmed both recovery histories and automatic reading updates while their
+details remained expanded. Member contracts/policies remain unchanged; no
+production deployment or native build occurred. See
+[qualification and limits](releases/SUBMISSION_REPORTING_STAGING_2026-12-18.md).
 The earlier hosted real-Auth qualification below is historical endpoint evidence.
 Two synthetic accounts exercised all 60 platform/category pairs, identical replay,
 rate limiting and unauthorized/malformed rejection. The bounded server projection

@@ -3,8 +3,8 @@
 Scope: approved reporting correction and authorized failure/recovery history.
 No production deployment, native application builds, reward corrections,
 member command changes, emails or push sends. The owner subsequently approved
-web-only PR checks and a hosted Staging build. Source is under qualification;
-backend installation is not a merge or hosted Pages release.
+web-only PR checks and a hosted Staging build. PR #136 is merged and hosted
+Staging is deployed; the separate installed mobile binaries remain unchanged.
 
 ## Installed boundaries
 
@@ -113,7 +113,37 @@ initialize, and all 11 packaged browser checks pass. The recovery contrast audit
 now waits for the asserted final theme color instead of measuring a transition.
 Full web checks passed (743 tests), as did root typecheck/lint/size/hygiene and
 14 isolated reporting/read/package regressions. Fresh exact-head CI and hosted
-verification remain required; these local checks do not establish deployment.
+verification were separate gates; these local checks did not establish deployment.
+
+## Hosted Staging closeout
+
+PR #136 merged as `91796a7b99e1e8aa0e35a2f5babcdabc45d03d33` after all four
+exact-head checks passed in run `50368629273`. All four main checks passed again
+in `50371818164`, including the 17 independent coverage budgets. The PR coverage
+run included 331 application suites / 5,840 tests and 845 browser tests.
+
+Staging workflow `50374421280` completed package, deployment and verification.
+The public release identity matches the merge commit. Receipt:
+
+- Deployment: `5daf28dc-e178-43bd-991f-b7c8ad332201`.
+- Rollback deployment: `06db0949-7020-4613-997b-a951481ff18f`.
+- Package SHA-256: `81dfe093cfe595196f415aa5dcddc03fb986931e7a0cf77d0f9b1f37015315da`.
+- Configuration remained unchanged; source, security headers, runtime flags and
+  same-origin/cross-origin session checks passed.
+
+Signed-in hosted Staging displays the retained Android 11:37 and iPhone 11:35
+restart-test histories: offline failure, successful upload, successful submission
+and feed display. The abandoned Android attempt remains unrecovered, rather than
+borrowing a later attempt's success. No new member submission or native build was
+needed for hosted acceptance. Private deployment evidence is retained alongside
+the backend rollback records.
+
+After the single initial reload to load the deployed assets, the device-read
+timestamp advanced from **12:48:17 to 12:49:15 Mountain** without Refresh,
+navigation or another reload. Both detailed histories remained expanded and
+live updates stayed connected. This verifies hosted read reconciliation; the
+new failure-to-recovery transitions and restart delivery were exercised earlier
+in native Dev, not repeated against the hosted page.
 
 ## Rollback and evidence
 
