@@ -425,6 +425,10 @@ receipts/ledger consistency for the latest Doji through that same cache. This is
 read-only monitoring, not reward recalculation or compensation. Missing, capped,
 stale and unsupported-policy evidence remains explicit; bonuses, XP, exact
 speed-band eligibility and failed submission attempts are outside this check.
+Staging investigation retains first/last failure and confirmed recovery evidence
+per completion, linked to the exact reward receipt and ledger reference. A new Doji,
+missing record or capped/unverified sample never closes earlier incidents. These
+are read-only observations, not instructions or authority to adjust rewards.
 
 Employee sessions use independent WorkOS password/authenticator proof and opaque
 host cookies. Server permissions are rechecked on reads/commands. Lock, expiry,

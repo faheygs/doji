@@ -3,13 +3,17 @@ import type { CompletionHealth } from '../../../../packages/portal-data/src/comp
 import { progressFresh } from '../../../../packages/portal-data/src/platform-progress';
 import { observation } from '../connected/OperationsTables';
 import { completionChecks } from './completion-health-checks';
+import { CompletionInvestigation } from './CompletionInvestigation';
+import type { CompletionInvestigation as History } from '../../../../packages/portal-data/src/completion-investigation';
 
 export function PlatformCompletionHealth({
   data,
   failed,
+  history,
 }: {
   data: CompletionHealth | undefined;
   failed: boolean;
+  history?: History | undefined;
 }) {
   const current = !failed && data?.status === 'ready' && progressFresh(data.observed_at);
   const checks = completionChecks(failed ? undefined : data, Date.now());
@@ -96,6 +100,7 @@ export function PlatformCompletionHealth({
               : 'Current completion and reward health is not verified.'}
           </Typography>
         )}
+        <CompletionInvestigation data={data} history={history} failed={failed} />
       </Stack>
     </Paper>
   );

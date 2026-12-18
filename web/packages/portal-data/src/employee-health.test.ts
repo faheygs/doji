@@ -10,6 +10,17 @@ import { evaluate } from '../../../../website/admin-portal/health-model.mts';
 import { healthFixture, historyFixture } from '../../../tests/health-fixture';
 
 describe('employee Operations reads', () => {
+  it('keeps completion disabled and excludes investigation in the retained connected entry', () => {
+    vi.stubEnv('MODE', 'connected');
+    try {
+      const parsed = healthSnapshot(healthFixture());
+      expect(parsed.completion).toStrictEqual({ status: 'disabled' });
+      expect(parsed).not.toHaveProperty('completion_investigation');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(healthSnapshot(healthFixture())).toHaveProperty('completion_investigation');
+  });
   it('projects bounded fields and keeps absent, negative and malformed metrics unknown', () => {
     const raw = healthFixture();
     const parsed = healthSnapshot({

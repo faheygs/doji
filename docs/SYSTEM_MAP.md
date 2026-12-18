@@ -240,6 +240,11 @@ consistency read to the snapshot. `completion-health.ts` validates aggregates;
 feeds overview/coverage. `test-completion-health-database.mts` owns isolated
 regression; `qualify-completion-health-staging.mts` pins the tested source, project
 and retaining rollback. No member, reward or frontend polling contract changes.
+`platform_completion_investigation_v1*` extends that scan with fixed-field record
+evidence and private retained incidents. `completion-investigation.ts` validates
+the payload; `CompletionInvestigation` and `CompletionRecordEvidence` render the
+deferred read-only details. Its guarded Staging qualifier pins source and existing
+contracts; the same database runner covers both monitoring generations.
 `lib/submissionJourney.ts` links mobile submission
 steps in the existing diagnostic timeline; it is not an aggregate analytics service.
 It also owns typed post/poll content validation and pre-upload phase attribution.

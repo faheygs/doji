@@ -34,6 +34,15 @@ try {
   const before = fingerprint();
   sql(read('overlays/platform_completion_health_v1.sql'));
   console.log(sql(read('tests/platform_completion_health.sql')));
+  sql(read('overlays/platform_completion_investigation_v1.sql'));
+  sql(read('overlays/platform_completion_investigation_v1.reader.sql'));
+  const setup = read('tests/platform_completion_health.sql').split('savepoint healthy;')[0]!;
+  console.log(sql(setup + read('tests/platform_completion_investigation.sql')));
+  console.log(sql(read('tests/platform_completion_health.sql').replace('begin;', 'begin;update platform_completion_investigation_private.settings set enabled=true;')));
+  sql(read('overlays/platform_completion_investigation_v1.rollback.sql'));
+  assert.equal(sql('select enabled from platform_completion_investigation_private.settings'), 'f');
+  assert.equal(sql("select count(*) from pg_trigger where tgname='zzzz_completion_investigation'"), '0');
+  assert.equal(sql("select pg_get_functiondef('platform_completion_private.read_v1(timestamptz)'::regprocedure)=original_read from platform_completion_investigation_private.settings"), 't');
   console.log(sql(read('tests/sparks_economy_v2.sql')));
   assert.equal(fingerprint(), before, 'Member, reward and employee contracts unchanged');
   sql(

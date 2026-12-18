@@ -27,6 +27,8 @@ assert.ok(!scripts.some(file => file.startsWith('employee-access-') || file.star
 assert.ok(!source.includes('staff:access:'), 'Do not bundle Staging access subscriptions in the retained entry');
 assert.ok(!source.includes('protected for review') && !source.includes('Invalid bounded count'),
   'Do not bundle Staging progress panels or their parser in the retained entry');
+assert.doesNotMatch(source, /Reward receipt missing|Invalid completion evidence|Failure & recovery history/,
+  'Do not bundle Staging investigation panels or their parser in the retained entry');
 assert.match(source, /https:\/\/admin\.dojipro\.com/);
 assert.match(source, /staff:workflow:/);
 assert.doesNotMatch(

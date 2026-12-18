@@ -26,10 +26,15 @@ export default defineConfig(({ mode }) => ({
                 groups: [
                   {
                     name: 'shared-ui',
-                    test: /node_modules\/(?:react(?:-dom)?\/|@emotion\/|@mui\/(?:system|utils|styled-engine|material)\/)/,
-                    // Consolidate frequently shared primitives, not route-only controls.
+                    test:
+                      mode === 'moderation-staging'
+                        ? /node_modules[\\/]/
+                        : /node_modules\/(?:react(?:-dom)?\/|@emotion\/|@mui\/(?:system|utils|styled-engine|material)\/)/,
+                    // Consolidate initial UI dependencies without eagerly loading route-only controls.
                     // Keep their dependency closure together to preserve initialization order.
-                    minShareCount: mode === 'connected' ? 8 : 2,
+                    ...(mode === 'moderation-staging'
+                      ? { tags: ['$initial'], minShareCount: 1 }
+                      : { minShareCount: 8 }),
                   },
                 ],
               },
