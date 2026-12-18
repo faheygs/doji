@@ -10,6 +10,24 @@ import { evaluate } from '../../../../website/admin-portal/health-model.mts';
 import { healthFixture, historyFixture } from '../../../tests/health-fixture';
 
 describe('employee Operations reads', () => {
+  it('retains submission investigation only in the Staging-capable entry', () => {
+    const raw = {
+      ...healthFixture(),
+      mobile_workflows: {
+        source: 'device_reported', enabled: true,
+        checked_at: new Date().toISOString(), rows: [],
+        submission_history: { enabled: true, limited: false, rows: [] },
+      },
+    };
+    expect(healthSnapshot(raw).mobile_workflows.submission_history?.status).toBe('ready');
+    vi.stubEnv('MODE', 'connected');
+    try {
+      expect(healthSnapshot(raw).mobile_workflows).not.toHaveProperty('submission_history');
+      expect(healthSnapshot(raw).mobile_workflows.status).toBe('ready');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it('keeps completion disabled and excludes investigation in the retained connected entry', () => {
     vi.stubEnv('MODE', 'connected');
     try {

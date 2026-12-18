@@ -260,7 +260,18 @@ member bearer; `mobile_workflow_counts_v1` owns private bounded device counts an
 admission, not authoritative completion/reward evidence. `mobile-workflow-read.mts`
 projects only fixed counts; the employee/development `mobile_workflows_v1` overlays
 and `employee-mobile-workflows.mts` enforce read authority. `OperationsMobile.tsx`
-shows device reports through existing health detail, not a new timer. The mobile
+shows device reports through existing health detail, not a new timer. The
+Staging-only acknowledged path uses `submissionReportQueue.ts`,
+`submissionReportSender.ts`, `submissionReportStorage.ts` and
+`contracts/submissionReporting.ts`. The bounded Staging outbox uses existing
+AsyncStorage and the already-locked pure-JavaScript hash library for local
+account fencing, with no native dependency or service addition. The
+`submission_reporting_v2` overlay owns bounded private receipts/history;
+`submission-history-read.mts` projects authorized failure/recovery evidence and
+`SubmissionHistory.tsx` renders it through the existing health reconciliation.
+It does not alter member submission commands or prove server completion. See
+[qualification and remaining limits](releases/SUBMISSION_REPORTING_STAGING_2026-12-18.md).
+The mobile
 reporter's standalone staging packager excludes other backend handlers. `apiQueryCache.ts` counts fixed read
 families with account fences. The `monitor_incident_history_v1` overlay,
 Worker `monitor-history.ts` and operational-health's same-named Edge adapter own

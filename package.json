@@ -50,6 +50,7 @@
     "test:scale-bursts": "node scripts/load/social-fanout-model.mts --burst-seconds=30 && node scripts/load/social-fanout-model.mts --burst-seconds=60 && node scripts/load/social-fanout-model.mts --burst-seconds=120"
   },
   "dependencies": {
+    "@noble/hashes": "1.8.0",
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@expo-google-fonts/sora": "^0.4.2",
     "@expo/metro-runtime": "~57.0.19",

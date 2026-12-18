@@ -2,6 +2,8 @@
 
 ## Administration Staging qualification
 
+- [Submission failure/recovery reporting](SUBMISSION_REPORTING_STAGING_2026-12-18.md)
+
 - [Completion and reward investigation](COMPLETION_INVESTIGATION_STAGING_2026-12-18.md)
 
 - [Completion and reward health](COMPLETION_HEALTH_STAGING_2026-12-18.md)

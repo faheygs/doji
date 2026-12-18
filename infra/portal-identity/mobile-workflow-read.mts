@@ -1,6 +1,7 @@
 import { validWorkflowPair } from '../../contracts/mobileWorkflowTelemetry.ts';
 import type { WorkflowCount } from '../../contracts/mobileWorkflowTelemetry.ts';
 import { record } from './portal-contracts.mts';
+import { submissionHistoryRead, type SubmissionHistoryRead } from './submission-history-read.mts';
 
 export type MobileWorkflowRow = WorkflowCount & {
   platform: 'ios' | 'android';
@@ -10,11 +11,23 @@ export type MobileWorkflowRead = {
   status: 'disabled' | 'unavailable' | 'ready';
   checked_at: string | null;
   rows: MobileWorkflowRow[];
+  submission_history?: SubmissionHistoryRead;
 };
 const time = (v: unknown) => (typeof v === 'string' && v.length <= 40 ? Date.parse(v) : NaN);
 
-/** Fixed device counts only. No actor/admission hashes or arbitrary database fields escape. */
+/** Fixed counts and optional bounded history; no actor hashes or arbitrary database fields. */
 export function mobileWorkflowRead(value: unknown): MobileWorkflowRead {
+  const counts = mobileWorkflowCountsRead(value);
+  return counts.status === 'ready' && record(value) && 'submission_history' in value
+    ? {
+        ...counts,
+        submission_history: submissionHistoryRead(value.submission_history, time(counts.checked_at)),
+      }
+    : counts;
+}
+
+/** Counts-only consumer keeps the Staging investigation parser out of retained browser builds. */
+export function mobileWorkflowCountsRead(value: unknown): MobileWorkflowRead {
   const empty: MobileWorkflowRead = { status: 'unavailable', checked_at: null, rows: [] };
   if (!record(value) || value.source !== 'device_reported') return empty;
   if (value.enabled === false) return { ...empty, status: 'disabled' };

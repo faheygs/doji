@@ -5,7 +5,10 @@ import { platformProgress } from './platform-progress';
 import { completionHealth } from './completion-health';
 import { completionInvestigation } from './completion-investigation';
 import { monitorHistory } from './monitor-history';
-import { mobileWorkflowRead } from '../../../../infra/portal-identity/mobile-workflow-read.mts';
+import {
+  mobileWorkflowRead,
+  mobileWorkflowCountsRead,
+} from '../../../../infra/portal-identity/mobile-workflow-read.mts';
 
 const text = (v: unknown, limit = 500) => (typeof v === 'string' ? v.slice(0, limit) : null);
 const date = (v: unknown) =>
@@ -110,7 +113,10 @@ export function healthSnapshot(value: unknown) {
           }
         : platformProgress(record(value.workflows) ? value.workflows.progress : undefined),
     monitor_history: monitorHistory(value.monitor_history),
-    mobile_workflows: mobileWorkflowRead(value.mobile_workflows),
+    mobile_workflows:
+      import.meta.env?.MODE === 'connected'
+        ? mobileWorkflowCountsRead(value.mobile_workflows)
+        : mobileWorkflowRead(value.mobile_workflows),
     operational: {
       ...metrics(op, operationalMetrics),
       available: op.available === true,

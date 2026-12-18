@@ -5,8 +5,34 @@ jest.mock('react-native', () => {
 });
 
 type Context = typeof import('../../lib/mobileDiagnosticContext');
+import { validSubmissionReport } from '../../contracts/submissionReporting';
 let context: Context;
 let storage: typeof import('@react-native-async-storage/async-storage').default;
+test('active reporting connects failure and recovery with valid sequence and clears on account change', () => {
+  context.setDiagnosticActor('synthetic-one');
+  const changed = jest.fn();
+  const stop = context.subscribeWorkflowReports(changed);
+  const journey = 'diag:synthetic-submission-12345';
+  context.observeDiagnosticNetwork({ isConnected: false });
+  context.recordSubmissionStep(journey, 'upload', 'started', 0);
+  context.recordSubmissionStep(journey, 'upload', 'failed', 50);
+  const first = context.submissionReportQueue.batch(() => 'wf:synthetic-batch-0001', 'ios', Date.now())!;
+  expect(validSubmissionReport(first, Date.now())).toBe(true);
+  context.submissionReportQueue.acknowledge(first.id);
+  context.observeDiagnosticNetwork({ isConnected: true, isInternetReachable: true });
+  context.recordSubmissionStep(journey, 'upload', 'confirmed', 1000);
+  context.recordSubmissionStep(journey, 'submit', 'confirmed', 1500);
+  context.recordSubmissionStep(journey, 'feed', 'rendered', 1800);
+  const second = context.submissionReportQueue.batch(() => 'wf:synthetic-batch-0002', 'ios', Date.now())!;
+  expect(validSubmissionReport(second, Date.now())).toBe(true);
+  expect(second.observations.map(e => [e.sequence, e.journey, e.outcome])).toEqual([
+    [2, journey, 'confirmed'], [3, journey, 'confirmed'], [4, journey, 'rendered'],
+  ]);
+  expect(changed).toHaveBeenCalled();
+  context.setDiagnosticActor('synthetic-two');
+  expect(context.submissionReportQueue.hasWork()).toBe(false);
+  stop();
+});
 beforeEach(() => {
   jest.clearAllMocks();
   jest.isolateModules(() => {

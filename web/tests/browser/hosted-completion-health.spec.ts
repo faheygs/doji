@@ -168,6 +168,10 @@ test('compiled completion health reconciles failure, stale data and recovery wit
   expect(unexpected).toEqual([]);
   expect(errors).toEqual([]);
   await page.setViewportSize({ width: 760, height: 900 });
+  // Verify the settled recovery color before auditing contrast, not a transition frame.
+  await expect(region.locator('.MuiChip-colorSuccess').last()).toHaveCSS(
+    'background-color', 'rgb(130, 212, 177)',
+  );
   expect(
     (
       await new AxeBuilder({ page })

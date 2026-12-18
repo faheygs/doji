@@ -33,6 +33,8 @@ test('mobile reporting has its own staging-only package, exact egress and bundle
     install({ env: { get: (name: keyof typeof settings) => settings[name] } }, Request, isolated);
     await isolated.fetch(new Request(`${settings.SUPABASE_URL}/auth/v1/user`), {});
     assert.equal(sent.length, 1);
+    await isolated.fetch(new Request(`${settings.SUPABASE_URL}/rest/v1/rpc/record_submission_report_v2`,{method:'POST'}),{});
+    assert.equal(sent.length, 2);
     for (const url of ['https://tvixsmqxotuvyjqzmjla.supabase.co/auth/v1/user', `${settings.SUPABASE_URL}/rest/v1/profiles`, `${settings.SUPABASE_URL}/auth/v1/user?token=private`])
       assert.throws(() => isolated.fetch(new Request(url), {}), /destination rejected/);
     assert.throws(() => install({ env: { get: () => 'production' } }, Request, isolated), /bindings rejected/);
@@ -132,6 +134,7 @@ test('development gateway artifact includes shared resource authorization withou
         (file: string) =>
           file === 'supabase/functions/admin-development/index.ts' ||
           file === 'contracts/mobileWorkflowTelemetry.ts' ||
+          file === 'contracts/submissionReporting.ts' ||
           file.startsWith('infra/portal-identity/'),
       ),
     );

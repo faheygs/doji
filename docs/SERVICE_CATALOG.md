@@ -115,6 +115,20 @@ bearer; service credentials remain in protected Edge configuration. No raw user,
 answer, media, query or error payload enters counts. SQL retains at most 1,440 hourly
 aggregate rows and 65,536 salted admission slots; collisions/rate limits drop
 observations, never block member actions. Data is device-reported and incomplete.
+The approved Staging v2 diagnostic path additionally bounds private retry receipts
+to 65,536 slots and failure/recovery journeys to 4,096 slots with 24 events each.
+The read projects the latest 25 failed journeys received within 30 days; this is
+a read window, not guaranteed deletion at day 30. Actor hashes remain private.
+Approved Staging Dev additionally uses the existing device AsyncStorage for a
+32 KiB, 24-hour diagnostic outbox. Local account fingerprints fence delivery;
+acknowledgement/account change removes saved data. Expired data is never sent
+and is removed on the next runtime wake if the OS suspended expiry cleanup.
+This adds no provider or native module; disabling Dev reporting stops transport.
+Existing Supabase Auth, Edge and secret storage are unchanged; no new provider,
+credential, paid tier or member command is introduced. The retaining rollback
+disables v2 capture and restores the saved reader; captured function packages
+provide independent runtime rollback. Production remains unchanged. See
+[Staging qualification](releases/SUBMISSION_REPORTING_STAGING_2026-12-18.md).
 `buildMobileWorkflowStagingEdge` packages only this function with staging-only
 egress. Employee `mobileWorkflowReadsEnabled` and
 `ADMIN_DEVELOPMENT_MOBILE_WORKFLOW_READS_ENABLED` independently gate the prepared

@@ -50,6 +50,7 @@ export function projectMobileWorkflowHours(value: unknown) {
   }
   return mobileWorkflowRead({
     ...header,
+    ...('submission_history' in value ? { submission_history: value.submission_history } : {}),
     rows: [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, row]) => row),
   });
 }
@@ -84,10 +85,23 @@ export function createEmployeeMobileWorkflows<Actor = EmployeeActor>(
     }
     await authorize(actor, signal);
     const data = projectMobileWorkflowHours(result);
+    const history = data.submission_history;
     return {
       source: 'device_reported',
       enabled: data.status !== 'disabled',
       ...(data.status === 'ready' ? { checked_at: data.checked_at, rows: data.rows } : {}),
+      ...(history
+        ? {
+            submission_history:
+              history.status === 'unavailable'
+                ? null
+                : {
+                    enabled: history.status === 'ready',
+                    limited: history.limited,
+                    rows: history.rows,
+                  },
+          }
+        : {}),
     };
   };
 }

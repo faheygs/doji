@@ -517,6 +517,18 @@ feed-render counts reached Staging. The owner accepted device testing as complet
 the iPhone follow-up batch and separate offline feed check remain evidence limits,
 not proven passes. No new builds or production changes. See
 [device acceptance and limits](releases/DEVICE_REPORTING_STAGING_2026-12-17.md).
+The December 18 approved Staging follow-up installs acknowledged diagnostic
+delivery and bounded submission failure/recovery history. Dev visibly receives
+fresh iPhone and Android failures without refreshing. A controlled Android retry
+also updated the open history through upload, submission and feed recovery.
+The approved 24-hour device outbox passed Android process-stop/restart checks
+both before delivery and after successful posting. A fresh physical iPhone
+failure/retry/restart also delivered upload, submission and feed recovery. Both
+histories updated the already-open Dev portal without refreshing; each synthetic
+account has exactly one completed post. The original discarded iPhone batch is
+not recoverable. Source/PR qualification remains separate from these live checks.
+Member contracts/policies remain unchanged. This is not a production or hosted
+Pages release; see [current qualification](releases/SUBMISSION_REPORTING_STAGING_2026-12-18.md).
 The earlier hosted real-Auth qualification below is historical endpoint evidence.
 Two synthetic accounts exercised all 60 platform/category pairs, identical replay,
 rate limiting and unauthorized/malformed rejection. The bounded server projection

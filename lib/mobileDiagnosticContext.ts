@@ -3,6 +3,8 @@ import { Platform } from 'react-native';
 import { newCommandId } from './idempotency';
 import { safeDiagnosticOperation } from './diagnosticOperations';
 import { SubmissionOutcomeCounts, workflowReadPhase } from './submissionOutcomeCounts';
+import { SubmissionReportQueue } from './submissionReportQueue';
+import { stagingSubmissionReportingEnabled, submissionReportStorage } from './submissionReportStorage';
 
 // Diagnostic correlation only: never reuse auth, push, advertising or hardware IDs.
 const INSTALLATION_KEY = '@doji/diagnostic-installation:v1';
@@ -27,6 +29,19 @@ let network: Network = { type: 'UNKNOWN', connected: 'unknown', reachable: 'unkn
 let networkChanges = 0, lifecycleChanges = 0;
 let timeline: TimelineItem[] = [];
 const submissionCounts = new SubmissionOutcomeCounts();
+export const submissionReportQueue = new SubmissionReportQueue();
+const reportingListeners = new Set<() => void>();
+let reportingSequence = 0;
+export function subscribeWorkflowReports(listener: () => void): () => void {
+  reportingListeners.add(listener);
+  submissionReportQueue.add(submissionCounts.drain(Date.now()));
+  return () => { reportingListeners.delete(listener); };
+}
+function reportingChanged() {
+  if (!reportingListeners.size) return;
+  submissionReportQueue.add(submissionCounts.drain(Date.now()));
+  for (const listener of reportingListeners) listener();
+}
 
 function record(category: string, data: Record<string, Scalar>) {
   if (!native()) return;
@@ -49,9 +64,11 @@ export function initializeDiagnosticInstallation(): Promise<void> {
 
 /** The actor is compared in memory only; it is NEVER returned or transmitted. */
 export function setDiagnosticActor(next: string | null): void {
+  if (native() && stagingSubmissionReportingEnabled()) submissionReportStorage.account(next);
   if (actor === next) return;
   actor = next; session = freshId(); sessionStarted = Date.now(); timeline = [];
   submissionCounts.reset();
+  submissionReportQueue.clear(); reportingSequence = 0;
   record('session', { authenticated: next !== null });
 }
 
@@ -86,6 +103,7 @@ export function observeDiagnosticNetwork(value: { type?: unknown; isConnected?: 
     networkChanges += 1; record('network', { type: next.type, connected: next.connected, reachable: next.reachable });
   }
   network = next;
+  reportingChanged();
 }
 export function recordDiagnosticMemoryWarning(): void { record('memory', { warning: true }); }
 
@@ -102,18 +120,25 @@ export function recordSubmissionStep(id: string, phase: 'validation' | 'upload' 
   outcome: 'started' | 'confirmed' | 'failed' | 'rendered', elapsedMs: number): void {
   if (!native() || !validId(id) || !Number.isFinite(elapsedMs)) return;
   if (phase !== 'validation') submissionCounts.record(phase, outcome === 'failed' ? 'request_failed' : outcome, Date.now());
+  if (reportingListeners.size && phase !== 'validation' && outcome !== 'started') {
+    submissionReportQueue.add([], [{journey:id, sequence:++reportingSequence, phase, outcome,
+      observedAt:Date.now(), elapsedMs:bounded(elapsedMs), offline:network.connected === false || network.reachable === false}]);
+  }
+  reportingChanged();
   record('submission', { journey_id: id, phase, outcome, elapsed_ms: bounded(elapsedMs) });
 }
-/** Separate from Sentry context: aggregate transport/ingestion is not enabled. */
+/** Separate from Sentry context; transport remains explicitly gated by the reporting component. */
 export function submissionOutcomeSnapshot() { return submissionCounts.snapshot(Date.now()); }
 export function takeWorkflowOutcomeCounts() { return submissionCounts.drain(Date.now()); }
 export function recordAvatarUploadOutcome(outcome: 'started' | 'confirmed' | 'request_failed', capturedSession: unknown): void {
   if (native() && diagnosticSessionIsCurrent(capturedSession)) submissionCounts.record('avatar_upload', outcome, Date.now());
+  reportingChanged();
 }
 export function recordWorkflowReadOutcome(operation: unknown, outcome: 'started' | 'confirmed' | 'request_failed', capturedSession: unknown): void {
   if (!native() || !diagnosticSessionIsCurrent(capturedSession)) return;
   const phase = workflowReadPhase(operation);
   if (phase) submissionCounts.record(phase, outcome, Date.now());
+  reportingChanged();
 }
 export function mobileDiagnosticSnapshot(): Record<string, Scalar> {
   if (!native()) return {};
