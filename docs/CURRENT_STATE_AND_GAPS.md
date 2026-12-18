@@ -481,8 +481,17 @@ staging Worker/SQL/Edge reporting path is enabled and verified at `6632592` afte
 the workerd transport correction passed all four CI jobs and security. See the
 [acceptance and rollback](releases/README.md#november-4-staging-monitor-reporting).
 Staging employee/development read bridges and runtimes are installed and verified;
-their history/device-read flags are enabled. Mobile capture remains off. Its staging
-ingestion endpoint is deployed and disabled after hosted real-Auth qualification.
+their history/device-read flags are enabled. Staging Edge/SQL mobile capture is now
+enabled for approved December 17 device qualification; explicit Dev opt-in is required.
+The deployed reporting package matches reviewed main `64d4c86`. Both platforms'
+real read counts reached employee-login Dev. Offline photo failure, explicit retry
+and feed display passed on the owner's iPhone and Android emulator, with one
+completed photo post per account. Android upload failure/recovery, submission and
+feed-render counts reached Staging. The owner accepted device testing as complete;
+the iPhone follow-up batch and separate offline feed check remain evidence limits,
+not proven passes. No new builds or production changes. See
+[device acceptance and limits](releases/DEVICE_REPORTING_STAGING_2026-12-17.md).
+The earlier hosted real-Auth qualification below is historical endpoint evidence.
 Two synthetic accounts exercised all 60 platform/category pairs, identical replay,
 rate limiting and unauthorized/malformed rejection. The bounded server projection
 matched those counts. Temporary Email sign-in and Edge/SQL capture were restored off;

@@ -124,16 +124,22 @@ query timer is added. Staging read bridges and runtime flags are enabled; bounde
 synthetic SQL acceptance rolled back all fixtures. The newer `8249743` staging
 release passed package/receipt and hosted verification; the historical failed
 run's cause remains unknown. See the current staging receipt above.
-Mobile capture and binary release remain gated. The standalone staging ingestion
-endpoint is deployed at reviewed source `2872e18` and disabled after hosted qualification.
+Staging Edge/SQL capture was enabled for the approved December 17 device qualification.
+Its deployed package exactly matches reviewed main `64d4c86`; Dev capture requires
+the explicit `--report-workflows` option. Ordinary Dev and binary profiles stay off;
+production and native builds remain separately gated. The included Free allowance
+was checked before enabling (17,159/500,000 invocations; 0.169/5 GB egress).
+Disable the Edge flag and private SQL setting to stop capture without deleting counts.
+The standalone staging ingestion endpoint was originally deployed at reviewed source `2872e18`.
 The separately approved temporary Email provider allowed two synthetic real-Auth
 accounts to exercise both platform batches, replay/rate/authorization checks and the
 bounded server projection. Email sign-in and both capture gates were restored off;
 public signup/anonymous sign-in stayed off. The accounts and synthetic counts were
 removed; original contracts/identities and zero counters were verified.
 Existing secret digests and ten unrelated function code hashes are unchanged.
-The new non-secret `MOBILE_WORKFLOW_REPORTING_ENABLED=false` gate is in protected
-staging Edge configuration. Private artifact, baseline, hold and acceptance evidence are under
+The original deployment stored the non-secret reporting gate as false; the current
+December 17 Staging enablement above supersedes that state. Private original
+artifact, baseline, hold and acceptance evidence are under
 `Doji/staging-backend/2026-11-05-mobile-ingestion`, outside Git. Rollback keeps Edge/SQL
 capture disabled and retains the installed endpoint/evidence; no prior endpoint existed.
 See the [capacity and qualification receipt](releases/README.md#november-5-staging-mobile-ingestion-qualification).

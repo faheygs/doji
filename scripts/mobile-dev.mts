@@ -35,6 +35,7 @@ const clientKeys = new Set([
 export function developmentEnvironment(
   config: NodeJS.ProcessEnv,
   inherited: NodeJS.ProcessEnv,
+  reportWorkflows = false,
 ): NodeJS.ProcessEnv {
   // Never forward provider/build credentials or an owner's production .env file.
   for (const key of Object.keys(config)) {
@@ -64,6 +65,11 @@ export function developmentEnvironment(
     EXPO_NO_TELEMETRY: '1',
     DOJI_LOCAL_METRO: 'true',
   });
+  // Explicit local qualification only; ordinary Dev and all build profiles stay unchanged.
+  if (reportWorkflows) {
+    env.EXPO_PUBLIC_WORKFLOW_REPORTING_ENABLED = 'true';
+    env.EXPO_PUBLIC_WORKFLOW_REPORTING_ENVIRONMENT = 'staging';
+  }
   // Metro serves both platforms; EAS_BUILD_PLATFORM belongs to native build setup.
   delete env.EAS_BUILD_PLATFORM;
   return env;
@@ -72,15 +78,20 @@ export function developmentEnvironment(
 export function options(args: string[]) {
   let lan = false;
   let check = false;
+  let reportWorkflows = false;
   let envFile: string | undefined;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--lan') lan = true;
     else if (arg === '--check') check = true;
+    else if (arg === '--report-workflows') reportWorkflows = true;
     else if (arg === '--env-file' && args[i + 1]) envFile = args[++i];
-    else throw Error('Usage: npm run dev:mobile -- [--lan] [--check] [--env-file ABSOLUTE_PATH]');
+    else
+      throw Error(
+        'Usage: npm run dev:mobile -- [--lan] [--check] [--report-workflows] [--env-file ABSOLUTE_PATH]',
+      );
   }
-  return { lan, check, envFile };
+  return { lan, check, reportWorkflows, envFile };
 }
 
 export function externalConfigPath(path: string, root: string): string {
@@ -107,9 +118,15 @@ export function main(args = process.argv.slice(2)) {
     opts.envFile || process.env.DOJI_MOBILE_DEV_ENV_FILE || defaultPath,
     projectRoot,
   );
-  const env = developmentEnvironment(parseEnv(readFileSync(configPath, 'utf8')), process.env);
+  const env = developmentEnvironment(
+    parseEnv(readFileSync(configPath, 'utf8')),
+    process.env,
+    opts.reportWorkflows,
+  );
   console.log(`Doji Dev source: ${projectRoot}`);
-  console.log('Backend: staging only. Push/reporting off. No cloud build or store release.');
+  console.log(
+    `Backend: staging only. Push off. Device reporting ${opts.reportWorkflows ? 'on (explicit test)' : 'off'}. No cloud build or store release.`,
+  );
   console.log(
     opts.lan
       ? 'Metro LAN: use only trusted Wi-Fi; connect your iPhone and emulator to this server.'

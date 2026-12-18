@@ -98,10 +98,38 @@ test('wrong variants, enabled delivery/reporting and provider keys fail closed',
 });
 
 test('LAN is explicit and cloud/tunnel commands cannot be forwarded', () => {
-  assert.deepEqual(options([]), { lan: false, check: false, envFile: undefined });
+  assert.deepEqual(options([]), {
+    lan: false,
+    check: false,
+    reportWorkflows: false,
+    envFile: undefined,
+  });
   assert.equal(options(['--lan', '--check']).lan, true);
+  assert.equal(options(['--report-workflows']).reportWorkflows, true);
   for (const arg of ['--tunnel', '--production', '--env-file', 'build'])
     assert.throws(() => options([arg]), /Usage/);
+});
+
+test('device reporting requires explicit local opt-in and stays isolated to Staging', () => {
+  const inherited = {
+    EXPO_PUBLIC_WORKFLOW_REPORTING_ENABLED: 'true',
+    EXPO_PUBLIC_WORKFLOW_REPORTING_ENVIRONMENT: 'production',
+  };
+  const ordinary = developmentEnvironment(valid, inherited);
+  assert.equal(ordinary.EXPO_PUBLIC_WORKFLOW_REPORTING_ENABLED, 'false');
+  assert.equal(ordinary.EXPO_PUBLIC_WORKFLOW_REPORTING_ENVIRONMENT, undefined);
+  const enabled = developmentEnvironment(valid, inherited, true);
+  assert.equal(enabled.EXPO_PUBLIC_WORKFLOW_REPORTING_ENABLED, 'true');
+  assert.equal(enabled.EXPO_PUBLIC_WORKFLOW_REPORTING_ENVIRONMENT, 'staging');
+  assert.equal(enabled.EXPO_PUBLIC_STAGING_PUSH_ENABLED, 'false');
+  assert.equal(enabled.EXPO_PUBLIC_SUPABASE_URL, valid.EXPO_PUBLIC_SUPABASE_URL);
+  for (const override of [
+    { DOJI_APP_VARIANT: 'production' },
+    { EXPO_PUBLIC_RELEASE_CHANNEL: 'production' },
+    { EXPO_PUBLIC_SUPABASE_URL: 'https://production.invalid' },
+    { EXPO_PUBLIC_WORKFLOW_REPORTING_ENVIRONMENT: 'production' },
+  ])
+    assert.throws(() => developmentEnvironment({ ...valid, ...override }, {}, true));
 });
 
 test('local settings must resolve outside the repository', () => {

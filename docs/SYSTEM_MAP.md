@@ -259,11 +259,15 @@ adds its staging-persona equivalent. `OperationsIncidents.tsx` and portal-data's
 `monitor-history.ts` render/project bounded history in the existing health read;
 evidence/coverage views share the deferred backend bundle. The separately approved
 Worker/SQL/Edge reporting and employee/development read paths are enabled in staging;
-mobile capture and ingestion remain off. The standalone staging ingestion endpoint
-is deployed disabled after real-Auth synthetic qualification of both platforms,
+Staging mobile ingestion is enabled for separately approved device qualification.
+`scripts/mobile-dev.mts --report-workflows` explicitly opts a Dev session into
+Staging counts; ordinary Dev and binary profiles remain off. The deployed endpoint
+matches reviewed main; earlier real-Auth qualification covered both platforms,
 all 60 categories, replay/rate/authorization fences and the server projection.
-Temporary sign-in/capture were restored off and test accounts/counts removed;
-mobile binaries and the hosted enabled-count display remain unqualified.
+`scripts/qualify-device-reporting-staging.mts` verifies the exact Staging binding,
+unchanged contracts/permissions and retaining gate rollback. Native builds and
+the hosted enabled-count display still require separate qualification. See
+[device acceptance](releases/DEVICE_REPORTING_STAGING_2026-12-17.md).
 The staging UI uploaded, but its workflow's
 post-deployment verification failed; the newer `8249743` staging run passed exact
 artifact/receipt and hosted acceptance. The original failure cause remains unknown.
