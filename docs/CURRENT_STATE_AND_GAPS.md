@@ -6,6 +6,19 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+The approved Staging-only completion/reward monitor is enabled in the existing
+health cache. It checks a bounded latest-Doji sample against completion Sparks
+receipts and ledger entries, without changing member commands or reward calculations.
+Local and rolled-back Staging failure/recovery/permission/rollback tests passed;
+the ordinary collector is returning real readings. Signed-in Dev showed 2 confirmed
+completions, 2 matched rewards and 30 Sparks; its source timestamp advanced without
+reload, navigation or manual refresh. Failure/stale/recovery states passed isolated
+tests; no reward failures were introduced into the live member data.
+Exact speed-band eligibility, bonuses, XP and failed attempts remain unmeasured.
+Approved web-only packaging and its 11 browser tests passed; hosted frontend release
+is pending. No native builds or production changes were made. See
+[qualification and remaining gates](releases/COMPLETION_HEALTH_STAGING_2026-12-18.md).
+
 Cleanup explanations and independent readiness/cleanup incident tracking are now
 enabled in Staging and connected to employee-login Dev. Database and rolled-back
 Staging rehearsals cover failure, unknown/stale observations, recovery, permissions

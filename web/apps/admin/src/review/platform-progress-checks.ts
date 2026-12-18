@@ -1,6 +1,7 @@
 import type { EmployeeHealth } from '@doji/portal-data/employee-health';
 import { progressFresh } from '../../../../packages/portal-data/src/platform-progress';
 import type { HealthCheck } from './platform-health-model';
+import { completionChecks } from './completion-health-checks';
 
 export function progressChecks(data: EmployeeHealth | undefined, now: number): HealthCheck[] {
   const ready = data?.progress.readiness,
@@ -94,5 +95,6 @@ export function progressChecks(data: EmployeeHealth | undefined, now: number): H
         'Recorded failures and confirmed recoveries. Missing readings never confirm recovery.',
       observedAt: details?.status === 'ready' ? details.observed_at : null,
     },
+    ...completionChecks(data?.completion, now),
   ];
 }

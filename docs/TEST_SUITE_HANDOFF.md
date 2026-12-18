@@ -106,6 +106,12 @@ cleanup cache hook, bounded samples, holds/retries, failure/stale/recovery state
 permission denial and retaining rollback in the same network-disabled harness.
 The database CI job runs it; hosted qualification remains a separate approved step.
 
+`node scripts/test-completion-health-database.mts` uses the same network-disabled
+harness for completion/reward consistency, bounded reads, unknown policy, timeout,
+failure/recovery and retaining rollback. It also runs the unchanged economy-v2
+regression and fingerprints existing member/reward/employee functions and grants.
+Its separate Staging qualifier rehearses all fixture writes in a rolled-back transaction.
+
 ## Required checks before merging
 
 [Quality gates](../.github/workflows/quality.yml) runs on pull requests, pushes to

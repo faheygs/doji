@@ -234,6 +234,12 @@ checks existing contracts, and qualifies a retaining rollback before enablement.
 recognize existing report-evidence holds. Its paired inverse restores exact saved
 definitions; `qualify-cleanup-holds-staging.mts` pins Staging and rehearses the
 synthetic regression and rollback before installation. Cleanup commands are unchanged.
+`platform_completion_health_v1` adds an independent bounded completion/Sparks
+consistency read to the snapshot. `completion-health.ts` validates aggregates;
+`PlatformCompletionHealth` owns the deferred MUI view and `completion-health-checks`
+feeds overview/coverage. `test-completion-health-database.mts` owns isolated
+regression; `qualify-completion-health-staging.mts` pins the tested source, project
+and retaining rollback. No member, reward or frontend polling contract changes.
 `lib/submissionJourney.ts` links mobile submission
 steps in the existing diagnostic timeline; it is not an aggregate analytics service.
 It also owns typed post/poll content validation and pre-upload phase attribution.

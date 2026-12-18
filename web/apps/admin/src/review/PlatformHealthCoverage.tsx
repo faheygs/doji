@@ -20,7 +20,10 @@ import type { HealthCheck } from './platform-health-model';
 
 const gaps = [
   ['Accounts & profiles', 'Successful sign-in, signup, session renewal and profile saves.'],
-  ['Participation & rewards', 'Confirmed submissions, reward accuracy and participation on members’ devices.'],
+  [
+    'Participation & rewards',
+    'Failed attempts, exact speed-band eligibility, bonuses and XP. Completion Sparks checks are bounded to the latest Doji.',
+  ],
   ['Feed & media', 'Upload completion, image display and feed loading on members’ devices.'],
   [
     'Infrastructure & delivery',
