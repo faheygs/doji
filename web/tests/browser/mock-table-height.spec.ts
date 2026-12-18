@@ -93,6 +93,10 @@ test('all mock tables fill the viewport with equal columns in both themes', asyn
       await expect(grid.getByRole('checkbox')).toHaveCount(0);
       await expect(page.getByRole('combobox', { name: 'Rows per page:' })).toHaveText('20');
       await expect(page.getByRole('button', { name: 'Filters', exact: true })).toHaveCount(0);
+      // Routing can leave the pointer over a new grid menu while its tooltip fades in.
+      // Scan the settled page here; tooltips have a separate explicit hover check below.
+      await page.mouse.move(0, 0);
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
       expect(
         (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
           .violations,
@@ -102,6 +106,35 @@ test('all mock tables fill the viewport with equal columns in both themes', asyn
         animations: 'disabled',
       });
     }
+  }
+});
+
+test('native grid menu tooltip has readable contrast after its entrance transition', async ({
+  page,
+}) => {
+  for (const theme of ['Light', 'Dark']) {
+    await page.goto(base + '/employee/settings');
+    await page.getByRole('button', { name: theme, exact: true }).click();
+    await page.goto(base + '/moderation/my-work');
+    const header = page.getByRole('columnheader').first();
+    await header.hover();
+    await header.getByRole('button', { name: 'Record ID column menu', exact: true }).hover();
+    const tooltip = page.getByRole('tooltip', { name: 'Menu', exact: true });
+    await expect(tooltip).toBeVisible();
+    await expect
+      .poll(() =>
+        tooltip.evaluate((element) =>
+          element
+            .getAnimations({ subtree: true })
+            .every((animation) => animation.playState === 'finished'),
+        ),
+      )
+      .toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).include('[role="tooltip"]').analyze()).violations,
+    ).toEqual([]);
+    await page.mouse.move(0, 0);
+    await expect(tooltip).toHaveCount(0);
   }
 });
 test('native footer pages rows without custom pagination state', async ({ page }) => {

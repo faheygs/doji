@@ -68,6 +68,12 @@ browser tests passed, including completion failure, stale source and recovery wi
 reload, accessibility, denied access and existing workflow regressions. Temporary
 packages were removed by the test harness. Hosted deployment is still pending.
 
+The first PR run passed application, database and coverage but caught a transient
+contrast reading on an existing grid tooltip during its entrance animation. The
+table scan now dismisses incidental hover content and separately tests the native
+menu tooltip after its transition in both themes. All five focused table tests
+passed locally; no theme, product behavior or accessibility rule was changed.
+
 Private preflight/source hashes, rehearsal, installation, rollback and live cache receipts:
 `%LOCALAPPDATA%/Temp/doji-completion-health-20261218`. These contain no credentials.
 
