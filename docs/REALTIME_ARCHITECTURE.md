@@ -662,6 +662,14 @@ failed/stale reads are unverified. Recovery requires an uncapped, fully checked
 sample of the same occurrence; a different occurrence is not recovery evidence.
 Employee/Dev detail reads retain their existing authorization and reconciliation.
 This does not cover speed-band eligibility, bonuses, XP or failed attempts.
+The Staging investigation extension adds fixed-field evidence from the same
+bounded scan, not a second member query per browser request. The existing capture
+retains first/last failure and recovery evidence per occurrence/completion/issue;
+recurrence opens a new history entry. Reads expose up to 25 unresolved/recent
+incidents and explicitly mark truncation. Changed occurrences, stale/replayed reads,
+missing records and capped/unverified samples never establish recovery. No new
+channel, timer or member write; rollback restores the captured reader and preserves
+history. Employee Operations/MFA and local persona authorization remain unchanged.
 
 Scheduling-time poll cards are not required: activation creates them atomically.
 Only a live poll requires an available shared card. Option inspection is capped;

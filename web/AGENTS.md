@@ -154,8 +154,10 @@ retry executes the original saved key. Failed reads block actions, permission/se
 changes fence results, and confirmed receipts do not generate a new decision.
 Do not enable another environment without its package, capacity and live qualification.
 Connected artifacts retain the unchanged sign-in/core/feature/total budgets.
-Shared-UI chunk grouping must preserve recursive dependencies and deferred routes;
-run the emitted-module initialization check as well as source tests and a real
+Shared-UI chunk grouping must preserve recursive dependencies and deferred routes.
+Staging consolidates only initial-entry dependencies; route-only controls and
+investigation views remain deferred. The retained connected build keeps its own grouping.
+Run the emitted-module initialization check as well as source tests and a real
 browser smoke check. Passing byte limits alone does not prove module startup.
 Do not restore an “Existing portal” link. The connected report view supports information requests, replies and
 documented workflow escalation and version-checked report assignment/reassignment

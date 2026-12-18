@@ -2,6 +2,8 @@
 
 ## Administration Staging qualification
 
+- [Completion and reward investigation](COMPLETION_INVESTIGATION_STAGING_2026-12-18.md)
+
 - [Completion and reward health](COMPLETION_HEALTH_STAGING_2026-12-18.md)
 - [Device reporting and native photo workflows](DEVICE_REPORTING_STAGING_2026-12-17.md)
 - [Cleanup explanations and incident tracking](PLATFORM_INCIDENTS_STAGING_2026-12-17.md)

@@ -331,6 +331,12 @@ hosted frontend rollout remain separate. Release requires permission, reward
 regression, bounded-load and failure/recovery tests. Rollback disables the hook
 and removes its lookup index, retaining records and awards. See
 [qualification](releases/COMPLETION_HEALTH_STAGING_2026-12-18.md).
+The approved Staging-only investigation extension uses those same credentials,
+cache and Operations authorization. No new service, secret or member write is
+introduced. `platform_completion_investigation_v1*` and portal-data/admin
+`completion-investigation` own bounded linked evidence and retained history.
+Capacity checks and retaining rollback are recorded in the
+[investigation qualification](releases/COMPLETION_INVESTIGATION_STAGING_2026-12-18.md).
 
 ## Development, testing and repository services
 

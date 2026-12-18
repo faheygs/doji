@@ -1,4 +1,5 @@
 import { record, uuid } from '../../../../website/admin-portal/workflow-contracts.mts';
+import { completionRecords } from './completion-investigation';
 
 function date(value: unknown): string {
   if (typeof value !== 'string' || value.length > 50 || !Number.isFinite(Date.parse(value)))
@@ -11,7 +12,7 @@ function count(value: unknown, maximum = 100): number {
     throw Error('Invalid completion count');
   return value;
 }
-/** Aggregate-only projection. Unknown or malformed evidence is never a passing check. */
+/** Unknown or malformed evidence is never a passing check. */
 export function completionHealth(value: unknown) {
   try {
     if (!record(value)) throw Error('Missing completion health');
@@ -28,6 +29,8 @@ export function completionHealth(value: unknown) {
       throw Error('Invalid completion source');
     const result = {
       status: 'ready' as const,
+      event_id: value.event_id as string,
+      records: completionRecords(value.records, count(value.checked)),
       observed_at: date(value.observed_at),
       scheduled_at: date(value.scheduled_at),
       policy: value.policy as 'economy_v2' | 'not_covered',

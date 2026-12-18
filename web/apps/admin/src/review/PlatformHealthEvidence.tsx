@@ -10,7 +10,11 @@ export function PlatformHealthEvidence(props: Parameters<typeof OperationsEviden
       {props.section === 4 && !props.loading && (
         <>
           <PlatformHealthProgress data={props.data} failed={props.failed} />
-          <PlatformCompletionHealth data={props.data?.completion} failed={props.failed} />
+          <PlatformCompletionHealth
+            data={props.data?.completion}
+            history={props.data?.completion_investigation}
+            failed={props.failed}
+          />
         </>
       )}
       {props.section === 5 && !props.loading && (

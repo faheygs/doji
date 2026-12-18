@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { releaseAsset } from './release-asset';
 import { healthFixture } from '../health-fixture';
 import { completionFixture } from '../completion-health-fixture';
+import { investigationFixture } from '../completion-investigation-fixture';
 
 test('compiled completion health reconciles failure, stale data and recovery without reload', async ({
   page,
@@ -10,6 +11,7 @@ test('compiled completion health reconciles failure, stale data and recovery wit
   const origin = 'https://admin-staging.dojipro.com';
   let mode: 'ready' | 'missing' | 'failed' | 'stale' | 'recovered' = 'ready';
   let offset = 0;
+  let failedAt: string | null = null;
   const unexpected: string[] = [],
     errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -58,11 +60,48 @@ test('compiled completion health reconciles failure, stale data and recovery wit
         const completion = completionFixture(
           new Date(at - (mode === 'stale' ? 181000 : 0)).toISOString(),
         );
+        const evidence = investigationFixture(completion.observed_at);
+        const matched = {
+          ...evidence.first,
+          outcome: 'matched',
+          issues: [],
+          ledger: [{ ...evidence.first.ledger[0], amount: 20 }],
+        };
+        const missing = {
+          ...evidence.first,
+          outcome: 'missing_ledger',
+          issues: ['missing_ledger'],
+          ledger: [],
+        };
+        if (mode === 'missing') failedAt = completion.observed_at;
+        const failure = { ...missing, completed_at: failedAt ?? completion.observed_at };
+        const incident = {
+          ...evidence.incident,
+          reason: 'missing_ledger',
+          opened_at: failedAt,
+          last_observed_at: failedAt,
+          first_evidence: failure,
+          last_evidence: failure,
+          recovered_at: mode === 'recovered' ? completion.observed_at : null,
+          recovery_evidence: mode === 'recovered' ? matched : null,
+        };
         return json({
           ...healthFixture(at),
           workflows: {
+            completion_investigation: {
+              ...evidence.history,
+              incidents: failedAt ? [incident] : [],
+            },
             completion: {
               ...completion,
+              records: [
+                mode === 'missing' ? missing : matched,
+                {
+                  ...matched,
+                  participant_id: '99810000-0000-4000-8000-000000000005',
+                  ledger_reference: 'economy_v2:completion:99810000-0000-4000-8000-000000000005',
+                },
+              ],
               ...(mode === 'missing' ? { matched: 1, missing: 1, sparks: 20 } : {}),
               ...(mode === 'recovered'
                 ? { failed_at: completion.observed_at, recovered_at: completion.observed_at }
@@ -86,6 +125,11 @@ test('compiled completion health reconciles failure, stale data and recovery wit
   await page.getByRole('button', { name: 'Details for Completion rewards' }).click();
   const region = page.getByRole('region', { name: 'Completion and reward health' });
   await expect(region.getByText('Reward entries match', { exact: true })).toBeVisible();
+  await region.getByRole('button', { name: 'Affected records (0)' }).click();
+  await region.getByRole('button', { name: 'Failure & recovery history' }).click();
+  await expect(
+    region.getByText('No failures recorded since investigation tracking began.'),
+  ).toBeVisible();
   expect(
     (
       await new AxeBuilder({ page })
@@ -97,8 +141,13 @@ test('compiled completion health reconciles failure, stale data and recovery wit
     mode = next;
     offset += 61000;
     await page.clock.fastForward(61000);
-    if (next === 'missing')
+    if (next === 'missing') {
       await expect(region.getByText(/1 completions have a missing reward/)).toBeVisible();
+      await region.getByRole('button', { name: /Ledger entry missing Completion/ }).click();
+      await expect(region.getByText(investigationFixture().first.account_id)).toBeVisible();
+      await region.getByRole('button', { name: 'Ledger entry missing', exact: true }).click();
+      await expect(region.getByText('Not confirmed')).toBeVisible();
+    }
     if (next === 'failed')
       await expect(
         region.getByText('Current completion and reward health is not verified.'),
@@ -108,6 +157,8 @@ test('compiled completion health reconciles failure, stale data and recovery wit
     if (next === 'recovered') {
       await expect(region.getByText(/^Recovered /)).toBeVisible();
       await expect(region.getByText('Reward entries match', { exact: true })).toBeVisible();
+      await expect(region.getByText(/Recovery confirmed/)).toBeVisible();
+      await expect(region.getByRole('button', { name: 'Close details' })).toBeVisible();
     }
     await expect(page.getByRole('tab', { name: 'Backend & cleanup', exact: true })).toHaveAttribute(
       'aria-selected',
@@ -116,4 +167,12 @@ test('compiled completion health reconciles failure, stale data and recovery wit
   }
   expect(unexpected).toEqual([]);
   expect(errors).toEqual([]);
+  await page.setViewportSize({ width: 760, height: 900 });
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include('[aria-label="Completion and reward health"]')
+        .analyze()
+    ).violations,
+  ).toEqual([]);
 });
