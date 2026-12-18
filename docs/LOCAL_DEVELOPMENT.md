@@ -215,7 +215,10 @@ a public tunnel or broad firewall rule. Firewall/security prompts require the ow
 and the owner's iPhone, with no Metro dependency. iOS provisioning must include
 only the approved owner's device, not the existing TestFlight tester group.
 Production retains its separate app identity, data, signing and release approval.
-The launcher does not build, submit, enable push/reporting or change a backend.
+The launcher does not build, submit, enable push or change a backend. Reporting is
+off by default; after separate Staging collection approval and endpoint qualification,
+`npm run dev:mobile -- --lan --report-workflows` enables counts in that Dev session
+only. Omit the option on restart to stop local collection; build profiles stay unchanged.
 See [mobile staging gates](MOBILE_STAGING.md#cicd-and-release-gates) before builds.
 The local-only Metro watcher excludes retained agent worktrees and generated
 evidence/output, without deleting them or changing production bundling. Old generated
