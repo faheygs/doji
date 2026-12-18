@@ -5,7 +5,7 @@
 Approved for Dev and hosted Staging only. Extends the installed completion-health
 monitor; no member commands, reward calculations/corrections, permissions, jobs,
 notifications, native builds or production changes. Hosted frontend acceptance
-follows the protected PR and Staging-only deployment.
+passed after the protected PR and Staging-only deployment.
 
 `platform_completion_investigation_v1.sql` and `.reader.sql` are additive private
 monitoring overlays. The same 100-record sample supplies fixed completion/account
@@ -49,8 +49,8 @@ and recent incidents with explicit truncation; older evidence remains retained.
 - Root typecheck/lint and source-size/hygiene checks passed, as did separate web
   typecheck/lint. The focused 28-test run passed, including the existing report
   test that timed out in the earlier concurrent full-suite run.
-- The complete sequential web run passed all 737 tests across 141 files without
-  increasing timeouts. Final read-only Staging verification at 16:13:46 UTC
+- The final committed-source sequential web run passed all 739 tests across 141
+  files without increasing timeouts. Read-only Staging verification at 16:29:44 UTC
   confirmed both completion and investigation evidence remain available.
 
 ## Web package qualification
@@ -65,7 +65,9 @@ The normal release packager now passes at 508.8 KiB total and 163.0 KiB sign-in
 (limits remain 509/180 KiB). It also passes emitted-module initialization; artifact
 checks explicitly reject investigation content in the initial chunks. The earlier
 rejected candidate was used only for intercepted UI diagnostics and was removed.
-Hosted rollout and live acceptance remain pending the exact-head PR/main checks.
+PR [#134](https://github.com/faheygs/doji/pull/134) merged as
+`5007d4437128290af53cbd0a24fb68a8159a6d9b`. All four exact-head PR and main gates
+passed, including the 17 independent coverage budgets.
 
 The separately approved build-only exclusion preserves the retained connected
 entry's exact disabled completion result and omits the new investigation property.
@@ -73,6 +75,27 @@ Its artifact checks now reject the Staging parser as well as investigation panel
 the retained package passes at 499.3 KiB total and 173.9 KiB sign-in. Focused parser,
 projection and UI tests passed, including an explicit connected-mode regression.
 This does not deploy or enable anything in production.
+
+## Hosted Staging
+
+[Staging run 50344881893](https://github.com/faheygs/doji/actions/runs/50344881893)
+deployed that exact source and package. The initial upload completed, but its
+immediate entrypoint check failed. Inspection retained the first receipt and
+confirmed the public release and entrypoint matched before retrying only the
+failed deployment job. Attempt 2 passed every release/security/session check;
+deployment `06db0949-7020-4613-997b-a951481ff18f` is verified. The pre-change rollback
+deployment is `3f2f5238-8a67-4ac8-9ffb-6571f4584fd8`; the retry's previous deployment
+is already the same new package, not the pre-change rollback target.
+
+Signed-in hosted Backend & cleanup shows two confirmed completions, two matched
+rewards and 30 completion Sparks, with zero affected records and no failures
+recorded since investigation capture began. This is real Staging cache data,
+not fixture substitution; live reward failures were not manufactured.
+The completion source time advanced from 10:07:45 to 10:08:45 Mountain on December
+18 without Refresh or navigation; both investigation accordions remained open.
+No browser errors were recorded. Failure/stale/recovery and populated incident
+details were verified in the isolated database and intercepted package tests,
+not by changing hosted member rewards.
 
 Private source-hashed receipts and retaining inverse:
 `C:\Users\gfahe\AppData\Local\Temp\doji-completion-investigation-20261218`.
