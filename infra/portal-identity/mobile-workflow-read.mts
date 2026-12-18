@@ -15,8 +15,19 @@ export type MobileWorkflowRead = {
 };
 const time = (v: unknown) => (typeof v === 'string' && v.length <= 40 ? Date.parse(v) : NaN);
 
-/** Fixed device counts only. No actor/admission hashes or arbitrary database fields escape. */
+/** Fixed counts and optional bounded history; no actor hashes or arbitrary database fields. */
 export function mobileWorkflowRead(value: unknown): MobileWorkflowRead {
+  const counts = mobileWorkflowCountsRead(value);
+  return counts.status === 'ready' && record(value) && 'submission_history' in value
+    ? {
+        ...counts,
+        submission_history: submissionHistoryRead(value.submission_history, time(counts.checked_at)),
+      }
+    : counts;
+}
+
+/** Counts-only consumer keeps the Staging investigation parser out of retained browser builds. */
+export function mobileWorkflowCountsRead(value: unknown): MobileWorkflowRead {
   const empty: MobileWorkflowRead = { status: 'unavailable', checked_at: null, rows: [] };
   if (!record(value) || value.source !== 'device_reported') return empty;
   if (value.enabled === false) return { ...empty, status: 'disabled' };
@@ -59,8 +70,5 @@ export function mobileWorkflowRead(value: unknown): MobileWorkflowRead {
     status: 'ready',
     checked_at: value.checked_at as string,
     rows: [...rows.values()],
-    ...('submission_history' in value
-      ? { submission_history: submissionHistoryRead(value.submission_history, checked) }
-      : {}),
   };
 }

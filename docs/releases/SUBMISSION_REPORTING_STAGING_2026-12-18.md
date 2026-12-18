@@ -13,7 +13,10 @@ backend installation is not a merge or hosted Pages release.
 - Employee runtime changes are limited to the reporting read/projection modules.
   Captured entry, identity, access, recovery and moderation modules are unchanged.
   Installed employee package SHA-256:
-  `d22fa88fad46eb6ab7c23a2098e0cc60aca884276af206259546123761edd8b3`.
+  `a4e929ecf4f1e810902015b907c16ad688f8eeed0cdb71e5ab261fe9dad68a13`.
+  The final counts-only extraction changed just `mobile-workflow-read.mts` from
+  the preceding captured package; deployed readback matched exactly. Member
+  function/permission fingerprints and retained failure/recovery reads passed again.
 - Dev uses the existing employee-login setup against Staging. Mobile Dev reporting
   is explicitly opted in; installed binaries and production remain unchanged.
 
@@ -95,6 +98,22 @@ The synthetic two-account fixture used an existing grace deadline. The unfinishe
 Android row was marked missed by cleanup and restored to its existing deadline
 only after verifying no post existed. Completed iPhone data and member lifecycle
 rules were not changed. This fixture exception does not qualify normal expiry.
+
+## PR/package checks
+
+PR #136's initial application and database jobs passed; all 17 coverage
+percentage budgets passed. Both failing jobs stopped on existing web artifact
+size limits. The correction excludes Staging history from the retained entry and
+uses Vite's supported Terser minifier with two compression passes for Staging
+only. The dependency is pinned in the separate web lockfile; unsafe transforms,
+browser targets, chunk boundaries and all budgets remain unchanged.
+Local exact packages are 162.8 KiB sign-in / 508.3 KiB total; retained connected
+is 173.9 / 499.3 KiB. Two release-SHA builds emit identical asset bytes, modules
+initialize, and all 11 packaged browser checks pass. The recovery contrast audit
+now waits for the asserted final theme color instead of measuring a transition.
+Full web checks passed (743 tests), as did root typecheck/lint/size/hygiene and
+14 isolated reporting/read/package regressions. Fresh exact-head CI and hosted
+verification remain required; these local checks do not establish deployment.
 
 ## Rollback and evidence
 

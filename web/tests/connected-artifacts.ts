@@ -29,6 +29,8 @@ assert.ok(!source.includes('protected for review') && !source.includes('Invalid 
   'Do not bundle Staging progress panels or their parser in the retained entry');
 assert.doesNotMatch(source, /Reward receipt missing|Invalid completion evidence|Failure & recovery history/,
   'Do not bundle Staging investigation panels or their parser in the retained entry');
+assert.doesNotMatch(source, /Submission failures and recovery|No recovery reported|elapsedMs,journey,observedAt,offline,outcome,phase,sequence/,
+  'Do not bundle the Staging submission investigation panel or parser in the retained entry');
 assert.match(source, /https:\/\/admin\.dojipro\.com/);
 assert.match(source, /staff:workflow:/);
 assert.doesNotMatch(

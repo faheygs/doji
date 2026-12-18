@@ -157,6 +157,8 @@ Connected artifacts retain the unchanged sign-in/core/feature/total budgets.
 Shared-UI chunk grouping must preserve recursive dependencies and deferred routes.
 Staging consolidates only initial-entry dependencies; route-only controls and
 investigation views remain deferred. The retained connected build keeps its own grouping.
+Staging alone uses pinned Terser with two safe compression passes; preserve the
+existing byte budgets and the retained entry's minifier.
 Run the emitted-module initialization check as well as source tests and a real
 browser smoke check. Passing byte limits alone does not prove module startup.
 Do not restore an “Existing portal” link. The connected report view supports information requests, replies and

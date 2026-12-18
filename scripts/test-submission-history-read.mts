@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { submissionHistoryRead } from '../infra/portal-identity/submission-history-read.mts';
 import { createEmployeeMobileWorkflows } from '../infra/portal-identity/employee-mobile-workflows.mts';
-import { mobileWorkflowRead } from '../infra/portal-identity/mobile-workflow-read.mts';
+import { mobileWorkflowRead, mobileWorkflowCountsRead } from '../infra/portal-identity/mobile-workflow-read.mts';
 const checked = Date.parse('2026-12-18T20:00:00Z');
 const failed = new Date(checked - 60000).toISOString();
 const event = {
@@ -67,6 +67,7 @@ test('authorized employee projection survives both server and browser validation
   );
   const value = await read('synthetic', new AbortController().signal);
   assert.deepEqual(mobileWorkflowRead(value).submission_history?.rows, [row]);
+  assert.equal(mobileWorkflowCountsRead(value).submission_history, undefined);
   allowed = false;
   await assert.rejects(() => read('synthetic', new AbortController().signal), { status: 403 });
 });

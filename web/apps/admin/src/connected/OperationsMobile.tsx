@@ -87,7 +87,7 @@ export function OperationsMobile({
           This device-report read is outdated. Retained counts are not a current health check.
         </Alert>
       )}
-      <SubmissionHistory data={data.submission_history} />
+      {import.meta.env.MODE !== 'connected' && <SubmissionHistory data={data.submission_history} />}
       {!data.rows.length ? (
         <Alert severity="info">
           No device reports received in this window. App health cannot be inferred.

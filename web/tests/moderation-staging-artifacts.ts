@@ -19,6 +19,7 @@ assert.match(source, /moderationWorkflowEnabled/);
 assert.match(source, /staff:workflow:/);
 assert.match(source, /employee_access_command_v1/);
 assert.match(source, /staff:access:/);
+assert.match(source, /Submission failures and recovery/);
 assert.doesNotMatch(source, /Impersonate user|Impersonate User|Develop with staging|\/api\/dev\//);
 assert.doesNotMatch(
   source,
