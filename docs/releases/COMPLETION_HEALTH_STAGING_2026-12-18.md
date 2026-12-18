@@ -66,7 +66,7 @@ repository hygiene and whitespace checks passed. The approved Staging web packag
 passed existing byte budgets (167.7 KiB sign-in, 508.6 KiB total). All 11 exact-package
 browser tests passed, including completion failure, stale source and recovery without
 reload, accessibility, denied access and existing workflow regressions. Temporary
-packages were removed by the test harness. Hosted deployment is still pending.
+packages were removed by the test harness. Hosted acceptance is recorded below.
 
 The first PR run passed application, database and coverage but caught a transient
 contrast reading on an existing grid tooltip during its entrance animation. The
@@ -76,6 +76,35 @@ passed locally; no theme, product behavior or accessibility rule was changed.
 
 Private preflight/source hashes, rehearsal, installation, rollback and live cache receipts:
 `%LOCALAPPDATA%/Temp/doji-completion-health-20261218`. These contain no credentials.
+
+## Hosted acceptance
+
+PR [#132](https://github.com/faheygs/doji/pull/132) merged as
+`27c3bf80e233829d3b36df9f31f8f716c6bec8ca`. Application, coverage, database and
+web-migration passed on the exact PR head and on
+[main](https://github.com/faheygs/doji/actions/runs/50239017134).
+The [Staging pipeline](https://github.com/faheygs/doji/actions/runs/50240876536)
+packaged that source and passed deployment verification on attempt 2.
+
+Attempt 1 uploaded successfully and passed cloud configuration/source checks, but
+its immediate public release-identity check failed. Subsequent read-only checks
+passed exact release identity, entrypoint, security headers, packaged runtime
+configuration and same/cross-origin session boundaries. The initial response was
+not retained, so propagation is not a proven cause. Both deployment receipts and
+the exact package are retained with the private qualification evidence; the retry
+used the identical package hash. Original rollback deployment:
+`4cb77f3d-084f-47b7-97d6-dbf0e8b6793a`.
+
+The existing signed-in hosted employee session restored after loading the new
+version. Overview-to-detail navigation showed 2 server-confirmed completions,
+2 matching rewards and 30 completion Sparks. The untouched Backend & cleanup
+panel and summary advanced from 23:36:44 to 23:37:44 America/Denver on December 17,
+without reload, navigation or manual Refresh. Browser inspection reported no
+errors or warnings. No live reward failures were introduced: failure/stale/recovery
+verification remains the isolated database, rolled-back Staging and exact-package
+browser evidence above. Member contracts and permissions matched preflight again.
+This completes the scoped Staging acceptance, not production qualification or
+coverage of the excluded reward types.
 
 ## Recovery
 
