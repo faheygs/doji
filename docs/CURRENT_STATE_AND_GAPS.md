@@ -6,14 +6,14 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
-The approved completion investigation extension is installed in Staging and
-connected to Dev: bounded affected-record evidence and retained first/last failure
-and recovery history, through the existing authorized health cache. Read-only;
-no reward corrections, member changes or production rollout. Database regressions
-and the rolled-back Staging rehearsal passed; current live evidence is two matched
-completions/30 Sparks with no failures. Hosted frontend release is still pending.
-The normal Staging packager now passes at 508.8 KiB total / 163.0 KiB sign-in,
-without raising either budget; initial-only dependency grouping preserves deferred views.
+Completion investigation is verified in Dev and hosted Staging after PR #134:
+bounded affected-record evidence and retained failure/recovery history through
+the authorized health cache. Hosted observations advance without Refresh while
+the investigation sections stay open. No reward corrections, member changes or
+production rollout. All PR/main gates passed; Staging package size remains
+508.8 KiB total / 163.0 KiB sign-in within unchanged budgets. Current live evidence
+is two matched completions/30 Sparks with no failures; failure/recovery paths were
+qualified using isolated tests and a rolled-back Staging rehearsal.
 See [investigation qualification and limits](releases/COMPLETION_INVESTIGATION_STAGING_2026-12-18.md).
 
 The approved Staging-only completion/reward monitor is enabled in the existing
