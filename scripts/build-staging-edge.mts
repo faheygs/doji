@@ -39,7 +39,8 @@ globalThis.fetch = (input, init) => {
   const request = new Request(input, init), url = new URL(request.url);
   if (url.origin !== project || url.username || url.password || url.search || url.hash
     || !(request.method === 'GET' && url.pathname === '/auth/v1/user'
-      || request.method === 'POST' && url.pathname === '/rest/v1/rpc/record_mobile_workflow_counts_v1'))
+      || request.method === 'POST' && ['/rest/v1/rpc/record_mobile_workflow_counts_v1',
+        '/rest/v1/rpc/record_submission_report_v2'].includes(url.pathname)))
     throw Error('Staging telemetry destination rejected');
   return upstream(request, { redirect: 'error' });
 };

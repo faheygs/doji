@@ -1,6 +1,7 @@
 import { validWorkflowPair } from '../../contracts/mobileWorkflowTelemetry.ts';
 import type { WorkflowCount } from '../../contracts/mobileWorkflowTelemetry.ts';
 import { record } from './portal-contracts.mts';
+import { submissionHistoryRead, type SubmissionHistoryRead } from './submission-history-read.mts';
 
 export type MobileWorkflowRow = WorkflowCount & {
   platform: 'ios' | 'android';
@@ -10,6 +11,7 @@ export type MobileWorkflowRead = {
   status: 'disabled' | 'unavailable' | 'ready';
   checked_at: string | null;
   rows: MobileWorkflowRow[];
+  submission_history?: SubmissionHistoryRead;
 };
 const time = (v: unknown) => (typeof v === 'string' && v.length <= 40 ? Date.parse(v) : NaN);
 
@@ -57,5 +59,8 @@ export function mobileWorkflowRead(value: unknown): MobileWorkflowRead {
     status: 'ready',
     checked_at: value.checked_at as string,
     rows: [...rows.values()],
+    ...('submission_history' in value
+      ? { submission_history: submissionHistoryRead(value.submission_history, checked) }
+      : {}),
   };
 }

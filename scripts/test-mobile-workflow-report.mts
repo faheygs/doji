@@ -30,6 +30,19 @@ const request = (body: unknown = batch, headers: Record<string, string> = {}) =>
       ...headers,
     },
   });
+
+test('v2 is Staging-only, acknowledges duplicates and routes only verified bounded evidence', async () => {
+  const v2={...batch,version:2,limited:false,observations:[{journey:'diag:synthetic-journey-0001',sequence:1,
+    phase:'upload',outcome:'failed',observedAt:now,elapsedMs:10,offline:true}]};
+  const response=await handleMobileWorkflowReport(request(v2),{...config,record:deny,
+    recordSubmission:async(actor,value)=>{assert.equal(actor,await config.authenticate());assert.deepEqual(value,v2);return 'duplicate';}});
+  assert.equal(response.status,204);
+  for(const patch of [{recordSubmission:undefined},{environment:'production',url:'https://tvixsmqxotuvyjqzmjla.supabase.co',recordSubmission:deny}]) {
+    assert.equal((await handleMobileWorkflowReport(request(v2),{...config,...patch,authenticate:deny,record:deny})).status,400);
+  }
+  assert.equal((await handleMobileWorkflowReport(request({...v2,observations:[{...v2.observations[0],message:'private'}]}),{
+    ...config,recordSubmission:deny,authenticate:deny,record:deny})).status,400);
+});
 test('disabled and mixed environment requests never authenticate or touch database', async () => {
   for (const patch of [
     { enabled: undefined },

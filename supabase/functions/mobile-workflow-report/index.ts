@@ -8,6 +8,23 @@ Deno.serve((request: Request) =>
     environment: Deno.env.get('DOJI_ENVIRONMENT'),
     url: Deno.env.get('SUPABASE_URL'),
     now: Date.now,
+    async recordSubmission(actor, batch, signal) {
+      const client = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+        {
+          auth: { persistSession: false, autoRefreshToken: false },
+          global: {
+            fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+              fetch(input, { ...init, signal, redirect: 'error' }),
+          },
+        },
+      );
+      const { data, error } = await client
+        .rpc('record_submission_report_v2', { p_actor: actor, p_batch: batch })
+        .abortSignal(signal);
+      return error ? 'unavailable' : data;
+    },
     async authenticate(token, signal) {
       // Auth verifies the bearer against this project's authority; claims are never decoded/trusted locally.
       const client = createClient(

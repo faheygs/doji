@@ -585,6 +585,20 @@ collector also stops imports and must age the portal evidence out. No new job,
 member workflow or alert-routing change is implied; production remains gated.
 
 Optional mobile workflow reporting is foreground-triggered, not polling. It detaches
+counts through the legacy path described below. Explicitly opted-in Staging Dev
+instead retains a bounded immutable diagnostic batch until a 204 acknowledgement.
+Pending-only wakes use backoff, a two-second deadline and session fences; successful
+submissions do not wait for reporting. Submission observations may advance the
+normal count interval, with at most one newly accepted batch per minute. Private
+duplicate receipts protect identical retries. Authorized failure/recovery history
+uses the existing visible health reconciliation, not a new portal timer. The
+approved Staging-only outbox persists at most 32 KiB for 24 hours, restores the
+same uncertain request key/body, and clears on acknowledgement or account change.
+Only diagnostic fields and a local account fingerprint are persisted. Expiry
+cleanup runs while active or on startup/wake after OS suspension. No member
+command is stored or replayed. Neither missing reports nor stage recovery proves
+authoritative completion. Production remains on the legacy
+path, which detaches
 bounded device counts at most once per fifteen minutes and has a two-second
 best-effort deadline, no durable queue and no retry after an uncertain acknowledgement.
 Account/session changes fence unsent batches; a request already sent may still commit

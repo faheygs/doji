@@ -327,6 +327,16 @@ durable queue or automatic retry is added. Verified member authentication gates
 ingestion, but reported counts remain untrusted device evidence, not authoritative
 answers, rewards, sign-in measurements or a success rate. Missing reports remain
 unknown. Avatar upload acknowledgement does not mean profile save succeeded.
+Explicitly opted-in Staging Dev uses an acknowledged, session-cleared reporting
+outbox instead: one immutable pending batch plus a bounded waiting buffer.
+Only diagnostic delivery retries; member commands never wait or retry because of
+reporting. Fixed failure/recovery observations contain no member/content IDs.
+Its approved Staging-only device outbox is capped at 32 KiB and 24 hours, with
+fixed diagnostic fields and a local account fingerprint, never content or tokens.
+It restores immutable retry batches after restart and deletes acknowledged or
+account-changed evidence. Expired evidence is never sent; physical cleanup runs
+at expiry while active or at the next startup/wake when the OS suspends the app.
+Production and non-opted-in binaries retain the existing reporting behavior.
 Typed comment, post and poll-answer validation retains a fixed rejection reason in the bounded timeline,
 not an unexpected-error alert; unclassified errors must remain reportable.
 Read incidents retain per-attempt wall time and lifecycle/network change counts,

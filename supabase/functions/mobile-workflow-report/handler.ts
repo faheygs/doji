@@ -3,6 +3,10 @@ import {
   type WorkflowBatch,
 } from '../../../contracts/mobileWorkflowTelemetry.ts';
 import { monitorProject } from '../_shared/monitor-observation.ts';
+import {
+  validSubmissionReport,
+  type SubmissionReportBatch,
+} from '../../../contracts/submissionReporting.ts';
 type Dependencies = {
   enabled?: string;
   environment?: string;
@@ -10,6 +14,11 @@ type Dependencies = {
   now(): number;
   authenticate(token: string, signal: AbortSignal): Promise<string | null>;
   record(actor: string, batch: WorkflowBatch, signal: AbortSignal): Promise<string>;
+  recordSubmission?(
+    actor: string,
+    batch: SubmissionReportBatch,
+    signal: AbortSignal,
+  ): Promise<string>;
 };
 const reply = (status: number) =>
   new Response(null, { status, headers: { 'cache-control': 'no-store' } });
@@ -46,7 +55,8 @@ export async function handleMobileWorkflowReport(
           break;
         }
         size += chunk.value.byteLength;
-        if (size > 8192) return reply(413);
+        if (size > (deps.environment === 'staging' && deps.recordSubmission ? 16384 : 8192))
+          return reply(413);
         text += decoder.decode(chunk.value, { stream: true });
       }
     } finally {
@@ -60,7 +70,11 @@ export async function handleMobileWorkflowReport(
     } catch {
       return reply(400);
     }
-    if (!validWorkflowBatch(batch, deps.now())) return reply(400);
+    const submission =
+      deps.environment === 'staging' &&
+      !!deps.recordSubmission &&
+      validSubmissionReport(batch, deps.now());
+    if (!submission && !validWorkflowBatch(batch, deps.now())) return reply(400);
     const actor = await deps.authenticate(authorization.slice(7), controller.signal);
     if (
       !actor ||
@@ -68,7 +82,9 @@ export async function handleMobileWorkflowReport(
     )
       return reply(401);
     if (controller.signal.aborted) return reply(503);
-    const result = await deps.record(actor, batch, controller.signal);
+    const result = submission
+      ? await deps.recordSubmission!(actor, batch as SubmissionReportBatch, controller.signal)
+      : await deps.record(actor, batch as WorkflowBatch, controller.signal);
     return reply(
       result === 'accepted' || result === 'duplicate' ? 204 : result === 'limited' ? 429 : 503,
     );

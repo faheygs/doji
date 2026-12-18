@@ -4,6 +4,11 @@ These SQL sources and retaining inverses are used by the local database harness
 and controlled release packaging. They are not documentation drafts and are
 **not an ordered migration directory**.
 
+- `submission_reporting_v2.sql`: gated Staging-only acknowledged diagnostic
+  ingestion and bounded failure/recovery history. No member command or reward
+  changes. Its paired rollback disables capture and restores the original reader
+  while retaining evidence. See [qualification](../../docs/releases/SUBMISSION_REPORTING_STAGING_2026-12-18.md).
+
 - `platform_completion_investigation_v1.sql`, then `.reader.sql`: Staging-only
   extension of the installed completion monitor, default off. Adds fixed-field
   completion/receipt/ledger evidence and retained per-record failure/recovery
