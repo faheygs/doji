@@ -15,9 +15,12 @@ completions, 2 matched rewards and 30 Sparks; its source timestamp advanced with
 reload, navigation or manual refresh. Failure/stale/recovery states passed isolated
 tests; no reward failures were introduced into the live member data.
 Exact speed-band eligibility, bonuses, XP and failed attempts remain unmeasured.
-Approved web-only packaging and its 11 browser tests passed; hosted frontend release
-is pending. No native builds or production changes were made. See
-[qualification and remaining gates](releases/COMPLETION_HEALTH_STAGING_2026-12-18.md).
+PR #132 / main `27c3bf8` is deployed and verified in hosted Staging. All four
+PR/main gates and the Staging deployment retry passed. Signed-in overview/detail
+reads matched Dev; the untouched completion panel and summary timestamps advanced
+without refresh. Failure/stale/recovery coverage also passed the exact-package tests.
+No native builds or production changes were made. See the
+[qualification and coverage limits](releases/COMPLETION_HEALTH_STAGING_2026-12-18.md).
 
 Cleanup explanations and independent readiness/cleanup incident tracking are now
 enabled in Staging and connected to employee-login Dev. Database and rolled-back
