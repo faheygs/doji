@@ -37,7 +37,9 @@ function event(): Event {
   ] } }] } };
 }
 
-test.each(['ios', 'android'] as const)('preserves Hermes runtime identity on %s without replacing app mapping', async platform => {
+test.each([['ios', 'staging'], ['android', 'staging'], ['ios', 'production'], ['android', 'production']] as const)
+('preserves Hermes runtime identity on %s/%s without replacing app mapping', async (platform, environment) => {
+  process.env.EXPO_PUBLIC_APP_ENV = environment;
   const sdk = sdkRewrite(platform);
   const original = await sdk.processEvent!(event(), {}, {} as Client);
   const bundle = platform === 'ios' ? 'app:///main.jsbundle' : 'app:///index.android.bundle';
@@ -55,7 +57,7 @@ test.each(['ios', 'android'] as const)('preserves Hermes runtime identity on %s 
   expect(frames?.[2]).toEqual(original?.exception?.values?.[0].stacktrace?.frames?.[2]);
 });
 
-test.each(['production', undefined])('leaves the prior candidate representation unchanged outside Staging (%s)', async environment => {
+test.each(['development', undefined])('leaves the prior representation unchanged outside release environments (%s)', async environment => {
   if (environment === undefined) delete process.env.EXPO_PUBLIC_APP_ENV;
   else process.env.EXPO_PUBLIC_APP_ENV = environment;
   const [integration] = preserveHermesRuntimeFrames([sdkRewrite('ios')]);
@@ -94,7 +96,8 @@ test('does not invent bytecode coordinates or rewrite other source files', async
   expect(result?.exception?.values?.[0].stacktrace?.frames?.slice(1)).toEqual(expected?.exception?.values?.[0].stacktrace?.frames?.slice(1));
 });
 
-test('only bounded numeric runtime locations survive, never arbitrary extra or member data', () => {
+test.each(['staging', 'production'])('only bounded numeric runtime locations survive in %s, never member data', environment => {
+  process.env.EXPO_PUBLIC_APP_ENV = environment;
   expect(hermesRuntimeFrameExtra({ extra: { secret: 'private', hermes_runtime_frames: [
     { exception: 0, frame: 2, line: 1, offset: 1296, member: 'private' },
     { exception: 1, frame: 3, line: -1, offset: 'private' }, null, { exception: -1, frame: 0 },
@@ -102,7 +105,7 @@ test('only bounded numeric runtime locations survive, never arbitrary extra or m
   expect(hermesRuntimeFrameExtra({ extra: { hermes_runtime_frames: 'private' } })).toBeUndefined();
   expect(hermesRuntimeFrameExtra({ extra: { hermes_runtime_frames: [null] } })).toBeUndefined();
   expect((hermesRuntimeFrameExtra({ extra: { hermes_runtime_frames: Array(1001).fill({ exception: 0, frame: 0 }) } })?.hermes_runtime_frames as unknown[]).length).toBe(1000);
-  process.env.EXPO_PUBLIC_APP_ENV = 'production';
+  delete process.env.EXPO_PUBLIC_APP_ENV;
   expect(hermesRuntimeFrameExtra({ extra: { hermes_runtime_frames: [{ exception: 0, frame: 0 }] } })).toBeUndefined();
 });
 

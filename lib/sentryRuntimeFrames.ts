@@ -1,10 +1,12 @@
 import type { Event, Integration } from '@sentry/core';
 
 type RuntimeLocation = { exception: number; frame: number; line?: number; offset?: number };
+const usesRuntimeLocations = () => process.env.EXPO_PUBLIC_APP_ENV === 'staging' ||
+  process.env.EXPO_PUBLIC_APP_ENV === 'production';
 
 /** Only existing stack coordinates, never arbitrary scope data, survive sanitizers. */
 export function hermesRuntimeFrameExtra(event: Pick<Event, 'extra'>): Event['extra'] {
-  if (process.env.EXPO_PUBLIC_APP_ENV !== 'staging') return undefined;
+  if (!usesRuntimeLocations()) return undefined;
   const value = event.extra?.hermes_runtime_frames;
   if (!Array.isArray(value)) return undefined;
   const locations: RuntimeLocation[] = [];
@@ -46,7 +48,7 @@ export function preserveHermesRuntimeFrames(integrations: Integration[]): Integr
             frame.filename = 'app:///InternalBytecode.js';
             frame.in_app = false;
             delete frame.abs_path;
-            if (process.env.EXPO_PUBLIC_APP_ENV === 'staging') {
+            if (usesRuntimeLocations()) {
               // Sentry's JS processor ignores in_app for map lookup and reclassifies
               // app: paths. Keep this engine frame, but not fictitious JS source
               // coordinates. Original zero-based bytecode offsets remain inspectable.
@@ -57,7 +59,7 @@ export function preserveHermesRuntimeFrames(integrations: Integration[]): Integr
             }
           }
         }
-        if (result && runtimeFrames.length && process.env.EXPO_PUBLIC_APP_ENV === 'staging') {
+        if (result && runtimeFrames.length && usesRuntimeLocations()) {
           result.extra = { ...result.extra, ...hermesRuntimeFrameExtra({ extra: { hermes_runtime_frames: runtimeFrames } }) };
         }
         return result;

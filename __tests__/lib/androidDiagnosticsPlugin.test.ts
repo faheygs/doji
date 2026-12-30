@@ -48,12 +48,12 @@ test('registers only Android mods and copies only the reviewed native helper', a
   const mod = { modResults: { language: 'kt', contents: 'super.onCreate()' }, modRequest: { projectRoot: '/synthetic', platformProjectRoot: '/synthetic/android' } };
   expect(config.mainCallback(mod).modResults.contents).toContain(install);
   expect(await config.dangerousAction[1](mod)).toBe(mod);
-  expect(mockPatchExpo).toHaveBeenCalledWith('/synthetic', 'tvixsmqxotuvyjqzmjla.supabase.co', 'doji-orchestrator.faheygs.workers.dev', false);
+  expect(mockPatchExpo).toHaveBeenCalledWith('/synthetic', 'tvixsmqxotuvyjqzmjla.supabase.co', 'doji-orchestrator.faheygs.workers.dev', true);
   expect(mockMkdir).toHaveBeenCalledWith(expect.stringMatching(/app[\\/]src[\\/]main[\\/]java[\\/]com[\\/]doji[\\/]network$/), { recursive: true });
   expect(mockCopy).toHaveBeenCalledWith(expect.stringMatching(/plugins[\\/]android-read-diagnostics[\\/]DojiReadResponseHints.java$/), expect.stringMatching(/com[\\/]doji[\\/]network[\\/]DojiReadResponseHints.java$/));
 });
 
-test('enables pool-generation recovery only for the Staging Android mod', async () => {
+test('Staging Android recovery retains its isolated destinations and does not affect iOS', async () => {
   mockPatchExpo.mockClear();
   const config = plugin({ ios: { buildNumber: '59' } }, { environment: 'staging' });
   const mod = { modRequest: { projectRoot: '/synthetic', platformProjectRoot: '/synthetic/android' } };

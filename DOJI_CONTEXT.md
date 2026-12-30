@@ -260,10 +260,12 @@ same deadline; late foreground results cannot install an expired response.
 Known local deadlines retain their session/header/body boundary through wrapping;
 intentional cancellation and HTTP rejection remain distinct. Unknown outcomes
 never authorize automatic replay of consequential writes.
-Staging native recovery retires affected connection generations for new requests
+Environment-bound native recovery retires affected connection generations for new requests
 while other active work drains. It does not replay requests or reset credentials.
 iOS conservatively retires any pre-header cancellation, including navigation,
-which may add a handshake. Production native promotion requires separate approval.
+which may add a handshake. Each generated binary admits only its own exact member
+endpoints and app identity. Production native builds and distribution require
+separate approval; source preparation does not change installed apps.
 
 The Activity Center is durable account history, not an OS-notification mirror.
 Clear/dismiss state survives reinstall; pending friend requests remain actionable.
@@ -358,10 +360,11 @@ including the first failed attempt. These explain interruptions without claiming
 that OS connectivity proves server reachability or that every timeout is server-side.
 Android native prebuild includes a source-hash-guarded Expo 57 body-error repair:
 interrupted buffered responses must reject, never return partial success. It
-does not change read deadlines or retries. Canceled HTTP/2 GET/HEAD reads to the
-member endpoint allowlist also evict idle Expo connections, preventing reuse of
-a dead route; active calls are not closed. Provider listeners are preserved and
-other clients are unchanged. Metro alone cannot apply these native changes.
+does not change read deadlines or retries. Eligible canceled HTTP/2 reads/token
+requests mark their environment-bound Expo connection generation for replacement
+on the next request; active calls drain and late failures cannot retire a new
+generation. Provider listeners are preserved and other clients are unchanged.
+No request is replayed. Metro alone cannot apply these native changes.
 Native qualification and deployment are separate from source readiness.
 Recovery logs require a new confirmed registration acknowledgement, correlate the
 original event, expire with session/account/24 hours, and are capped at three per

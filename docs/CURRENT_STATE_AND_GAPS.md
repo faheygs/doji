@@ -7,16 +7,22 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 ## Current surfaces
 
 The mobile recovery release candidate isolates Auth deadlines, failure
-classification/copy, Hermes frame handling and Staging native session/pool
+classification/copy, Hermes frame handling and environment-bound native session/pool
 recovery. No portal monitoring or experimental diagnostic collection is included.
-The EAS iOS hook changes only Staging/Dev builder inputs; production transport is
-not promoted. Source checks do not replace native artifact/device qualification.
+The source-only candidate enables the tested recovery for future production builds,
+with exact identity/endpoint isolation and unchanged diagnostic collection settings.
+No production artifact is built or promoted. Source checks do not replace native
+artifact/device qualification.
 The historical stall investigation is closed as not reproduced, cause unconfirmed.
 See the [candidate and release gates](releases/MOBILE_RECOVERY_RELEASE_CANDIDATE.md).
 Build 66 offline acceptance found missing feedback and paused-read refresh spinners.
-The follow-up is fixed and emulator-qualified in Dev against Staging, not in the
-installed standalone binaries. Updated iPhone/Android acceptance and exact-head PR
-gates remain required; further builds need separate approval.
+The follow-up merged through PR #140, with all four main jobs passing at `95ae084`.
+Standalone Staging build 67 passed Android emulator offline/reconnect checks;
+the owner confirmed iPhone acceptance. Cached content remains visible, cold paused
+reads are not empty success, and loaders settle without a manual reload.
+Production-build recovery/mapping enablement is still being prepared for review,
+not a qualified production artifact. Required web-only PR checks are approved;
+native builds and deployments remain separately gated.
 
 Completion investigation is verified in Dev and hosted Staging after PR #134:
 bounded affected-record evidence and retained failure/recovery history through

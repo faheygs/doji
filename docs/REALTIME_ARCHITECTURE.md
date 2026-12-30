@@ -706,12 +706,17 @@ The pinned Android Expo transport preserves body errors through buffered and lat
 stream readers using a hash-guarded native backport. Partial bytes are discarded
 on failure, not cached as success. Caller cancellation and existing deadlines
 remain authoritative; this adds neither retries nor a global client replacement.
-The Expo client attaches a per-call recovery listener only to HTTPS GET/HEAD
-member database/gateway reads when the provider has no existing listener. After
-an acquired HTTP/2 call is canceled and fails, OkHttp's public pool API evicts idle
-connections. Active commands/uploads remain allocated and are not interrupted;
-this does not force recovery while another call still holds a dead connection.
-Healthy pooling, provider timeouts and retry policy remain unchanged.
+The Expo client keeps connection generations for the binary's exact database and
+gateway origins, preserving existing provider listeners. Eligible HTTPS GET/HEAD
+reads and database token POSTs can mark a generation failed only after an acquired
+HTTP/2 call is canceled and fails. The next explicit request selects a new pool;
+idle sockets in the old pool are evicted while active commands/uploads drain.
+Late failure from an old generation cannot retire the replacement. No command is
+replayed, credentials are not reset, and healthy pooling/provider timeouts remain.
+The iOS helper likewise retires an affected URLSession before response headers,
+preserving provider configuration and other active tasks. It cannot distinguish
+timeout from navigation cancellation. Source preparation for production requires
+separate native build/distribution qualification; it changes no installed binary.
 
 Portal delivery labels use the existing health model: watch at p95 >=1 second or
 any sample >5 seconds; degraded p95 >5 seconds requires >=20 samples; any sample

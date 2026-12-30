@@ -1,10 +1,17 @@
 # System and code map
 
-Staging mobile connection recovery is maintained in
+Mobile connection recovery templates are maintained in
 `plugins/android-read-diagnostics/stagingPoolRecovery.cts` and
-`plugins/ios-session-recovery/`. The EAS-only
+`plugins/ios-session-recovery/`. Source-only release preparation uses
+`plugins/nativeRecoveryPolicy.cts` for exact, non-mixed destination bindings.
+The EAS-only
 `scripts/install-ios-staging-recovery.cts` hook pins and prepares the iOS builder's
-source dependencies; it performs no build, capture, upload or production change.
+source dependencies; its existing filename is retained for packaging compatibility.
+It performs no build, capture, upload or deployment. Android preparation binds the
+same qualified recovery helper to the selected environment. Sentry's
+`lib/sentryRuntimeFrames.ts` separates existing Hermes runtime offsets from app
+source coordinates without changing collection or sampling. Production artifact
+qualification and distribution remain separate release gates.
 
 The redesigned moderation workspace lives in `web/apps/admin/src/review/`, with
 presentation-only components in `src/workspace/` and the centralized Doji MUI theme.

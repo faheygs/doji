@@ -32,8 +32,8 @@ test('legacy Staging source migrates, can be disabled, and rejects mixed destina
   const result = patch(legacy);
   expect(result).toBe(patch());
   expect(instrumentExpoClient(result, '57.0.34', host, gateway, false)).toBe(legacy);
-  for (const [db, worker] of [[productionHost, productionGateway], [host, productionGateway], [productionHost, gateway]]) {
-    expect(() => instrumentExpoClient(pristine, '57.0.34', db, worker, true)).toThrow('exact Staging');
+  for (const [db, worker] of [[host, productionGateway], [productionHost, gateway], [host, 'other.invalid']]) {
+    expect(() => instrumentExpoClient(pristine, '57.0.34', db, worker, true)).toThrow('same-environment');
   }
   for (const changed of [result + '\n', result.replace('DojiPoolGenerationRecovery(client)', 'DojiPoolGenerationRecovery(other)'),
     result.replace('request.start(connectionRecovery.select(url)', 'request.start(client'),
@@ -44,7 +44,7 @@ test('legacy Staging source migrates, can be disabled, and rejects mixed destina
   expect(() => instrumentExpoClient(result, '57.0.34', productionHost, productionGateway)).toThrow('source changed');
 });
 
-test('production retains its reviewed generated transport, never selects the new helper', () => {
+test('explicit rollback retains the previously reviewed production transport', () => {
   const result = instrumentExpoClient(pristine, '57.0.34', productionHost, productionGateway);
   expect(result).not.toMatch(/DojiPoolGenerationRecovery|connectionRecovery.select|com.doit.challengeapp.staging/);
   expect(result).toContain('DojiReadConnectionRecovery.builder');
@@ -52,7 +52,20 @@ test('production retains its reviewed generated transport, never selects the new
   expect(createHash('sha256').update(result).digest('hex')).toBe('6e274419f3cf8dad8f1ee2f82265490f8d074030caa2f9edaf96934853b6fb0c');
 });
 
-test.each([false, true])('prebuild writes only the selected helpers (Staging=%s)', staging => {
+test('production selects the qualified recovery algorithm with its own identity and hosts only', () => {
+  const result = instrumentExpoClient(pristine, '57.0.34', productionHost, productionGateway, true);
+  expect(instrumentExpoClient(result, '57.0.34', productionHost, productionGateway, true)).toBe(result);
+  expect(result).toContain('"com.doit.challengeapp"');
+  expect(result).not.toMatch(/challengeapp.staging|challengeapp.development|ohrcupagdoilkwhecict|orchestrator-staging/);
+  expect(result.replace('"com.doit.challengeapp"', '"com.doit.challengeapp.development", "com.doit.challengeapp.staging"')
+    .replaceAll(productionHost, host).replaceAll(productionGateway, gateway)).toBe(patch());
+  expect(restorePoolRecovery(result, productionHost, productionGateway))
+    .toBe(instrumentExpoClient(pristine, '57.0.34', productionHost, productionGateway));
+  expect(() => instrumentExpoClient(result, '57.0.34', host, gateway, true)).toThrow('source changed');
+});
+
+test.each([[false, false], [false, true], [true, false], [true, true]])
+('preparation binds helper copies only (Staging=%s, generation=%s)', (staging, enabled) => {
   const fs = require('node:fs');
   const originalRead = fs.readFileSync;
   const reads = jest.spyOn(fs, 'readFileSync').mockImplementation((...args: any[]) =>
@@ -60,11 +73,16 @@ test.each([false, true])('prebuild writes only the selected helpers (Staging=%s)
   const writes = jest.spyOn(fs, 'writeFileSync').mockImplementation(() => {});
   try {
     jest.isolateModules(() => require('../../plugins/android-read-diagnostics/expoClientPatch.cts')
-      .patchExpoClient(process.cwd(), staging ? host : productionHost, staging ? gateway : productionGateway, staging));
+      .patchExpoClient(process.cwd(), staging ? host : productionHost, staging ? gateway : productionGateway, enabled));
     for (const name of ['DojiPoolGenerationRecovery.java', 'ForwardingRecoveryListener.java']) {
       const copies = writes.mock.calls.filter(([path]) => String(path).endsWith(name));
-      expect(copies).toHaveLength(staging ? 1 : 0);
-      if (staging) expect(copies[0]?.[1]).toBe(originalRead(`plugins/android-read-diagnostics/${name}`, 'utf8'));
+      expect(copies).toHaveLength(enabled ? 1 : 0);
+      if (enabled) {
+        const actual = String(copies[0]?.[1]);
+        expect(staging ? actual : actual.replaceAll(productionHost, host).replaceAll(productionGateway, gateway))
+          .toBe(originalRead(`plugins/android-read-diagnostics/${name}`, 'utf8'));
+        if (!staging) expect(actual).not.toMatch(/ohrcupagdoilkwhecict|orchestrator-staging/);
+      }
     }
   } finally { writes.mockRestore(); reads.mockRestore(); }
 });

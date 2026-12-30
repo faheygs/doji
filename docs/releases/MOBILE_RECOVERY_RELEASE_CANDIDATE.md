@@ -1,7 +1,11 @@
 # Mobile recovery release candidate
 
-Status: preparation only, based on reviewed main `eaa7bd9`. Not merged,
-deployed or qualified as a complete release. Original stall investigation is
+Status: retained recovery/error handling merged through PR #138; offline feedback
+merged through PR #140 at reviewed main `95ae084`. Standalone Staging 67 is accepted
+on the Android emulator and owner-tested iPhone. Production-build enablement is
+still being prepared; no production artifact or deployment is qualified. The
+original source-preparation evidence below does not authorize a new build.
+Original stall investigation is
 closed as not reproduced, with its initiating cause unconfirmed; do not restart
 diagnostic collection as part of this release preparation.
 
@@ -13,20 +17,24 @@ diagnostic collection as part of this release preparation.
 - Typed timeout evidence survives command wrapping. Intentional cancellation,
   HTTP rejection and unexplained native aborts remain distinct. Auth UI names
   uncertain signup/reset results without claiming rollback or resending automatically.
-- Android client-generation recovery stays restricted to exact Staging hosts and
-  Dev/Staging identities. Production generated transport remains byte-verified
-  against the previous policy. Native changes require separately approved builds.
+- Android client-generation recovery binds the qualified algorithm to exact
+  environment-specific hosts and identities, never a combined allowlist. The
+  explicit disabled transform retains the prior byte-verified production policy
+  for source rollback. Native changes require separately approved builds.
 - Sentry frame handling preserves application mapping and the existing privacy
-  sanitizer. The warning-free Hermes metadata representation remains Staging-only.
+  sanitizer. Staging and production representations retain existing numeric Hermes
+  offsets separately from application source coordinates; sampling, event budgets,
+  collection settings and application Debug IDs remain unchanged.
 - No account/profile monitoring, portal/SQL changes, optional request-start
   instrumentation, native recorders, comparison screens or diagnostic uploads.
 
 The iOS session-generation helper is extracted into `plugins/ios-session-recovery`.
-The npm postinstall hook runs only in a macOS Staging/Dev iOS builder, pins Expo
+The npm postinstall hook runs only in a validated macOS EAS iOS builder, pins Expo
 57.0.34/Core 57.0.26 and validates the complete input set before writing. It patches
 only the builder's dependency copy and selects source-built Expo/Core/Camera in
-that isolated package copy. Production, Android and ordinary npm installs do not
-read or mutate recovery inputs. Interrupted installs fail closed; exact repeats
+that isolated package copy. Production changes only the template's two exact host
+literals and its bundle allowlist, not the recovery algorithm. Android and ordinary
+npm installs do not read or mutate iOS recovery inputs. Interrupted installs fail closed; exact repeats
 are safe. No recorder, fixture admission, custom trust or network inspector is added.
 Preparation runs before Expo prebuild/CocoaPods, not EAS's later post-install hook.
 Historical camera-comparison profiles remain unchanged. These source checks are
@@ -96,3 +104,37 @@ size, whitespace and hygiene. Exact-head PR/coverage checks remain release gates
 No additional build or production change was made. Installed standalone build 66
 does not contain this follow-up; updated standalone iOS/Android qualification needs
 separate build approval. These Dev observations do not close iPhone acceptance.
+
+## Standalone Staging 67 acceptance
+
+Both internal-distribution artifacts use main `95ae084` and version 1.0.17 (67):
+[iOS build](https://expo.dev/accounts/faheybaby/projects/doit-challenge-app/builds/d575481d-1b84-40fd-be47-981a54147adc)
+and [Android build](https://expo.dev/accounts/faheybaby/projects/doit-challenge-app/builds/0db1167c-4582-4069-a925-a5751c814d64).
+Artifact identity, Staging bindings, signatures and matching source-map Debug IDs
+were verified before installation. iOS retains the required source-built framework
+closure; experimental native capture is absent. OTA updates remain disabled.
+
+Android emulator acceptance covered Feed, Profile, Leaderboard, Friends and
+My Submissions with retained cached content, bounded refresh indicators, connection
+feedback and automatic reconnect recovery. A genuinely cold Account status read
+showed connection feedback rather than a fabricated result, then loaded while
+continuously foregrounded after reconnecting. Background return retained the
+session. Blocked users exercised a persisted empty cache, not a cold-read claim.
+The owner reported that installed iPhone testing passed. No physical Android
+performance claim or confirmation of the historical stall's cause follows.
+
+Private artifact and device receipts remain outside Git in the owner's
+`mobile-staging/recovery-67-95ae084` evidence directory. No member writes or new
+diagnostic collection were needed for the final Android offline checks.
+
+The owner approved source-only production bindings for the tested native recovery
+and Hermes mapping representation and required web-only CI builds. Remaining release
+preparation: exact-head PR checks, store version/build-number
+allocation and fresh signing/configuration/allowance checks. Production native
+builds, distribution and release-policy changes each require separate approval.
+
+Local source preparation passed 339 Jest suites / 5,933 tests with external socket
+access denied, full typechecking, lint, source-size, hygiene and whitespace checks.
+The 38 dependency/browser-policy regressions and offline fanout model also passed.
+These initial preparation checks predate the final Android/Sentry source changes;
+fresh exact-head CI and later native artifact qualification remain required.

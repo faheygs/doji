@@ -28,6 +28,7 @@
 /plugins/*
 !/plugins/withAndroidReadDiagnostics.cts
 !/plugins/mobileEnvironment.cts
+!/plugins/nativeRecoveryPolicy.cts
 !/plugins/ios-session-recovery
 /plugins/ios-session-recovery/*
 !/plugins/ios-session-recovery/patch.cts

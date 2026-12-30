@@ -1,6 +1,7 @@
 const assert: typeof import('node:assert/strict') = require('node:assert/strict');
 const { createHash }: typeof import('node:crypto') = require('node:crypto');
-const { validateStagingEnvironment, variantFor }: import('../mobileEnvironment.cts').MobileEnvironmentPolicy = require('../mobileEnvironment.cts');
+const { validateRecoveryEnvironment, bindRecoveryHosts }:
+  import('../nativeRecoveryPolicy.cts').NativeRecoveryPolicy = require('../nativeRecoveryPolicy.cts');
 const paths = {
   module: 'node_modules/expo/ios/Fetch/ExpoFetchModule.swift',
   task: 'node_modules/expo/ios/Fetch/ExpoURLSessionTask.swift',
@@ -52,16 +53,18 @@ function prepareRecovery(module: string, task: string) {
 /** npm postinstall precedes Expo prebuild and CocoaPods; EAS post-install is too late. */
 function installRecovery(read: (path: string) => string, write: (path: string, value: string) => void,
   env: Readonly<Record<string, string | undefined>>, platform: string): boolean {
-  if (env.EAS_BUILD !== 'true' || env.EAS_BUILD_PLATFORM !== 'ios' || env.EAS_BUILD_PROFILE === 'production') return false;
+  if (env.EAS_BUILD !== 'true' || env.EAS_BUILD_PLATFORM !== 'ios') return false;
   if (['staging-camera-baseline', 'staging-camera-candidate'].includes(env.EAS_BUILD_PROFILE ?? '')) return false;
   assert.equal(platform, 'darwin', 'iOS recovery requires the macOS builder');
-  assert.ok(['preview', 'development', 'staging'].includes(env.EAS_BUILD_PROFILE ?? ''), 'Unsupported iOS recovery profile');
-  assert.ok(['staging', 'development'].includes(variantFor(env)), 'Wrong recovery variant');
-  validateStagingEnvironment(env, true);
+  assert.ok(['preview', 'development', 'staging', 'production'].includes(env.EAS_BUILD_PROFILE ?? ''), 'Unsupported iOS recovery profile');
+  const environment = validateRecoveryEnvironment(env);
   assert.equal(JSON.parse(read('node_modules/expo/package.json')).version, '57.0.34');
   assert.equal(JSON.parse(read('node_modules/expo-modules-core/package.json')).version, '57.0.26');
-  const helper = read(paths.source);
-  assert.equal(hash(helper.replace(/\r\n/g, '\n')), '604bcf7e19dcaef781097a8f7a62365334c659061783db244a33669ba802b2b3', 'Recovery helper changed');
+  const template = read(paths.source);
+  assert.equal(hash(template.replace(/\r\n/g, '\n')), '604bcf7e19dcaef781097a8f7a62365334c659061783db244a33669ba802b2b3', 'Recovery helper changed');
+  const helper = environment === 'staging' ? template : bindRecoveryHosts(template, environment)
+    .replace('["com.doit.challengeapp.development", "com.doit.challengeapp.staging"]', '["com.doit.challengeapp"]')
+    .replace('Staging-only connection recovery.', 'Production-bound connection recovery.');
   const module = read(paths.module), task = read(paths.task), installed = read(paths.helper);
   const output = { ...prepareRecovery(module, task), [paths.helper]: helper };
   const completed = module === output[paths.module] && task === output[paths.task] && installed === helper;

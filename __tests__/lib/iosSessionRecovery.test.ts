@@ -45,12 +45,52 @@ test.each(['preview', 'development', 'staging'])('builder %s installs without a 
   expect(f.write).toHaveBeenCalledTimes(4);
 });
 
-test.each([{ ...env, EAS_BUILD_PROFILE: 'production' }, { ...env, EAS_BUILD_PLATFORM: 'android' }, {},
+test.each([{ ...env, EAS_BUILD_PLATFORM: 'android' }, {},
   { ...env, EAS_BUILD_PROFILE: 'staging-camera-baseline' }, { ...env, EAS_BUILD_PROFILE: 'staging-camera-candidate' },
-  { ...env, EAS_BUILD: 'false' }])('production, Android and ordinary installs do not even read inputs', config => {
+  { ...env, EAS_BUILD: 'false' }])('Android and ordinary installs do not even read inputs', config => {
   const read = jest.fn(() => { throw Error('Should not read'); }), write = jest.fn();
   expect(installRecovery(read, write, config, 'win32')).toBe(false);
   expect(read).not.toHaveBeenCalled(); expect(write).not.toHaveBeenCalled();
+});
+
+const production = {
+  ...env, EAS_BUILD_PROFILE: 'production', DOJI_APP_VARIANT: 'production',
+  EXPO_PUBLIC_APP_ENV: 'production', EXPO_PUBLIC_RELEASE_CHANNEL: 'production',
+  EXPO_PUBLIC_SUPABASE_URL: 'https://tvixsmqxotuvyjqzmjla.supabase.co',
+  EXPO_PUBLIC_COMMAND_GATEWAY_URL: 'https://doji-orchestrator.faheygs.workers.dev',
+  EXPO_PUBLIC_SCALE_READ_URL: 'https://doji-orchestrator.faheygs.workers.dev',
+};
+
+test('production preparation changes only identity and destination literals in the qualified helper', () => {
+  const f = fixture();
+  expect(installRecovery(f.read, f.write, production, 'darwin')).toBe(true);
+  const generated = f.read(paths.helper);
+  expect(generated).toContain('["com.doit.challengeapp"]');
+  expect(generated).not.toMatch(/ohrcupagdoilkwhecict|orchestrator-staging|challengeapp.staging|challengeapp.development/);
+  expect(generated.replace('["com.doit.challengeapp"]', '["com.doit.challengeapp.development", "com.doit.challengeapp.staging"]')
+    .replace('tvixsmqxotuvyjqzmjla.supabase.co', 'ohrcupagdoilkwhecict.supabase.co')
+    .replace('doji-orchestrator.faheygs.workers.dev', 'doji-orchestrator-staging.faheygs.workers.dev')
+    .replace('Production-bound connection recovery.', 'Staging-only connection recovery.')).toBe(helper);
+  installRecovery(f.read, f.write, production, 'darwin');
+  expect(f.write).toHaveBeenCalledTimes(4);
+  expect(JSON.parse(f.read('package.json')).expo.autolinking.ios.buildFromSource)
+    .toEqual(['expo', 'expo-modules-core', 'expo-camera']);
+});
+
+test.each(['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_COMMAND_GATEWAY_URL', 'EXPO_PUBLIC_SCALE_READ_URL',
+  'EXPO_PUBLIC_APP_ENV', 'EXPO_PUBLIC_RELEASE_CHANNEL', 'DOJI_APP_VARIANT', 'EAS_BUILD_PROFILE'])
+('production binding drift in %s fails before reading or writing dependencies', key => {
+  const read = jest.fn(() => ''), write = jest.fn();
+  expect(() => installRecovery(read, write, { ...production, [key]: 'wrong' }, 'darwin')).toThrow();
+  expect(read).not.toHaveBeenCalled(); expect(write).not.toHaveBeenCalled();
+});
+
+test('a partially prepared Staging builder cannot be reused for production', () => {
+  const f = fixture();
+  installRecovery(f.read, f.write, env, 'darwin');
+  f.write.mockClear();
+  expect(() => installRecovery(f.read, f.write, production, 'darwin')).toThrow('Partial');
+  expect(f.write).not.toHaveBeenCalled();
 });
 
 test.each(['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_COMMAND_GATEWAY_URL', 'EXPO_PUBLIC_SCALE_READ_URL',
@@ -77,6 +117,7 @@ test('partial install and non-macOS builder fail closed', () => {
 test('EAS archive retains only runtime recovery inputs, not experimental tools', () => {
   const ignore = read('.easignore');
   for (const path of [paths.source, 'plugins/ios-session-recovery/patch.cts', 'scripts/install-ios-staging-recovery.cts',
+    'plugins/nativeRecoveryPolicy.cts',
     'plugins/android-read-diagnostics/DojiPoolGenerationRecovery.java', 'plugins/android-read-diagnostics/ForwardingRecoveryListener.java'])
     expect(ignore).toContain(`!/${path}`);
   expect(ignore).not.toContain('!/scripts/native-timing');
