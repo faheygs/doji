@@ -20,9 +20,12 @@ The follow-up merged through PR #140, with all four main jobs passing at `95ae08
 Standalone Staging build 67 passed Android emulator offline/reconnect checks;
 the owner confirmed iPhone acceptance. Cached content remains visible, cold paused
 reads are not empty success, and loaders settle without a manual reload.
-Production-build recovery/mapping enablement is still being prepared for review,
-not a qualified production artifact. Required web-only PR checks are approved;
-native builds and deployments remain separately gated.
+Production-build recovery/mapping enablement merged through PR #141 at `4ac3fdb`,
+with all four main quality jobs passing. The separate metadata-only candidate
+allocates version 1.0.18, iOS 111 and Android 38; it is not a qualified production
+artifact. Apple/Google history, existing signing and included capacity were checked.
+Required web-only PR checks are approved; native builds, submissions and deployments
+remain separately gated. See the candidate record for signing and capacity limits.
 
 Completion investigation is verified in Dev and hosted Staging after PR #134:
 bounded affected-record evidence and retained failure/recovery history through

@@ -2,8 +2,8 @@
 
 Status: retained recovery/error handling merged through PR #138; offline feedback
 merged through PR #140 at reviewed main `95ae084`. Standalone Staging 67 is accepted
-on the Android emulator and owner-tested iPhone. Production-build enablement is
-still being prepared; no production artifact or deployment is qualified. The
+on the Android emulator and owner-tested iPhone. Production-build enablement merged
+through PR #141 at `4ac3fdb`; no production artifact or deployment is qualified. The
 original source-preparation evidence below does not authorize a new build.
 Original stall investigation is
 closed as not reproduced, with its initiating cause unconfirmed; do not restart
@@ -138,3 +138,48 @@ access denied, full typechecking, lint, source-size, hygiene and whitespace chec
 The 38 dependency/browser-policy regressions and offline fanout model also passed.
 These initial preparation checks predate the final Android/Sentry source changes;
 fresh exact-head CI and later native artifact qualification remain required.
+
+## Release metadata and pre-build checks — December 30, 2026
+
+PR #141 main [quality run](https://github.com/faheygs/doji/actions/runs/52822426682)
+passed application, coverage, database and web-migration. Application passed
+339 suites / 5,940 tests; all 17 coverage budgets passed. The automatic admin plan
+skipped packaging and deployment. This does not qualify an unbuilt binary.
+
+The separate source-only allocation is **1.0.18 / iOS 111 / Android 38**. It changes
+only `app.json` metadata and release guidance, not recovery, diagnostics, portal
+code, dependencies, environment settings or release enforcement. EAS production
+history still ends at iOS 110 and Android 37 (1.0.17); Google Play also shows code
+37 available on closed Alpha. App Store Connect's latest upload is 1.0.17 (110),
+complete on December 10, with no newer upload in the current history.
+
+Read-only preflight verified the existing production identity and database/Worker
+bindings, anonymous-key project/role, production Firebase package, local version
+source, disabled auto-increment and medium build classes. EAS has no diagnostic,
+comparison or workflow-reporting override in its production variables. Sentry DSN
+and upload token are configured as builder-only secrets: presence is verified,
+not their inaccessible current values. The production guard passed with explicit
+presence-only placeholders for those two secrets; real builder validation and
+artifact source-map checks remain required. No secrets were changed or exported.
+
+EAS records the existing App Store distribution certificate/profile as active,
+expiring May 12, 2027, and a default Android keystore for `com.doit.challengeapp`.
+Google Play app signing is enabled and its upload SHA-256 fingerprint matches
+EAS's default keystore. Apple's portal confirms the exact EAS distribution
+certificate and App Store profile, active for the production bundle/team with
+the same May 12 expiry. An unrelated old production-identity Ad Hoc profile is
+invalid; the verified App Store profile is not affected. No signing material was
+downloaded, regenerated or revoked. Signing can still change after this preflight.
+
+Expo Free usage currently reports 11/15 iOS and 2/15 Android builds used, leaving
+4 iOS and 13 Android included builds. Billing shows $0.00 upcoming. Recheck capacity
+immediately before any separately approved launch; no overage, native builds,
+submissions, deployments or additional diagnostics are authorized by this PR.
+Play also displays February 2027 trader-status/DEX notices; these were observed,
+not resolved or accepted as part of metadata preparation.
+
+Metadata checks passed full root typechecking, lint, source-size, hygiene,
+whitespace and mobile-variant isolation tests. All four exact-head PR jobs remain
+required before merge. After merge, recheck main, included capacity and the release
+environment, then obtain explicit native-build approval. Store artifacts still
+need identity/signature/framework and source-map verification before distribution.
