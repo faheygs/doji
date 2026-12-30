@@ -1,0 +1,70 @@
+# Mobile recovery release candidate
+
+Status: preparation only, based on reviewed main `eaa7bd9`. Not merged,
+deployed or qualified as a complete release. Original stall investigation is
+closed as not reproduced, with its initiating cause unconfirmed; do not restart
+diagnostic collection as part of this release preparation.
+
+## Included and excluded boundaries
+
+- Auth response deadlines span headers and JSON consumption; late results after
+  foreground return cannot install an expired session response. Existing deadlines
+  and command retry policy remain unchanged.
+- Typed timeout evidence survives command wrapping. Intentional cancellation,
+  HTTP rejection and unexplained native aborts remain distinct. Auth UI names
+  uncertain signup/reset results without claiming rollback or resending automatically.
+- Android client-generation recovery stays restricted to exact Staging hosts and
+  Dev/Staging identities. Production generated transport remains byte-verified
+  against the previous policy. Native changes require separately approved builds.
+- Sentry frame handling preserves application mapping and the existing privacy
+  sanitizer. The warning-free Hermes metadata representation remains Staging-only.
+- No account/profile monitoring, portal/SQL changes, optional request-start
+  instrumentation, native recorders, comparison screens or diagnostic uploads.
+
+The iOS session-generation helper is extracted into `plugins/ios-session-recovery`.
+The npm postinstall hook runs only in a macOS Staging/Dev iOS builder, pins Expo
+57.0.34/Core 57.0.26 and validates the complete input set before writing. It patches
+only the builder's dependency copy and selects source-built Expo/Core/Camera in
+that isolated package copy. Production, Android and ordinary npm installs do not
+read or mutate recovery inputs. Interrupted installs fail closed; exact repeats
+are safe. No recorder, fixture admission, custom trust or network inspector is added.
+Preparation runs before Expo prebuild/CocoaPods, not EAS's later post-install hook.
+Historical camera-comparison profiles remain unchanged. These source checks are
+not Swift compilation or acceptance of a new binary. Each native build remains
+separately gated. See [Expo build order](https://docs.expo.dev/build-reference/npm-hooks/).
+
+## Error-report coverage and limits
+
+| Question | Existing or retained evidence |
+| --- | --- |
+| What operation failed? | Allowlisted operation, area, fixed failure classification |
+| Where did it fail? | Session wait, headers or body when observed; unknown otherwise |
+| How long and after how many attempts? | Existing deadline/elapsed fields, first failed attempt and terminal attempt where available |
+| Can an operator correlate it? | Existing local request/session references and safe server request references when returned |
+| What was the device doing? | Existing allowlisted release/device context, lifecycle/network observations and bounded timeline |
+| Can the stack be mapped? | Application frames retain release mapping; Hermes engine frames are not fabricated application source |
+
+These are coverage categories, not a promise that every event has every field.
+Auth before response headers cannot provide a server request ID; native DNS/TLS
+phases and carrier/provider causes are unavailable without additional evidence.
+OS connectivity is not server reachability. No report should infer that an
+uncertain write failed remotely. Credentials, raw bodies, query arguments and
+member content must remain excluded; existing deduplication/rate caps stay intact.
+Expanding production diagnostic collection is outside this candidate.
+
+## Validation and remaining gates
+
+Fresh locked root install completed. Ten focused offline Jest suites passed
+250 tests with socket access denied. An initial custom runner omitted `NODE_ENV=test`
+and failed during Reanimated setup before executing tests; correcting the runner,
+not application/dependency code, resolved it. Expected synthetic Auth timeout
+console output is not a live incident. Diff whitespace checks pass.
+
+The full Jest run passed 336 suites / 5,908 tests before the final build-hook order
+correction; focused integration tests cover that correction. Typecheck, lint,
+source-size and hygiene checks passed locally. Independent coverage budgets and
+all four PR CI jobs remain required on the exact submitted commit.
+The owner approved required web-only
+builds for those checks. No iOS/Android build, provider mutation, production activation
+or store submission is authorized. Retain existing rollback artifacts; source
+preparation does not change installed binaries.

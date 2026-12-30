@@ -100,7 +100,7 @@ test('requests without a caller deadline retain their existing 15-second transpo
   }));
   const pending = boundedSupabaseFetch('https://local.test').catch(error => error);
   await jest.advanceTimersByTimeAsync(15_000);
-  expect(await pending).toMatchObject({ name: 'AbortError' });
+  expect(await pending).toMatchObject({ name: 'TimeoutError', abortSource: 'deadline', timeoutMs: 15000, boundary: 'response_headers' });
   expect(global.fetch).toHaveBeenCalledTimes(1);
   expect(jest.getTimerCount()).toBe(0);
 });

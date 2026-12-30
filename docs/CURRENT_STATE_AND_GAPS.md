@@ -6,6 +6,14 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+The mobile recovery release candidate isolates Auth deadlines, failure
+classification/copy, Hermes frame handling and Staging native session/pool
+recovery. No portal monitoring or experimental diagnostic collection is included.
+The EAS iOS hook changes only Staging/Dev builder inputs; production transport is
+not promoted. Source checks do not replace native artifact/device qualification.
+The historical stall investigation is closed as not reproduced, cause unconfirmed.
+See the [candidate and release gates](releases/MOBILE_RECOVERY_RELEASE_CANDIDATE.md).
+
 Completion investigation is verified in Dev and hosted Staging after PR #134:
 bounded affected-record evidence and retained failure/recovery history through
 the authorized health cache. Hosted observations advance without Refresh while

@@ -84,7 +84,7 @@ const withAndroidReadDiagnostics: ConfigPlugin<{ environment?: Environment } | v
   return withDangerousMod(config, [
     'android',
     async (mod) => {
-      patchExpoClient(mod.modRequest.projectRoot, host, gatewayHost);
+      patchExpoClient(mod.modRequest.projectRoot, host, gatewayHost, environment === 'staging');
       const destination = join(
         mod.modRequest.platformProjectRoot,
         'app/src/main/java/com/doji/network',

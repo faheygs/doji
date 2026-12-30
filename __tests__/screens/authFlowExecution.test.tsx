@@ -170,6 +170,26 @@ describe.each([false, true])('member auth dark=%s', (dark) => {
     });
     expect(mockAuth.signInWithPassword).not.toHaveBeenCalled();
   });
+  it('shows an actionable timeout, releases the button and permits explicit sign-in recovery', async () => {
+    mockAuth.signInWithPassword.mockResolvedValueOnce({ error: new Error('Request timed out') });
+    const ui = render(shell(<Login />));
+    credentials(ui);
+    await submit(ui);
+    expect(ui.getByText('Sign-in took too long. Please try again. You don’t need to reset your password.')).toBeTruthy();
+    expect(ui.UNSAFE_getAllByType(Button).find(button => button.props.fullWidth)!.props.loading).toBeFalsy();
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(1);
+    await submit(ui);
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(2);
+    expect(ui.queryByTestId('auth-inline-feedback')).toBeNull();
+  });
+  it('does not claim an uncertain reset email definitely failed or automatically send again', async () => {
+    mockAuth.resetPasswordForEmail.mockResolvedValueOnce({ error: new Error('Request timed out') });
+    const ui = render(shell(<Login />));
+    credentials(ui);
+    await act(async () => fireEvent.press(ui.getByLabelText('Forgot password')));
+    expect(ui.getByText('We couldn’t confirm your reset email was sent. Check your inbox before requesting another.')).toBeTruthy();
+    expect(mockAuth.resetPasswordForEmail).toHaveBeenCalledTimes(1);
+  });
   it('sends password-reset only for valid email and displays success', async () => {
     const ui = render(shell(<Login />));
     expect(ui.getByLabelText('Forgot password')).toBeDisabled();
@@ -186,7 +206,7 @@ describe.each([false, true])('member auth dark=%s', (dark) => {
     const ui = render(shell(<Login />));
     credentials(ui);
     await act(async () => fireEvent.press(ui.getByLabelText('Forgot password')));
-    expect(ui.getByText('Could not send reset email')).toBeTruthy();
+    expect(ui.getByText('Reset email not confirmed')).toBeTruthy();
     expect(ui.getByText('Welcome back')).toBeTruthy();
   });
   it('creates one authoritative profile then refreshes session, profile and event cache', async () => {
@@ -227,7 +247,7 @@ it('shows signup failure independently from sign-in and resets signup state on m
   const ui = render(shell(<Login />));
   signup(ui);
   await submit(ui);
-  expect(ui.getByText('Could not create account')).toBeTruthy();
+  expect(ui.getByText('Account creation not confirmed')).toBeTruthy();
   input(ui, 'Confirm password', 'different');
   expect(ui.queryByTestId('auth-inline-feedback')).toBeNull();
   fireEvent.press(ui.getByLabelText('Sign in'));

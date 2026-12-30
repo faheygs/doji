@@ -1,6 +1,7 @@
 import type { Database } from '../types/database';
 import { Platform } from 'react-native';
 import { mobileReleaseIdentity } from './releaseIdentity';
+import { RequestTimeoutError, inheritTimeoutEvidence } from './requestTimeout';
 import { beginReadDiagnostics, finishReadDiagnostics, inheritReadDiagnostics, observedMemberFetch } from './memberReadDiagnostics';
 import { abortRegistration, awaitRegistration, checkRegistrationSignal, PushRegistrationInterrupted, registrationAbortReason } from './pushRegistrationCancellation';
 
@@ -27,6 +28,10 @@ export function commandError(value: unknown, fallback: string, status?: number):
     message: typeof body.message === 'string' ? body.message : fallback,
   };
   if (Platform.OS === 'android' || Platform.OS === 'ios') inheritReadDiagnostics(value, error);
+  inheritTimeoutEvidence(value, error);
+  if (value instanceof RequestTimeoutError) Object.assign(error, {
+    name: value.name, abortSource: value.abortSource, timeoutMs: value.timeoutMs,
+  });
   return error;
 }
 

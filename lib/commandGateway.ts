@@ -84,7 +84,9 @@ export async function executeCommand<Name extends FunctionName & AuthenticatedCo
   try { session = await awaitCommandAuthentication(supabase.auth.getSession(), signal); }
   catch (error) {
     if (isPushRegistrationInterrupted(error)) return interrupted();
-    return { data: null, error: commandError(error, 'Authentication could not be checked.') };
+    const failure = commandError(error, 'Authentication could not be checked.');
+    reportApiFailure('command', name, failure);
+    return { data: null, error: failure };
   }
   const { data: sessionData, error: sessionError } = session;
   if (signal?.aborted) return interrupted();

@@ -251,6 +251,16 @@ accessibly. The additive read must qualify in Staging before production release.
 
 ### Notifications, diagnostics and recovery
 
+Auth responses without a caller-owned signal keep headers and JSON inside the
+same deadline; late foreground results cannot install an expired response.
+Known local deadlines retain their session/header/body boundary through wrapping;
+intentional cancellation and HTTP rejection remain distinct. Unknown outcomes
+never authorize automatic replay of consequential writes.
+Staging native recovery retires affected connection generations for new requests
+while other active work drains. It does not replay requests or reset credentials.
+iOS conservatively retires any pre-header cancellation, including navigation,
+which may add a handshake. Production native promotion requires separate approval.
+
 The Activity Center is durable account history, not an OS-notification mirror.
 Clear/dismiss state survives reinstall; pending friend requests remain actionable.
 Phase timestamps distinguish pre-live from later live activity. Grouped items

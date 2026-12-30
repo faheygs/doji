@@ -184,6 +184,8 @@ test('actual root bootstrap never initializes Sentry in either comparison arm', 
         if (name.endsWith('apiFailureTelemetry')) return { sanitizeApiFailureEvent: () => null };
         if (name.endsWith('pushRegistrationRecovery'))
           return { sanitizePushRecoveryLog: () => null };
+        if (name.endsWith('sentryRuntimeFrames'))
+          return { preserveHermesRuntimeFrames: (integrations: unknown[]) => integrations };
         throw Error('Unexpected bootstrap dependency');
       },
     });

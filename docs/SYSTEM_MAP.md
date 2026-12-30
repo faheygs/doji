@@ -1,5 +1,11 @@
 # System and code map
 
+Staging mobile connection recovery is maintained in
+`plugins/android-read-diagnostics/stagingPoolRecovery.cts` and
+`plugins/ios-session-recovery/`. The EAS-only
+`scripts/install-ios-staging-recovery.cts` hook pins and prepares the iOS builder's
+source dependencies; it performs no build, capture, upload or production change.
+
 The redesigned moderation workspace lives in `web/apps/admin/src/review/`, with
 presentation-only components in `src/workspace/` and the centralized Doji MUI theme.
 `ReviewSessionView` shares the employee access gate with Dev; `review.html` is the
