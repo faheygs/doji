@@ -1,5 +1,6 @@
+import { ReadLoading } from '../../components/ui/ReadLoading';
 import { useMemo, useState, useCallback, useEffect } from 'react';
-import { View, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -25,7 +26,7 @@ import { InlineFeedback } from '../../components/ui/InlineFeedback';
 export default function TaskScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { data: userEvent, isLoading, isError, refetch } = useUserEvent();
+  const { data: userEvent, isLoading, isPaused, isError, refetch } = useUserEvent();
   const createPost = useCreatePost(userEvent?.id);
   const available = useParticipationAvailability(userEvent);
   const [answer, setAnswer] = useState('');
@@ -97,11 +98,11 @@ export default function TaskScreen() {
     [colors],
   );
 
-  if (isLoading) {
+  if (isLoading || (isPaused && !userEvent)) {
     return (
       <SafeAreaView edges={TAB_SCREEN_SAFE_AREA_EDGES} style={styles.container}>
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator color={colors.text} size="large" />
+          <ReadLoading color={colors.text} size="large" />
         </View>
       </SafeAreaView>
     );

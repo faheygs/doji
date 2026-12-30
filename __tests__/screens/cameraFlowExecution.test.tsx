@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { ActivityIndicator, Platform } from 'react-native';
+import { onlineManager } from '@tanstack/react-query';
 import CameraScreen from '../../app/(app)/camera';
 import { useChallengeStore } from '../../stores/useChallengeStore';
 import { KeyboardToolbarProvider } from '../../contexts/KeyboardToolbarContext';
@@ -18,6 +19,9 @@ const mockRead = {
   data: undefined as UserEvent | undefined,
   isLoading: false,
   isFetching: false,
+  isFetched: true,
+  isPaused: false,
+  isError: false,
   refetch: jest.fn(),
 };
 const mockPost = { mutate: jest.fn(), isPending: false };
@@ -97,7 +101,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers();
   jest.replaceProperty(Platform, 'OS', 'android');
-  Object.assign(mockRead, { data: event(), isLoading: false, isFetching: false });
+  Object.assign(mockRead, { data: event(), isLoading: false, isFetching: false, isFetched: true, isPaused: false, isError: false });
+  onlineManager.setOnline(true);
   mockPost.isPending = false;
   mockLibraryPermission.mockResolvedValue({ status: 'granted' });
   mockCameraPermission.mockResolvedValue({ granted: true });
@@ -112,8 +117,25 @@ beforeEach(() => {
   useChallengeStore.getState().clearCaptures();
 });
 afterEach(() => {
+  onlineManager.setOnline(true);
   jest.useRealTimers();
   jest.restoreAllMocks();
+});
+it('keeps an offline cold camera route open without an endless spinner or false missing event', () => {
+  onlineManager.setOnline(false);
+  Object.assign(mockRead, { data: undefined, isFetched: false, isPaused: true });
+  const ui = start();
+  expect(mockRouter.back).not.toHaveBeenCalled();
+  expect(ui.queryByText('Waiting for a connection')).toBeTruthy();
+  expect(ui.UNSAFE_queryAllByType(ActivityIndicator)).toHaveLength(0);
+});
+it('offers a read retry after a failed camera prerequisite instead of navigating away', () => {
+  Object.assign(mockRead, { data: undefined, isError: true });
+  const ui = start();
+  expect(mockRouter.back).not.toHaveBeenCalled();
+  expect(ui.getByText("Couldn't load challenge")).toBeTruthy();
+  fireEvent.press(ui.getByLabelText('Try again'));
+  expect(mockRead.refetch).toHaveBeenCalledWith({ cancelRefetch: false });
 });
 it.each(['loading', 'refetch', 'absent', 'wrong type'])(
   'handles %s event context without premature navigation',

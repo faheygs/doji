@@ -1,10 +1,10 @@
+import { ReadLoading } from '../../../components/ui/ReadLoading';
 import React, { useMemo, useCallback } from 'react';
 import {
   View,
   StyleSheet,
   FlatList,
   TouchableOpacity,
-  ActivityIndicator,
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -127,7 +127,7 @@ export default function BlockedUsersScreen() {
       <PausedReadFeedback paused={blockedQuery.isPaused} subject="blocked users" />
       {isLoading && blocked.length === 0 ? (
         <View style={styles.empty}>
-          <ActivityIndicator color={colors.primary} />
+          <ReadLoading color={colors.primary} />
         </View>
       ) : (
         <>
@@ -166,7 +166,7 @@ export default function BlockedUsersScreen() {
               ) : null
             }
             ListFooterComponent={
-              isFetchingNextPage ? <ActivityIndicator color={colors.primary} /> : null
+              isFetchingNextPage ? <ReadLoading color={colors.primary} /> : null
             }
             refreshControl={
               <RefreshControl

@@ -1,3 +1,4 @@
+import { ReadLoading } from '../ui/ReadLoading';
 import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
@@ -8,7 +9,6 @@ import {
   Pressable,
   useWindowDimensions,
   Platform,
-  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -561,7 +561,7 @@ function PollResultCardImpl({
                     retrying={voterPages.isFetching} onRetry={() => {
                       if (voterPages.isFetchNextPageError) void voterPages.fetchNextPage();
                       else void voterPages.refetch();
-                    }} /> : voterPages.isFetchingNextPage ? <ActivityIndicator color={colors.primary} /> : null
+                    }} /> : voterPages.isFetchingNextPage ? <ReadLoading color={colors.primary} /> : null
                 }
                 ListEmptyComponent={!voterPages.isError ? <Text variant="bodySmall" color={colors.textTertiary}>
                   {voterPages.isPending ? 'Loading voters…' : 'No voters to show.'}

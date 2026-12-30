@@ -8,6 +8,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { CelebrationHost } from '../../components/gamification/CelebrationHost';
 import { webScrollParentStyle } from '../../constants/theme';
 import { ReportFlowProvider } from '../../contexts/ReportFlowContext';
+import { ReadConnectionNotice } from '../../components/ui/ReadConnectionNotice';
 
 export const unstable_settings = { anchor: '(tabs)' };
 
@@ -36,6 +37,7 @@ export default function AppLayout() {
         <Stack screenOptions={screenOptions}>
           <Stack.Screen name="(tabs)" />
         </Stack>
+        <ReadConnectionNotice />
         <CelebrationHost />
       </View>
     </ReportFlowProvider>

@@ -1,5 +1,6 @@
+import { ReadLoading } from '../../components/ui/ReadLoading';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { View, TouchableOpacity, Platform, ActivityIndicator } from 'react-native';
+import { View, TouchableOpacity, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
@@ -22,6 +23,7 @@ import { required, validationMessage } from '../../lib/formValidation';
 import { ChallengeTimer } from '../../components/challenge/ChallengeTimer';
 import { ConnectedDojiContributorCredit } from '../../components/challenge/DojiContributorCredit';
 import { InlineFeedback } from '../../components/ui/InlineFeedback';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { cameraScreenStyles as styles } from '../../components/challenge/cameraScreenStyles';
 import { preparePostImage } from '../../utils/upload';
 import { useParticipationAvailability } from '../../hooks/useParticipationAvailability';
@@ -40,6 +42,9 @@ export default function CameraScreen() {
   const {
     data: userEvent,
     isLoading: userEventLoading,
+    isPaused: userEventPaused,
+    isError: userEventError,
+    isFetched: userEventFetched,
     isFetching: userEventFetching,
     refetch: refetchUserEvent,
   } = useUserEvent();
@@ -75,7 +80,7 @@ export default function CameraScreen() {
   useEffect(() => {
     if (userEventLoading) return;
     /** Avoid `router.back()` during TanStack refetch (invalidate after submit) when data can flicker. */
-    if (!userEvent && !userEventFetching) {
+    if (!userEvent && userEventFetched && !userEventError && !userEventPaused && !userEventFetching) {
       backOrHome(router);
       return;
     }
@@ -84,7 +89,7 @@ export default function CameraScreen() {
     if (t && t !== 'photo') {
       router.replace('/(app)/challenge');
     }
-  }, [userEvent, userEventLoading, userEventFetching, router]);
+  }, [userEvent, userEventLoading, userEventFetching, userEventFetched, userEventError, userEventPaused, router]);
 
   const pickFromLibrary = useCallback(async () => {
     if (!userEvent || mediaBusy.current) return;
@@ -287,7 +292,7 @@ export default function CameraScreen() {
   }, [captionRequired, caption]);
   const canPost = (createPost.uncertain || (available && canPreview && (!needPhoto || Boolean(capturedPhoto)) && (!needVideo || Boolean(capturedVideoUri)) && captionValidation.ok)) && !createPost.isPending;
 
-  if (userEventLoading) {
+  if (userEventLoading || (userEventPaused && !userEvent)) {
     return (
       <View
         style={[
@@ -295,11 +300,18 @@ export default function CameraScreen() {
           { justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
         ]}
       >
-        <ActivityIndicator color={colors.text} />
+        <ReadLoading color={colors.text} />
       </View>
     );
   }
 
+  if (userEventError && !userEvent) {
+    return <SafeAreaView edges={TAB_SCREEN_SAFE_AREA_EDGES} style={{ flex: 1, backgroundColor: colors.background }}>
+      <ErrorState title="Couldn't load challenge" message="Check your connection and try again."
+        onRetry={() => void refetchUserEvent({ cancelRefetch: false })} />
+      <Button variant="secondary" onPress={() => backOrHome(router)}>Back</Button>
+    </SafeAreaView>;
+  }
   if (!userEvent) {
     return (
       <View
@@ -308,7 +320,7 @@ export default function CameraScreen() {
           { justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
         ]}
       >
-        <ActivityIndicator color={colors.text} />
+        <ReadLoading color={colors.text} />
       </View>
     );
   }

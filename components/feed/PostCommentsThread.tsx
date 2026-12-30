@@ -1,3 +1,5 @@
+import { ReadLoading } from '../ui/ReadLoading';
+import { useReadAvailability } from '../../hooks/useReadAvailability';
 import { memo, useMemo, useCallback, useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -5,7 +7,6 @@ import {
   FlatList,
   TouchableOpacity,
   type TextInput,
-  ActivityIndicator,
   Keyboard,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -278,6 +279,7 @@ function PostCommentsThreadBody({
 }: Props) {
   const INLINE_COMMENT_PAGING_ENABLED = inlineCommentPagingEnabled();
   const { colors } = useTheme();
+  const available = useReadAvailability();
   const { showDialog } = useAppDialog();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -647,7 +649,8 @@ function PostCommentsThreadBody({
           <Button
             variant="secondary"
             size="sm"
-            loading={isRefetching}
+            loading={isRefetching && available}
+            disabled={!available}
             onPress={() => void refetch()}
             style={{ marginTop: Spacing.md }}
           >
@@ -659,7 +662,7 @@ function PostCommentsThreadBody({
           {isError ? (
             <View style={{ padding: Spacing.md, gap: Spacing.sm }}>
               <InlineFeedback tone="info" message="Couldn’t refresh comments. Showing previously loaded comments." />
-              <Button variant="secondary" size="sm" loading={isFetching} onPress={() => void (isFetchNextPageError ? fetchNextPage({ cancelRefetch: false }) : refetch({ cancelRefetch: false }))}>
+              <Button variant="secondary" size="sm" loading={isFetching && available} disabled={!available} onPress={() => void (isFetchNextPageError ? fetchNextPage({ cancelRefetch: false }) : refetch({ cancelRefetch: false }))}>
                 Try again
               </Button>
             </View>
@@ -681,7 +684,7 @@ function PostCommentsThreadBody({
             onEndReachedThreshold={2}
             ListFooterComponent={
               <View style={{ height: 52, alignItems: 'center', justifyContent: 'center' }}>
-                {isFetchingNextPage ? <ActivityIndicator color={colors.textSecondary} /> : null}
+                {isFetchingNextPage ? <ReadLoading color={colors.textSecondary} /> : null}
               </View>
             }
             ListEmptyComponent={

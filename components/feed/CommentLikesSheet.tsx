@@ -1,6 +1,6 @@
+import { ReadLoading } from '../ui/ReadLoading';
 import { useMemo, useCallback, useRef } from 'react';
 import {
-  ActivityIndicator,
   useWindowDimensions,
   FlatList,
   StyleSheet,
@@ -30,6 +30,9 @@ import { ListRowsSkeleton } from '../ui/LoadingSkeletons';
 import { SkeletonSwap } from '../ui/SkeletonSwap';
 import { InlineFeedback } from '../ui/InlineFeedback';
 import { actionFailureMessage } from '../../lib/actionFeedback';
+import { ReadFailureFeedback } from '../ui/ReadFailureFeedback';
+import { PausedReadFeedback } from '../ui/PausedReadFeedback';
+import { canKeepQueryDataOnError } from '../../lib/queryDisplayState';
 
 type Props = {
   visible: boolean;
@@ -49,14 +52,15 @@ export function CommentLikesSheet({ visible, commentId, onClose }: Props) {
   const queryClient = useQueryClient();
   useDismissOnRouteBlur(visible, onClose);
 
-  const { data, isPending, isFetchingNextPage, fetchNextPage, hasNextPage } = useCommentLikes(
+  const read = useCommentLikes(
     commentId,
     visible,
   );
+  const { data, isPending, isFetchingNextPage, fetchNextPage, hasNextPage } = read;
 
   const likes = useMemo(
-    () => (data?.pages ?? []).flatMap((page) => page),
-    [data?.pages],
+    () => read.error && !canKeepQueryDataOnError(data, read.error) ? [] : (data?.pages ?? []).flatMap((page) => page),
+    [data, read.error],
   );
 
   const handleClose = useCallback(() => {
@@ -217,11 +221,14 @@ export function CommentLikesSheet({ visible, commentId, onClose }: Props) {
           </View>
 
           {sendRequest.isError ? <InlineFeedback message={actionFailureMessage('Friend request', sendRequest.error)} /> : null}
+          <PausedReadFeedback paused={read.isPaused} subject="likes" />
+          {read.isError ? <ReadFailureFeedback message={likes.length ? 'Could not refresh likes. Showing previously loaded likes.' : 'Could not load likes.'}
+            retrying={read.isFetching} onRetry={() => void (read.isFetchNextPageError ? fetchNextPage({ cancelRefetch: false }) : read.refetch({ cancelRefetch: false }))} /> : null}
           <SkeletonSwap
-            loading={isPending}
+            loading={isPending && !read.isPaused}
             skeleton={<ListRowsSkeleton rows={4} label="Loading likes" />}
           >
-            {likes.length === 0 ? (
+            {likes.length === 0 && (read.isError || read.isPaused) ? null : likes.length === 0 ? (
               <View style={styles.centered}>
                 <Text variant="body" color={colors.textSecondary}>No likes yet.</Text>
               </View>
@@ -232,13 +239,13 @@ export function CommentLikesSheet({ visible, commentId, onClose }: Props) {
                 keyExtractor={(item) => item.id}
                 renderItem={renderItem}
                 onEndReached={() => {
-                  if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+                  if (hasNextPage && !isFetchingNextPage && !read.isFetching && !read.isError && !read.isPaused) void fetchNextPage();
                 }}
                 onEndReachedThreshold={0.4}
                 ListFooterComponent={
                   isFetchingNextPage ? (
                     <View style={styles.footer}>
-                      <ActivityIndicator color={colors.textSecondary} size="small" />
+                      <ReadLoading color={colors.textSecondary} size="small" />
                     </View>
                   ) : null
                 }

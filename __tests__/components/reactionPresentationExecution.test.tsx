@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lightColors } from '../../constants/theme';
 import { ReactionBar } from '../../components/feed/ReactionBar';
 import { ReactionVotersSheet } from '../../components/reactions/ReactionVotersSheet';
+import { ReadFailureFeedback } from '../../components/ui/ReadFailureFeedback';
 import { REACTION_CONTROLS } from '../../components/icons/Icons';
 import { KeyboardToolbarProvider } from '../../contexts/KeyboardToolbarContext';
 import type { Post, Reaction, ReactionEmoji } from '../../types/database';
@@ -20,6 +21,12 @@ const mockRows = {
   isFetchingNextPage: false,
   fetchNextPage: jest.fn(),
   hasNextPage: false,
+  isPaused: false,
+  isError: false,
+  isFetching: false,
+  isFetchNextPageError: false,
+  error: null as unknown,
+  refetch: jest.fn(),
 };
 jest.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ colors: mockColors }) }));
 jest.mock(
@@ -98,7 +105,23 @@ beforeEach(() => {
     isPending: false,
     isFetchingNextPage: false,
     hasNextPage: false,
+    isPaused: false, isError: false, error: null, isFetching: false, isFetchNextPageError: false,
   });
+});
+it('retains reactions on transient failure, hides denied cache and never labels a failed read empty', () => {
+  mockRows.data = { pages: [ [reaction()] ] };
+  mockRows.isError = true;
+  mockRows.error = new TypeError('Network request failed');
+  const ui = render(shell(<ReactionVotersSheet visible postId="post" onClose={jest.fn()} />));
+  expect(ui.getByText('@other')).toBeTruthy();
+  expect(ui.getByText('Could not refresh reactions. Showing previously loaded reactions.')).toBeTruthy();
+  act(() => ui.UNSAFE_getByType(ReadFailureFeedback).props.onRetry());
+  expect(mockRows.refetch).toHaveBeenCalledWith({ cancelRefetch: false });
+  mockRows.error = { status: 403 };
+  ui.rerender(shell(<ReactionVotersSheet visible postId="post" onClose={jest.fn()} />));
+  expect(ui.queryByText('@other')).toBeNull();
+  expect(ui.queryByText('No reactions yet.')).toBeNull();
+  expect(ui.getByText('Could not load reactions.')).toBeTruthy();
 });
 afterEach(() => {
   clients.splice(0).forEach((client) => client.clear());

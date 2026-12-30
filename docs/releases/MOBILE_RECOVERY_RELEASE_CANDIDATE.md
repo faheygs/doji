@@ -68,3 +68,31 @@ The owner approved required web-only
 builds for those checks. No iOS/Android build, provider mutation, production activation
 or store submission is authorized. Retain existing rollback artifacts; source
 preparation does not change installed binaries.
+
+## Offline acceptance follow-up to Staging build 66
+
+The owner reported missing Feed offline feedback and error-plus-endless-loading
+on other iPhone screens. Android reproduced a Leaderboard refresh still spinning
+after 12 seconds offline. A paused TanStack refetch can remain unresolved until
+reconnection; the gesture must not use that promise as its unbounded busy state.
+
+The follow-up source on reviewed main `f404b8e` separates bounded refresh UI from
+read completion, shares offline/read feedback, and retains authorized cached content.
+Cold paused reads are not empty success or missing records. Failed challenge reads
+do not navigate the camera route away. Confirmed-submission feed handoff still
+shows reconciliation rather than a premature empty feed. Writes, authorization,
+native transport and diagnostic collection are unchanged.
+
+Existing Android Dev binary, connected to Staging, verified network loss/recovery
+for Feed, Profile, Leaderboard, Friends and My Submissions: cached content remained,
+refresh indicators stopped and the offline notice cleared without manual reload.
+Opening Blocked users cold while offline showed connection feedback, then its
+authorized empty result automatically after reconnecting. No member writes were
+made. Emulator Wi-Fi/data were restored. Local XML/screenshots are retained in the
+private `mobile-staging/recovery-66-f404b8e` evidence directory outside Git.
+
+Final local checks passed 338 Jest suites / 5,923 tests, full typecheck, lint, source
+size, whitespace and hygiene. Exact-head PR/coverage checks remain release gates.
+No additional build or production change was made. Installed standalone build 66
+does not contain this follow-up; updated standalone iOS/Android qualification needs
+separate build approval. These Dev observations do not close iPhone acceptance.

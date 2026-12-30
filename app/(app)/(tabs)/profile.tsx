@@ -37,6 +37,7 @@ import { InlineFeedback } from '@/components/ui/InlineFeedback';
 import { ProfileCurrentPost } from '@/components/profile/ProfileCurrentPost';
 import { ProfileSaveRecovery } from '@/components/profile/ProfileSaveRecovery';
 import { useFirstDojiWins } from '@/hooks/useFirstDojiWins';
+import { useManualRefresh } from '@/hooks/useManualRefresh';
 export default function MyProfileScreen() {
   const router = useRouter();
   const navigationOrigin = useNavigationOrigin();
@@ -56,7 +57,6 @@ export default function MyProfileScreen() {
   const { data: pollVotes = 0 } = usePollVotesCount(profile?.id);
   const suggestionsQuery = useMySuggestions(profile?.id);
   const { data: mySuggestions = [] } = suggestionsQuery;
-  const [refreshing, setRefreshing] = useState(false);
   const [friendsSheetVisible, setFriendsSheetVisible] = useState(false);
   const openFriendsList = useCallback(() => {
     Haptics.selectionAsync();
@@ -85,10 +85,8 @@ export default function MyProfileScreen() {
     [tiers, badgeProgress, badgeProgressStats],
   );
 
-  const onRefresh = useCallback(async () => {
+  const refreshProfile = useCallback(async () => {
     if (!profile?.id) return;
-    setRefreshing(true);
-    try {
       await Promise.all([
         invalidateQueryRoots(queryClient, [
           'badgeCategories',
@@ -104,10 +102,8 @@ export default function MyProfileScreen() {
         ]),
         fetchProfile(profile.id),
       ]);
-    } finally {
-      setRefreshing(false);
-    }
   }, [profile?.id, queryClient, fetchProfile]);
+  const { refreshing, handleRefresh: onRefresh } = useManualRefresh(refreshProfile);
   const styles = useMemo(
     () =>
       StyleSheet.create({

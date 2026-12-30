@@ -1,6 +1,6 @@
+import { ReadLoading } from '../ui/ReadLoading';
 import { useMemo } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   StyleSheet,
   TouchableOpacity,
@@ -12,6 +12,8 @@ import { Text } from '../ui/Text';
 import { Avatar } from '../ui/Avatar';
 import { useMentionSearch } from '../../hooks/useComments';
 import type { Profile } from '../../types/database';
+import { ReadFailureFeedback } from '../ui/ReadFailureFeedback';
+import { canKeepQueryDataOnError } from '../../lib/queryDisplayState';
 
 type Props = {
   query: string;
@@ -21,7 +23,9 @@ type Props = {
 
 export function MentionAutocomplete({ query, visible, onSelect }: Props) {
   const { colors } = useTheme();
-  const { data: results = [], isPending } = useMentionSearch(query, { enabled: visible });
+  const read = useMentionSearch(query, { enabled: visible });
+  const { isPending } = read;
+  const results = !read.error || canKeepQueryDataOnError(read.data, read.error) ? read.data ?? [] : [];
 
   const styles = useMemo(
     () =>
@@ -79,11 +83,13 @@ export function MentionAutocomplete({ query, visible, onSelect }: Props) {
 
   return (
     <View style={styles.wrap}>
+      {read.isError ? <ReadFailureFeedback message="Could not load people to mention."
+        retrying={read.isFetching} onRetry={() => void read.refetch({ cancelRefetch: false })} /> : null}
       {isPending ? (
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.textSecondary} size="small" />
+          <ReadLoading color={colors.textSecondary} size="small" />
         </View>
-      ) : results.length === 0 ? (
+      ) : read.isError && results.length === 0 ? null : results.length === 0 ? (
         <View style={styles.centered}>
           <Text variant="micro" color={colors.textTertiary}>
             No matches in your network

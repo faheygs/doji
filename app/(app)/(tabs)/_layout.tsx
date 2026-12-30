@@ -72,6 +72,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="index"
           options={{
+            tabBarAccessibilityLabel: 'Feed',
             tabBarIcon: ({ focused }) => (
               <IconHome size={26} color={focused ? colors.text : colors.textTertiary} />
             ),
@@ -80,6 +81,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="rank"
           options={{
+            tabBarAccessibilityLabel: 'Leaderboard',
             tabBarIcon: ({ focused }) => (
               <IconTrophy size={26} color={focused ? colors.text : colors.textTertiary} />
             ),

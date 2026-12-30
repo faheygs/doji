@@ -1,5 +1,6 @@
+import { ReadLoading } from '../../components/ui/ReadLoading';
 import { useMemo, useState, useCallback, useEffect } from 'react';
-import { View, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -25,7 +26,7 @@ export default function FormatScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const styles = useFormatScreenStyles();
-  const { data: userEvent, isLoading, refetch } = useUserEvent();
+  const { data: userEvent, isLoading, isPaused, refetch } = useUserEvent();
   const createPost = useCreatePost(userEvent?.id);
   const available = useParticipationAvailability(userEvent);
   const [answer, setAnswer] = useState('');
@@ -89,11 +90,11 @@ export default function FormatScreen() {
     validation?.ok === true)) &&
     !createPost.isPending;
 
-  if (isLoading) {
+  if (isLoading || (isPaused && !userEvent)) {
     return (
       <SafeAreaView edges={TAB_SCREEN_SAFE_AREA_EDGES} style={styles.container}>
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator color={colors.text} size="large" />
+          <ReadLoading color={colors.text} size="large" />
         </View>
       </SafeAreaView>
     );

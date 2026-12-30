@@ -13,6 +13,10 @@ The EAS iOS hook changes only Staging/Dev builder inputs; production transport i
 not promoted. Source checks do not replace native artifact/device qualification.
 The historical stall investigation is closed as not reproduced, cause unconfirmed.
 See the [candidate and release gates](releases/MOBILE_RECOVERY_RELEASE_CANDIDATE.md).
+Build 66 offline acceptance found missing feedback and paused-read refresh spinners.
+The follow-up is fixed and emulator-qualified in Dev against Staging, not in the
+installed standalone binaries. Updated iPhone/Android acceptance and exact-head PR
+gates remain required; further builds need separate approval.
 
 Completion investigation is verified in Dev and hosted Staging after PR #134:
 bounded affected-record evidence and retained failure/recovery history through
