@@ -1,6 +1,6 @@
+import { ReadLoading } from '../ui/ReadLoading';
 import { useMemo, useCallback, useRef } from 'react';
 import {
-  ActivityIndicator,
   useWindowDimensions,
   FlatList,
   StyleSheet,
@@ -111,7 +111,7 @@ export function ProfileFriendsSheet({ visible, onClose, profileUserId, ownerDisp
           }}
           onEndReachedThreshold={0.35}
           ListFooterComponent={
-            isFetchingNextPage ? <ActivityIndicator color={colors.textSecondary} /> : null
+            isFetchingNextPage ? <ReadLoading color={colors.textSecondary} /> : null
           }
           renderItem={({ item }) => (
             <TouchableOpacity

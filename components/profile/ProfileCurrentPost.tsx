@@ -13,6 +13,9 @@ import type { Post } from '../../types/database';
 import { IconChevronRight } from '../icons/Icons';
 import { Skeleton } from '../ui/Skeleton';
 import { Text } from '../ui/Text';
+import { useReadAvailability } from '../../hooks/useReadAvailability';
+import { PausedReadFeedback } from '../ui/PausedReadFeedback';
+import { ReadFailureFeedback } from '../ui/ReadFailureFeedback';
 
 type Props = {
   post: Post | null | undefined;
@@ -23,6 +26,7 @@ export function ProfileCurrentPost({ post, loading = false }: Props) {
   const router = useRouter();
   const navigationOrigin = useNavigationOrigin();
   const { colors } = useTheme();
+  const available = useReadAvailability();
   const [imageReady, setImageReady] = useState(false);
   const media = usePostMedia(post ?? EMPTY_POST, Boolean(post), 'thumbnail');
   const reference = post?.photo_url ?? post?.front_photo_url ?? null;
@@ -61,7 +65,7 @@ export function ProfileCurrentPost({ post, loading = false }: Props) {
       <View style={styles.section}>
         <Text variant="headingMedium">Today&apos;s Doji</Text>
         <View style={[styles.media, { borderRadius: Radius.lg, overflow: 'hidden' }]}>
-          <Skeleton height="100%" radius={Radius.lg} />
+          {available ? <Skeleton height="100%" radius={Radius.lg} /> : <PausedReadFeedback paused subject="your post" />}
         </View>
       </View>
     );
@@ -85,7 +89,9 @@ export function ProfileCurrentPost({ post, loading = false }: Props) {
       >
         {reference ? (
           <View style={styles.media}>
-            {!imageReady ? <Skeleton height="100%" style={styles.fill} /> : null}
+            {!imageReady && available && !media.error ? <Skeleton height="100%" style={styles.fill} /> : null}
+            {!imageReady && !available ? <PausedReadFeedback paused subject="this photo" /> : null}
+            {!imageReady && available && media.error ? <ReadFailureFeedback message="Could not load this photo." retrying={false} onRetry={media.retry} /> : null}
             {uri ? (
               <Image
                 source={{ uri, cacheKey: postMediaCacheKey(reference, 'thumbnail') }}

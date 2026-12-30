@@ -47,6 +47,10 @@ import { useStableFeedPresentation } from '../../../hooks/useStableFeedPresentat
 import { usePreparedFeedPosts } from '../../../hooks/usePreparedFeedPosts';
 import { feedMediaWindow } from '../../../lib/feedMediaWindow';
 import { FeedAudienceMenu } from '../../../components/feed/FeedAudienceMenu';
+import { useManualRefresh } from '../../../hooks/useManualRefresh';
+import { PausedReadFeedback } from '../../../components/ui/PausedReadFeedback';
+import { ReadFailureFeedback } from '../../../components/ui/ReadFailureFeedback';
+import { canKeepQueryDataOnError } from '../../../lib/queryDisplayState';
 export default function FeedScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -74,7 +78,7 @@ export default function FeedScreen() {
   const flatListRef = useRef<FlatList<Post>>(null);
   const deepLinkHandledRef = useRef<string | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const { data: userEvent, isLoading: userEventLoading } = useUserEvent();
+  const { data: userEvent, isLoading: userEventLoading, isPaused: eventPaused, error: eventFailure, refetch: refetchEvent } = useUserEvent();
   const { data: upcomingDoji } = useUpcomingDoji();
   const feedUnlocked = userEventLoading ? undefined : hasUnlockedFeed(userEvent);
   const { data: firstDoji } = useFirstDoji(userEvent?.daily_event_id, audience, feedUnlocked === true && !upcomingDoji);
@@ -83,6 +87,7 @@ export default function FeedScreen() {
     isLoading: feedLoading,
     isFetching: feedFetching,
     isError: feedError,
+    isPaused: feedPaused,
     error: feedFailure,
     fetchNextPage,
     hasNextPage,
@@ -108,8 +113,6 @@ export default function FeedScreen() {
     markScopesSeen,
   } = useNotificationCenterContext();
   const outerStyle = useMemo(() => [styles.container, webScrollParentStyle], [styles.container]);
-  const [refreshing, setRefreshing] = useState(false);
-  const refreshWorkRef = useRef<Promise<unknown> | null>(null);
   const challengeIsLive = useMemo(() => {
     if (!userEvent?.daily_event?.fires_at) return false;
     return isChallengeLive(userEvent.daily_event.fires_at);
@@ -121,7 +124,8 @@ export default function FeedScreen() {
     }, [challengeIsLive, markScopesSeen, userEvent?.daily_event_id]),
   );
   const feedIdentity = `${userId ?? ''}:${userEvent?.daily_event_id ?? ''}:${audience}`;
-  const latestPosts = useMemo(() => feedPages?.pages.flat() ?? [], [feedPages]);
+  const latestPosts = useMemo(() => feedFailure && !canKeepQueryDataOnError(feedPages, feedFailure)
+    ? [] : feedPages?.pages.flat() ?? [], [feedPages, feedFailure]);
   const hasFeed = feedPages !== undefined;
   const awaitingSubmittedFeed = awaitingSubmissionFeed(userId, userEvent?.id);
   const ownPostId = latestPosts.find(post => post.user_id === userId)?.id;
@@ -143,7 +147,7 @@ export default function FeedScreen() {
   } = useStableFeedPresentation(presentationReadyPosts, feedIdentity, scrollFeedToTop);
   const showInitialFeedSkeleton =
     posts.length === 0 &&
-    !refreshing &&
+    (!hasFeed || latestPosts.length > 0 || awaitingSubmittedFeed) &&
     (userEventLoading ||
       feedLoading ||
       feedFetching || latestPosts.length > 0 || (awaitingSubmittedFeed && !hasFeed));
@@ -178,11 +182,8 @@ export default function FeedScreen() {
   }, [pendingPostId, pendingOpenComments, feedLoading, posts, router]);
 
   const shouldBlur = !hasUnlockedFeed(userEvent) && !userEventLoading;
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      if (!refreshWorkRef.current) {
-        refreshWorkRef.current = Promise.allSettled([
+  const refreshFeed = useCallback(async () => {
+      await Promise.allSettled([
           refetch({ cancelRefetch: false }),
           queryClient.refetchQueries({
             predicate: (query) => {
@@ -191,23 +192,9 @@ export default function FeedScreen() {
             },
             type: 'active',
           }),
-        ]).finally(() => {
-          refreshWorkRef.current = null;
-        });
-      }
-      // Native RefreshControl otherwise spins forever when the radio changes
-      // networks while a request is in flight. The authoritative queries keep
-      // reconciling in the background; the UI never becomes a blocking state.
-      await Promise.race([
-        refreshWorkRef.current,
-        new Promise<void>((resolve) => {
-          setTimeout(resolve, 2_500);
-        }),
       ]);
-    } finally {
-      setRefreshing(false);
-    }
   }, [refetch, queryClient]);
+  const { refreshing, handleRefresh } = useManualRefresh(refreshFeed);
   const handleEndReached = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
@@ -387,7 +374,7 @@ export default function FeedScreen() {
     hasFeed && !feedLoading && !feedFetching && latestPosts.length === 0;
   const missingSubmittedFeed = awaitingSubmittedFeed && hasFeed &&
     !feedLoading && !feedFetching && latestPosts.length === 0;
-  if ((feedError || missingPoll || missingSubmittedFeed) && posts.length === 0) {
+  if ((feedError || eventFailure || missingPoll || missingSubmittedFeed) && posts.length === 0 && !feedPaused && !eventPaused) {
     return (
       <SafeAreaView edges={TAB_SCREEN_SAFE_AREA_EDGES} style={outerStyle}>
         <FeedChrome />
@@ -395,7 +382,7 @@ export default function FeedScreen() {
           title="Couldn't load your feed"
           message={missingPoll ? 'Your vote was submitted. Reload the feed to load the poll results; you do not need to vote again.' : feedFailureMessage}
           actionLabel="Reload feed"
-          onRetry={() => void refetch()}
+          onRetry={() => { void refetch({ cancelRefetch: false }); if (eventFailure) void refetchEvent({ cancelRefetch: false }); }}
         />
       </SafeAreaView>
     );
@@ -404,6 +391,10 @@ export default function FeedScreen() {
   return (
     <SafeAreaView edges={TAB_SCREEN_SAFE_AREA_EDGES} style={outerStyle}>
       <FeedChrome />
+      <PausedReadFeedback paused={feedPaused || eventPaused} subject="your feed" />
+      {feedError && posts.length > 0 ? <ReadFailureFeedback
+        message="Could not refresh your feed. Showing previously loaded posts."
+        retrying={feedFetching} onRetry={() => void refetch({ cancelRefetch: false })} /> : null}
       <SkeletonSwap
         loading={showInitialFeedSkeleton}
         skeleton={
@@ -429,7 +420,7 @@ export default function FeedScreen() {
           onScroll={handleFeedScroll}
           scrollEventThrottle={16}
           ListHeaderComponent={ListHeader}
-          ListEmptyComponent={ListEmptyComponent}
+          ListEmptyComponent={feedPaused || eventPaused || eventFailure ? null : ListEmptyComponent}
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.35}
           initialNumToRender={6}

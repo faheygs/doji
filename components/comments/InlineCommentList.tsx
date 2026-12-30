@@ -1,3 +1,4 @@
+import { ReadLoading } from '../ui/ReadLoading';
 import {
   useCallback,
   useEffect,
@@ -6,7 +7,6 @@ import {
   type ReactElement,
 } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   TouchableOpacity,
   View,
@@ -15,6 +15,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useReadAvailability } from '../../hooks/useReadAvailability';
 import { useCommentWindow } from '../../hooks/useCommentWindow';
 import { useInlineWindowPaging } from '../../hooks/useInlineWindowPaging';
 import {
@@ -59,6 +60,7 @@ export function InlineCommentList({
   scrollToSubmission?: string;
 }) {
   const { colors } = useTheme();
+  const available = useReadAvailability();
   const root = useCommentWindow({ postId, audience, parentId: null }, enabled, INLINE_ROOT_BUDGET);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [replies, setReplies] = useState<ReadonlyMap<string, ReplyController>>(new Map());
@@ -156,7 +158,7 @@ export function InlineCommentList({
               Retry replies
             </Button>
           ) : item.state?.isPaused ? <PausedReadFeedback paused subject="replies" /> : submissions.some(entry => entry.row.parent_id === item.rootId && (entry.state === 'sending' || entry.state === 'unconfirmed')) ? null : !item.state?.data || item.state.isPaging ? (
-            <ActivityIndicator accessibilityLabel="Loading replies" color={colors.textSecondary} />
+            <ReadLoading accessibilityLabel="Loading replies" color={colors.textSecondary} />
           ) : null}
         </View>
       );
@@ -170,11 +172,11 @@ export function InlineCommentList({
           <Text variant="bodySmall" color={colors.textSecondary} style={{ textAlign: 'center' }}>
             Couldn't load comments.
           </Text>
-          <Button variant="secondary" size="sm" loading={root.isFetching} onPress={() => loadRoot(root.lastIntent, true)}>
+          <Button variant="secondary" size="sm" loading={root.isFetching && available} disabled={!available} onPress={() => loadRoot(root.lastIntent, true)}>
             Try again
           </Button>
         </>
-      ) : <ActivityIndicator accessibilityLabel="Loading comments" color={colors.textSecondary} />}
+      ) : <ReadLoading accessibilityLabel="Loading comments" color={colors.textSecondary} />}
     </View>
   );
   return (
@@ -220,7 +222,7 @@ export function InlineCommentList({
         onEndReachedThreshold={2}
         ListFooterComponent={
           <View style={{ height: 52, alignItems: 'center', justifyContent: 'center' }}>
-            {root.isPaging ? <ActivityIndicator accessibilityLabel="Loading more comments" color={colors.textSecondary} /> : null}
+            {root.isPaging ? <ReadLoading accessibilityLabel="Loading more comments" color={colors.textSecondary} /> : null}
           </View>
         }
         ListEmptyComponent={

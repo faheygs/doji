@@ -48,6 +48,9 @@ import { useProfileNavigationStore } from '@/stores/useProfileNavigationStore';
 import { NavigationOriginProvider } from '@/contexts/NavigationOriginContext';
 import { friendshipMatchesTarget } from '@/lib/memberProfileQueries';
 import { useProfileActionReadiness } from '@/hooks/useProfileActionReadiness';
+import { useManualRefresh } from '@/hooks/useManualRefresh';
+import { PausedReadFeedback } from '@/components/ui/PausedReadFeedback';
+import { canKeepQueryDataOnError } from '@/lib/queryDisplayState';
 
 export default function UserProfileScreen() {
   const params = useLocalSearchParams<{ username: string | string[]; returnTo?: string }>();
@@ -75,7 +78,6 @@ function MemberProfile({ username, returnTo }: { username?: string; returnTo?: s
   const viewerId = useAuthStore(state => state.session?.user.id);
   const pendingUsername = useProfileNavigationStore((s) => s.pendingUsername);
   const clearPendingProfile = useProfileNavigationStore((s) => s.clear);
-  const [refreshing, setRefreshing] = useState(false);
   const [friendsSheetVisible, setFriendsSheetVisible] = useState(false);
   const openReport = useReportFlow();
   const [friendActionError, setFriendActionError] = useState<string | null>(null);
@@ -87,7 +89,8 @@ function MemberProfile({ username, returnTo }: { username?: string; returnTo?: s
 
   const profileQuery = useProfile(username);
   const routeReady = !pendingUsername || pendingUsername === username;
-  const profile = routeReady && profileQuery.data?.username === username ? profileQuery.data : null;
+  const profile = routeReady && profileQuery.data?.username === username &&
+    (!profileQuery.error || canKeepQueryDataOnError(profileQuery.data, profileQuery.error)) ? profileQuery.data : null;
   const blockedByUser = routeReady && profileQuery.blockedByUser;
   const isLoading = profileQuery.isLoading || !routeReady;
   const friendshipQuery = useFriendship(profile?.id);
@@ -151,10 +154,8 @@ function MemberProfile({ username, returnTo }: { username?: string; returnTo?: s
     }
   }, [clearPendingProfile, pendingUsername, profile, profileQuery.isFetched, username]);
 
-  const onRefresh = useCallback(async () => {
+  const refreshProfile = useCallback(async () => {
     if (!profile?.id) return;
-    setRefreshing(true);
-    try {
       await invalidateQueryRoots(queryClient, [
         'profile',
         'profilePost',
@@ -163,10 +164,8 @@ function MemberProfile({ username, returnTo }: { username?: string; returnTo?: s
         'friends',
         'userBadgeProgress',
       ]);
-    } finally {
-      setRefreshing(false);
-    }
   }, [profile?.id, queryClient]);
+  const { refreshing, handleRefresh: onRefresh } = useManualRefresh(refreshProfile);
 
   const styles = useMemo(
     () =>
@@ -224,7 +223,7 @@ function MemberProfile({ username, returnTo }: { username?: string; returnTo?: s
     </TouchableOpacity>
   );
 
-  if (isLoading && !profile) {
+  if ((isLoading || profileQuery.isPaused) && !profile) {
     return (
       <SafeAreaView
         edges={TAB_SCREEN_SAFE_AREA_EDGES}
@@ -234,7 +233,7 @@ function MemberProfile({ username, returnTo }: { username?: string; returnTo?: s
           {headerBack}
           <View style={{ flex: 1 }} />
         </View>
-        <ProfileSkeleton />
+        {profileQuery.isPaused ? <PausedReadFeedback paused subject="this profile" /> : <ProfileSkeleton />}
       </SafeAreaView>
     );
   }

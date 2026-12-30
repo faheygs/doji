@@ -1,5 +1,6 @@
+import { ReadLoading } from '../../../components/ui/ReadLoading';
 import { useMemo } from 'react';
-import { View, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, usePathname, useLocalSearchParams, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -106,7 +107,7 @@ export default function FriendRequestsScreen() {
       <PausedReadFeedback paused={requestsQuery.isPaused} subject="friend requests" />
       {isLoading && requests.length === 0 ? (
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.text} />
+          <ReadLoading color={colors.text} />
         </View>
       ) : (
         <FlatList
@@ -143,7 +144,7 @@ export default function FriendRequestsScreen() {
             </>
           }
           ListFooterComponent={
-            isFetchingNextPage ? <ActivityIndicator color={colors.textSecondary} /> : null
+            isFetchingNextPage ? <ReadLoading color={colors.textSecondary} /> : null
           }
           renderItem={({ item }) => {
             const requester = item.requester;

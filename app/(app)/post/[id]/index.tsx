@@ -1,6 +1,6 @@
+import { ReadLoading } from '../../../../components/ui/ReadLoading';
 import { useMemo } from 'react';
 import {
-  ActivityIndicator,
   Platform,
   ScrollView,
   StyleSheet,
@@ -24,6 +24,7 @@ import { TAB_SCREEN_SAFE_AREA_EDGES } from '../../../../lib/safeAreaLayout';
 import { Button } from '../../../../components/ui/Button';
 import { InlineFeedback } from '../../../../components/ui/InlineFeedback';
 import { canKeepQueryDataOnError } from '../../../../lib/queryDisplayState';
+import { PausedReadFeedback } from '../../../../components/ui/PausedReadFeedback';
 
 export default function PostDetailScreen() {
   const params = useLocalSearchParams<{
@@ -46,7 +47,7 @@ export default function PostDetailScreen() {
   }));
   const router = useRouter();
   const { colors } = useTheme();
-  const { data: post, isLoading, error, isFetching, refetch } = usePost(postId);
+  const { data: post, isLoading, isPaused, error, isFetching, refetch } = usePost(postId);
   const visiblePost = post?.id === postId && (!error || canKeepQueryDataOnError(post, error)) ? post : null;
   const failure = error as { status?: number; code?: string } | null;
   const unavailable = [401, 403, 404].includes(failure?.status ?? 0) ||
@@ -87,8 +88,8 @@ export default function PostDetailScreen() {
         </TouchableOpacity>
         <Text variant="headingMedium" numberOfLines={1} style={{ flex: 1 }}>Post</Text>
       </View>
-      {routeIsLoading ? (
-        <View style={styles.centered}><ActivityIndicator color={colors.text} /></View>
+      {isPaused && !visiblePost ? <PausedReadFeedback paused subject="this post" /> : routeIsLoading ? (
+        <View style={styles.centered}><ReadLoading color={colors.text} /></View>
       ) : error && !unavailable && !visiblePost ? (
         <View style={styles.centered}>
           <InlineFeedback message="Could not load this post. Check your connection and try again." />

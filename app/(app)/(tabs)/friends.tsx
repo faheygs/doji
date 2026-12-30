@@ -1,9 +1,9 @@
+import { ReadLoading } from '../../../components/ui/ReadLoading';
 import { useMemo } from 'react';
 import {
   View,
   FlatList,
   TouchableOpacity,
-  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -104,7 +104,7 @@ export default function FriendsScreen() {
             onRetry={() => void (friendsQuery.isFetchNextPageError ? fetchNextPage({ cancelRefetch: false }) : friendsQuery.refetch({ cancelRefetch: false }))}
           /> : null}
           ListFooterComponent={
-            isFetchingNextPage ? <ActivityIndicator color={colors.textSecondary} /> : null
+            isFetchingNextPage ? <ReadLoading color={colors.textSecondary} /> : null
           }
           renderItem={({ item }) => (
             <FriendCard

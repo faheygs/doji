@@ -61,6 +61,10 @@ Failures name the action without guessing a cause. Uncertain writes retain immut
 input/key for explicit identical retry, fenced to the account lifetime; never replay
 them automatically. Cold connectivity-paused reads show connection feedback, not
 empty-success content, while previously authorized cached data remains usable.
+Member routes share an offline notice. Read skeletons and retry indicators stop
+while connectivity is paused; pull-to-refresh is bounded independently of query
+completion. Reconnection reconciles authorized reads without replaying writes.
+Transient refresh failures retain cached content; permission failures still fail closed.
 
 Doji is a daily social challenge. Eligible members receive the same occurrence.
 Participation uses exactly ten minutes of server-authorized time; submission

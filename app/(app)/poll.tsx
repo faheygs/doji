@@ -1,5 +1,6 @@
+import { ReadLoading } from '../../components/ui/ReadLoading';
 import { useMemo, useState, useCallback, useEffect, useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import { useRouter } from 'expo-router';
@@ -33,6 +34,7 @@ export default function PollScreen() {
   const {
     data: userEvent,
     isLoading: eventLoading,
+    isPaused: eventPaused,
     isError: eventError,
     refetch: refetchEvent,
   } = useUserEvent();
@@ -184,11 +186,11 @@ export default function PollScreen() {
     [colors],
   );
 
-  if (eventLoading) {
+  if (eventLoading || (eventPaused && !userEvent)) {
     return (
       <SafeAreaView edges={TAB_SCREEN_SAFE_AREA_EDGES} style={styles.container}>
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator color={colors.text} size="large" />
+          <ReadLoading color={colors.text} size="large" />
         </View>
       </SafeAreaView>
     );

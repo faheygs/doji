@@ -1,5 +1,6 @@
+import { ReadLoading } from '../../../components/ui/ReadLoading';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -133,7 +134,7 @@ export default function AccountStatusScreen() {
         {status.isPaused ? (
           <PausedReadFeedback paused subject="your account status" />
         ) : status.isLoading ? (
-          <View style={styles.loading}><ActivityIndicator color={colors.primary} /></View>
+          <View style={styles.loading}><ReadLoading color={colors.primary} /></View>
         ) : status.isError ? (
           <View style={styles.error}>
             <InlineFeedback

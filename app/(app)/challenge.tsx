@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PausedReadFeedback } from '../../components/ui/PausedReadFeedback';
 import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -29,7 +30,7 @@ export default function ChallengeScreen() {
   const router = useRouter();
   const { colors } = useTheme();
 
-  const { data: userEvent, isLoading, isError, refetch } = useUserEvent();
+  const { data: userEvent, isLoading, isPaused, isError, refetch } = useUserEvent();
   const sparks = useSparksBalance();
   const { eligible, buyIn, isPending: buyInPending } = useBuyInToday(userEvent);
   const [buyInVisible, setBuyInVisible] = useState(false);
@@ -138,16 +139,16 @@ export default function ChallengeScreen() {
     [colors],
   );
 
-  if (isLoading) {
+  if (isLoading || (isPaused && !userEvent)) {
     return (
       <SafeAreaView
         edges={TAB_SCREEN_SAFE_AREA_EDGES}
         style={[styles.container, webScrollParentStyle]}
       >
         <View style={styles.centered}>
-          <Text variant="body" color={colors.textSecondary}>
+          {isPaused ? <PausedReadFeedback paused subject="today's challenge" /> : <Text variant="body" color={colors.textSecondary}>
             Loading…
-          </Text>
+          </Text>}
         </View>
       </SafeAreaView>
     );

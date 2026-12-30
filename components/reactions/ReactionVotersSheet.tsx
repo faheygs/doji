@@ -1,6 +1,6 @@
+import { ReadLoading } from '../ui/ReadLoading';
 import { useMemo, useCallback, useRef } from 'react';
 import {
-  ActivityIndicator,
   useWindowDimensions,
   FlatList,
   StyleSheet,
@@ -34,6 +34,9 @@ import { ListRowsSkeleton } from '../ui/LoadingSkeletons';
 import { SkeletonSwap } from '../ui/SkeletonSwap';
 import { InlineFeedback } from '../ui/InlineFeedback';
 import { actionFailureMessage } from '../../lib/actionFeedback';
+import { ReadFailureFeedback } from '../ui/ReadFailureFeedback';
+import { PausedReadFeedback } from '../ui/PausedReadFeedback';
+import { canKeepQueryDataOnError } from '../../lib/queryDisplayState';
 
 type Props = {
   visible: boolean;
@@ -66,14 +69,15 @@ export function ReactionVotersSheet({
   const sendRequest = useSendFriendRequest();
   const queryClient = useQueryClient();
 
-  const { data, isPending, isFetchingNextPage, fetchNextPage, hasNextPage } = usePostReactions(
+  const read = usePostReactions(
     visible ? postId : '',
     feedAudience,
   );
+  const { data, isPending, isFetchingNextPage, fetchNextPage, hasNextPage } = read;
 
   const allReactions = useMemo(
-    () => (data?.pages ?? []).flatMap((page) => page),
-    [data?.pages],
+    () => read.error && !canKeepQueryDataOnError(data, read.error) ? [] : (data?.pages ?? []).flatMap((page) => page),
+    [data, read.error],
   );
 
   const reactions = useMemo(() => {
@@ -273,11 +277,14 @@ export function ReactionVotersSheet({
           </View>
 
           {sendRequest.isError ? <InlineFeedback message={actionFailureMessage('Friend request', sendRequest.error)} /> : null}
+          <PausedReadFeedback paused={read.isPaused} subject="reactions" />
+          {read.isError ? <ReadFailureFeedback message={reactions.length ? 'Could not refresh reactions. Showing previously loaded reactions.' : 'Could not load reactions.'}
+            retrying={read.isFetching} onRetry={() => void (read.isFetchNextPageError ? fetchNextPage({ cancelRefetch: false }) : read.refetch({ cancelRefetch: false }))} /> : null}
           <SkeletonSwap
-            loading={isPending}
+            loading={isPending && !read.isPaused}
             skeleton={<ListRowsSkeleton rows={4} label="Loading reactions" />}
           >
-            {reactions.length === 0 ? (
+            {reactions.length === 0 && (read.isError || read.isPaused) ? null : reactions.length === 0 ? (
               <View style={styles.centered}>
                 <Text variant="body" color={colors.textSecondary}>
                   {feedAudience === 'friends' ? 'No reactions from friends yet.' : 'No reactions yet.'}
@@ -290,13 +297,13 @@ export function ReactionVotersSheet({
                 keyExtractor={(item) => item.id}
                 renderItem={renderItem}
                 onEndReached={() => {
-                  if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+                  if (hasNextPage && !isFetchingNextPage && !read.isFetching && !read.isError && !read.isPaused) void fetchNextPage();
                 }}
                 onEndReachedThreshold={0.4}
                 ListFooterComponent={
                   isFetchingNextPage ? (
                     <View style={styles.footer}>
-                      <ActivityIndicator color={colors.textSecondary} size="small" />
+                      <ReadLoading color={colors.textSecondary} size="small" />
                     </View>
                   ) : null
                 }

@@ -4,6 +4,7 @@ import { IconPlus } from '../icons/Icons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Spacing } from '../../constants/theme';
 import type { ViewerFriendshipStatus } from '../../hooks/useProfile';
+import { useReadAvailability } from '../../hooks/useReadAvailability';
 
 export function ProfileFriendButton({
   ready,
@@ -21,6 +22,7 @@ export function ProfileFriendButton({
   onPress: () => void;
 }) {
   const { colors } = useTheme();
+  const available = useReadAvailability();
   if (ready && blocked) return null;
   const friend = status === 'friends',
     outgoing = status === 'pending_out';
@@ -29,11 +31,11 @@ export function ProfileFriendButton({
       onPress={onPress}
       variant={!ready || friend || outgoing ? 'secondary' : 'primary'}
       size="sm"
-      loading={busy || (!ready && !error)}
+      loading={busy || (!ready && !error && available)}
       loadingLabel={!ready ? 'Loading…' : 'Updating…'}
       disabled={!ready || error || busy || outgoing || status === 'blocked'}
       accessibilityLabel={
-        !ready ? (error ? 'Friendship status unavailable' : 'Loading friendship status') : undefined
+        !ready ? (error || !available ? 'Friendship status unavailable' : 'Loading friendship status') : undefined
       }
       style={styles.button}
       leftIcon={

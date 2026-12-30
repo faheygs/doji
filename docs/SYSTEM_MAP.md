@@ -138,6 +138,10 @@ Everyone engagement snapshot, not legacy stored counters or loaded comment pages
 for comment/poll-answer hearts. `lib/memberProfileQueries.ts` owns viewer-keyed
 profile/relationship options shared by navigation warming and route observers;
 `ProfileFriendButton` and `useProfileActionReadiness` prevent guessed actions.
+`useReadAvailability`, `useManualRefresh`, and the shared `ReadConnectionNotice`,
+`ReadLoading`, `ReadFailureFeedback` and `SkeletonSwap` components separate paused
+reads from active loading across member routes, retaining authorized cache and
+bounding refresh gestures without cancelling shared reads or replaying writes.
 `LockedPostBody` selects text-only locked previews from safe challenge metadata;
 it does not load protected answers or media.
 `commentThread` preserves cursor-compatible root order and chronological replies;
