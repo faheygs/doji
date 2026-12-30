@@ -3,11 +3,13 @@ import {
   awaitRegistration,
   registrationAbortReason,
 } from './pushRegistrationCancellation';
+import { RequestTimeoutError } from './requestTimeout';
 
-class CommandAuthenticationTimeout extends Error {
+class CommandAuthenticationTimeout extends RequestTimeoutError {
   readonly code = 'DOJI_COMMAND_AUTH_TIMEOUT';
   constructor() {
-    super('Authentication took too long. Please try again.');
+    super(8_000, 'authentication');
+    this.message = 'Authentication took too long. Please try again.';
   }
 }
 

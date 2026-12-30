@@ -3,6 +3,8 @@ const { dirname, join }:typeof import('node:path') = require('node:path');
 const { createHash }:typeof import('node:crypto') = require('node:crypto');
 const { originalFetchModule, repairFetchModule, repairNativeResponse, repairResponseSink }:
   import('./fetchBodyRepair.cts').FetchBodyRepair = require('./fetchBodyRepair.cts');
+const { assertStaging, restorePoolRecovery, applyPoolRecovery }:
+  import('./stagingPoolRecovery.cts').StagingPoolRecovery = require('./stagingPoolRecovery.cts');
 
 // Expo has no per-fetch client customization API in this pinned SDK. Keep this
 // patch Android-only and fail closed on SDK changes; do not replace the global
@@ -11,20 +13,22 @@ const { originalFetchModule, repairFetchModule, repairNativeResponse, repairResp
 const VERSION = '57.0.34';
 const SOURCE_HASH = '3c766cf8a30f00a91f3a6116aa9e7f6a44f26d7fe2179cd7c114cbbfb56b08ea';
 
-function instrumentExpoClient(source:string, version:string, host:string, gatewayHost:string):string {
+function instrumentExpoClient(source:string, version:string, host:string, gatewayHost:string, stagingPool = false):string {
   if (version !== VERSION) throw new Error('Expo fetch diagnostics require SDK source compatibility review');
+  if (stagingPool) assertStaging(host, gatewayHost);
   const line = `      .addInterceptor(DojiReadResponseHints("${host}", "${gatewayHost}")) // Doji passive read observer\n`;
   const anchor = 'OkHttpClientProvider.createClient(reactContext)\n      .newBuilder()\n';
   const recovery = `DojiReadConnectionRecovery.builder(OkHttpClientProvider.createClient(reactContext), "${host}", "${gatewayHost}")\n`;
-  const normalized = originalFetchModule(source).replace(recovery, anchor);
+  const normalized = restorePoolRecovery(originalFetchModule(source)).replace(recovery, anchor);
   const original = normalized.replace(line, '');
   const hash = createHash('sha256').update(original).digest('hex');
   if (hash !== SOURCE_HASH) throw new Error('Expo fetch source changed: review diagnostics before building');
   if (original.split(anchor).length !== 2) throw new Error('Expected one Expo fetch client builder');
-  return repairFetchModule(original.replace(anchor, recovery + line));
+  const patched = repairFetchModule(original.replace(anchor, recovery + line));
+  return stagingPool ? applyPoolRecovery(patched, host, gatewayHost) : patched;
 }
 
-function patchExpoClient(projectRoot:string, host:string, gatewayHost:string):void {
+function patchExpoClient(projectRoot:string, host:string, gatewayHost:string, stagingPool = false):void {
   const packagePath = require.resolve('expo/package.json', { paths: [projectRoot] });
   const { version } = JSON.parse(readFileSync(packagePath, 'utf8'));
   const directory = join(dirname(packagePath), 'android/src/main/java/expo/modules/fetch');
@@ -32,7 +36,7 @@ function patchExpoClient(projectRoot:string, host:string, gatewayHost:string):vo
   const source = readFileSync(sourcePath, 'utf8');
   // Validate before any writes. Helper is generated from the exact same reviewed
   // Java source compiled by the RN fallback and native controls, in Expo's package.
-  const patched = instrumentExpoClient(source, version, host, gatewayHost);
+  const patched = instrumentExpoClient(source, version, host, gatewayHost, stagingPool);
   const responsePath = join(directory, 'NativeResponse.kt');
   const responseSource = readFileSync(responsePath, 'utf8');
   const responsePatched = repairNativeResponse(responseSource, version);
@@ -43,8 +47,14 @@ function patchExpoClient(projectRoot:string, host:string, gatewayHost:string):vo
   if (!helper.startsWith('package com.doji.network;')) throw new Error('Unexpected diagnostic helper package');
   const recovery = readFileSync(join(__dirname, 'DojiReadConnectionRecovery.java'), 'utf8');
   if (!recovery.startsWith('package expo.modules.fetch;')) throw new Error('Unexpected recovery helper package');
+  const poolHelpers = stagingPool ? ['DojiPoolGenerationRecovery.java', 'ForwardingRecoveryListener.java'].map(name => {
+    const contents = readFileSync(join(__dirname, name), 'utf8');
+    if (!contents.startsWith('package expo.modules.fetch;')) throw Error('Unexpected pool helper package');
+    return { name, contents };
+  }) : [];
   writeFileSync(join(directory, 'DojiReadResponseHints.java'), helper.replace('package com.doji.network;', 'package expo.modules.fetch;'));
   writeFileSync(join(directory, 'DojiReadConnectionRecovery.java'), recovery);
+  for (const { name, contents } of poolHelpers) writeFileSync(join(directory, name), contents);
   if (source !== patched) writeFileSync(sourcePath, patched);
   if (responseSource !== responsePatched) writeFileSync(responsePath, responsePatched);
   if (sinkSource !== sinkPatched) writeFileSync(sinkPath, sinkPatched);

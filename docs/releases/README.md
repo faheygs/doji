@@ -1,5 +1,7 @@
 # Release and investigation records
 
+- [Mobile recovery release candidate — preparation and remaining gates](MOBILE_RECOVERY_RELEASE_CANDIDATE.md)
+
 ## Administration Staging qualification
 
 - [Submission failure/recovery reporting](SUBMISSION_REPORTING_STAGING_2026-12-18.md)

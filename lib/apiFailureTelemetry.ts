@@ -1,9 +1,11 @@
 import * as Sentry from '@sentry/react-native';
+import { hermesRuntimeFrameExtra } from './sentryRuntimeFrames';
 import { ContentValidationError } from './contentFilter';
 import { notePushRegistrationIncident } from './pushRegistrationRecovery';
 import { submissionFailureContext } from './submissionJourney';
 import { Platform } from 'react-native';
 import { isCancelledError } from '@tanstack/react-query';
+import { timeoutEvidence } from './requestTimeout';
 import { readAttemptLifecycle, readDiagnosticContext, readFailureDiagnostics } from './memberReadDiagnostics';
 import { summarizeMemberRequestFailure } from './androidReadEvidence';
 import { androidTestLabStatus } from './androidTestEnvironment';
@@ -27,14 +29,17 @@ export function apiFailureDetails(error: unknown) {
     ? value.code : undefined;
   const message = typeof value.message === 'string' ? value.message : '';
   let kind = 'unexpected';
-  if (isCancelledError(error) || value.name === 'AbortError') kind = 'cancelled';
+  if (isCancelledError(error)) kind = 'cancelled';
   else if (error instanceof ContentValidationError) kind = 'validation';
   else if (status === 401 || status === 403 || code === '42501' || code === 'PGRST301' ||
     /^(?:Authentication required|Not authenticated|Invalid access token)$/i.test(message)) kind = 'authorization';
   else if (status === 429) kind = 'rate_limit';
   else if (code === 'P0001' || code === '23505' || (status != null && status >= 400 && status < 500 && status !== 408)) kind = 'rejected';
-  else if (code === '57014' || status === 408 || status === 504 || value.name === 'TimeoutError' || /timed?\s*out/i.test(message)) kind = 'timeout';
+  else if (code === '57014' || status === 408 || status === 504) kind = 'timeout';
   else if (status != null && status >= 500) kind = 'server';
+  else if (value.abortSource === 'parent' || value.abortSource === 'manual' || value.code === 'DOJI_PUSH_INTERRUPTED') kind = 'cancelled';
+  else if (value.abortSource === 'deadline' ||
+    value.code === 'DOJI_COMMAND_AUTH_TIMEOUT' || value.name === 'TimeoutError' || /timed?\s*out/i.test(message)) kind = 'timeout';
   else if (/network request failed|failed to fetch|fetch failed|network.*(?:lost|unreachable)|connection (?:lost|closed)/i.test(message)) kind = 'network';
   else if (code) kind = 'database';
   return { kind, status, code, ...(error instanceof ContentValidationError ? { validation_reason: error.reason } : {}) };
@@ -51,7 +56,10 @@ function safeErrorType(error: unknown): string {
 
 function safeRequestDetails(error: unknown) {
   const value = error && typeof error === 'object' ? error as Failure : {};
+  const timeout = timeoutEvidence(error);
   return {
+    // A code-owned phase label, not credentials; keep provider privacy rules intact.
+    ...(timeout ? { failure_boundary: timeout.boundary === 'authentication' ? 'session_wait' : timeout.boundary } : {}),
     ...(typeof value.abortSource === 'string' && ['none', 'parent', 'deadline', 'manual'].includes(value.abortSource)
       ? { abort_source: value.abortSource } : {}),
     // PostgREST status 0 means no HTTP response, not an HTTP server error.
@@ -115,7 +123,8 @@ export function reportApiFailure(area: 'query' | 'command' | 'mutation', operati
     } : retry;
     const terminal = apiAttemptDetails(error);
     const diagnosis = mobile && (area === 'query' ||
-      (area === 'command' && 'diagnostics_version' in terminal && terminal.diagnostics_version === 2))
+      (area === 'command' && (('failure_boundary' in terminal && terminal.failure_boundary) ||
+        ('diagnostics_version' in terminal && terminal.diagnostics_version === 2))))
       ? summarizeMemberRequestFailure(terminal) : undefined;
     Sentry.withScope(scope => {
       scope.setTag('area', 'api');
@@ -167,7 +176,9 @@ export const sanitizeApiFailureEvent: BeforeSend = event => {
   event.breadcrumbs = [];
   delete event.request;
   delete event.user;
+  const runtimeFrames = hermesRuntimeFrameExtra(event);
   delete event.extra;
+  if (runtimeFrames) event.extra = runtimeFrames;
   const context = event.contexts ?? {};
   event.contexts = { api: context.api, ...safeNativeDiagnosticContexts(context),
     ...(context.diagnostic ? { diagnostic: context.diagnostic } : {}) };

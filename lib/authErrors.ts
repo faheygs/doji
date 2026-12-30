@@ -1,10 +1,16 @@
 /** Maps Supabase Auth errors to short, user-facing copy. */
-export function formatAuthError(error: unknown): string {
+export function formatAuthError(error: unknown, action: 'signIn' | 'signUp' | 'passwordReset' = 'signIn'): string {
+  const fallback = () => action === 'passwordReset'
+    ? 'We couldn’t confirm your reset email was sent. Check your inbox before requesting another.'
+    : action === 'signUp' ? 'We couldn’t confirm your account was created. Try signing in before creating it again.'
+      : 'Couldn’t sign in. Please try again. If this continues, contact support.';
   if (error && typeof error === 'object' && 'message' in error) {
     const msg = String((error as { message?: string }).message ?? '').trim();
-    if (!msg) return defaultHint();
+    if (!msg) return fallback();
 
     const lower = msg.toLowerCase();
+    if (/timed?\s*out|took too long/.test(lower)) return action === 'signIn'
+      ? 'Sign-in took too long. Please try again. You don’t need to reset your password.' : fallback();
     if (lower.includes('email') && lower.includes('confirm')) {
       return 'Check your email and confirm your account, then try again.';
     }
@@ -34,15 +40,11 @@ export function formatAuthError(error: unknown): string {
       return 'Too many attempts. Wait a moment and try again.';
     }
     if (lower.includes('network') || lower.includes('fetch')) {
-      return 'Could not connect to Doji. Check your connection and try again.';
+      return action === 'signIn' ? 'Could not connect to Doji. Check your connection and try again.' : fallback();
     }
-    return 'Something went wrong. Please try again.';
+    return fallback();
   }
-  return defaultHint();
-}
-
-function defaultHint(): string {
-  return 'Something went wrong. Please try again.';
+  return fallback();
 }
 
 export function normalizeEmail(raw: string): string {

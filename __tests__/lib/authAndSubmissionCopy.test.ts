@@ -43,7 +43,7 @@ test.each([
   'raw private error',
   { message: 'database secret.internal:5432 failed' },
 ])('unknown auth error does not expose internals: %j', (error) => {
-  expect(formatAuthError(error)).toBe('Something went wrong. Please try again.');
+  expect(formatAuthError(error)).toBe('Couldn’t sign in. Please try again. If this continues, contact support.');
 });
 
 test('normalizes email without changing plus-addressing', () => {

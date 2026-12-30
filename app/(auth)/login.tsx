@@ -116,8 +116,8 @@ export default function LoginScreen() {
     } catch (err: unknown) {
       setFeedback({
         tone: 'error',
-        title: 'Could not send reset email',
-        message: formatAuthError(err),
+        title: 'Reset email not confirmed',
+        message: formatAuthError(err, 'passwordReset'),
       });
     } finally {
       authInFlight.current = false;
@@ -193,8 +193,8 @@ export default function LoginScreen() {
     } catch (err: unknown) {
       setFeedback({
         tone: 'error',
-        title: mode === 'signIn' ? 'Sign in failed' : 'Could not create account',
-        message: formatAuthError(err),
+        title: mode === 'signIn' ? 'Sign in failed' : 'Account creation not confirmed',
+        message: formatAuthError(err, mode),
       });
     } finally {
       authInFlight.current = false;

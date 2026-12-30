@@ -3,6 +3,7 @@ import { AbortController as NativeAbortController } from 'abort-controller';
 import { executeCommand } from '../../lib/commandGateway';
 import { supabase } from '../../lib/supabase';
 import { awaitCommandAuthentication } from '../../lib/commandAuthentication';
+import { reportApiFailure, apiAttemptDetails } from '../../lib/apiFailureTelemetry';
 import {
   abortRegistration,
   PushRegistrationInterrupted,
@@ -34,6 +35,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 beforeEach(() => {
+  jest.clearAllMocks();
   jest.useFakeTimers();
   global.AbortController = NativeAbortController as unknown as typeof AbortController;
   process.env.EXPO_PUBLIC_COMMAND_GATEWAY_URL = 'https://commands.invalid';
@@ -71,6 +73,9 @@ test.each(['ios', 'android'] as const)(
       }),
     );
     expect(global.fetch).not.toHaveBeenCalled();
+    expect(reportApiFailure).toHaveBeenCalledTimes(1);
+    const failure = jest.mocked(reportApiFailure).mock.calls[0][2];
+    expect(apiAttemptDetails(failure)).toMatchObject({ kind: 'timeout', failure_boundary: 'session_wait', deadline_ms: 8000 });
     held.resolve(session);
     await jest.advanceTimersByTimeAsync(60_000);
     expect(global.fetch).not.toHaveBeenCalled();

@@ -77,6 +77,7 @@ type FailureEvidence = AndroidReadEvidence & {
   kind?: string;
   status?: number; response_status?: number; abort_source?: string; stage?: string;
   native_response_source?: string;
+  failure_boundary?: string;
 };
 
 /** Facts about the observed boundary, NOT a provider/root-cause verdict. */
@@ -88,7 +89,10 @@ export function summarizeMemberRequestFailure(data: FailureEvidence) {
       : data.native_response_source === 'cache' ? 'cached_http_response' : 'http_response_origin_unknown'
     : data.abort_source === 'deadline' ? 'client_deadline'
       : data.stage === 'fetch_rejected' ? 'fetch_rejected' : 'unclassified';
-  const phase = data.body_state === 'reading' ? 'body_read'
+  const phase = data.failure_boundary === 'session_wait' ? 'session_wait'
+    : data.failure_boundary === 'response_headers' ? 'awaiting_headers'
+      : data.failure_boundary === 'response_body' ? 'body_read'
+    : data.body_state === 'reading' ? 'body_read'
     : data.body_state === 'rejected' ? 'body_read_rejected'
       : data.body_state === 'complete' ? 'after_body'
         : data.stage === 'headers' ? 'after_headers'

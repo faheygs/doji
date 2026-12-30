@@ -3,15 +3,15 @@ import Constants from 'expo-constants';
 import { sentryReleaseIdentity } from '../lib/releaseIdentity';
 import { sanitizeApiFailureEvent } from '../lib/apiFailureTelemetry';
 import { sanitizePushRecoveryLog } from '../lib/pushRegistrationRecovery';
+import { preserveHermesRuntimeFrames } from '../lib/sentryRuntimeFrames';
 if (!Constants.expoConfig?.extra?.dojiCameraComparison)
   Sentry.init({
     dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
     enabled: !__DEV__ && !!process.env.EXPO_PUBLIC_SENTRY_DSN,
-    // Enough performance telemetry to spot regressions without adding material
-    // client overhead or exhausting observability quotas during a traffic spike.
     tracesSampleRate: 0.02,
     sendDefaultPii: false,
     beforeSend: sanitizeApiFailureEvent,
+    integrations: preserveHermesRuntimeFrames,
     // Only allowlisted recovery records; never collect arbitrary console/native logs.
     enableLogs: true,
     logsOrigin: 'js',

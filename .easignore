@@ -23,10 +23,15 @@
 !/scripts
 /scripts/*
 !/scripts/verify-build-env.mjs
+!/scripts/install-ios-staging-recovery.cts
 !/plugins
 /plugins/*
 !/plugins/withAndroidReadDiagnostics.cts
 !/plugins/mobileEnvironment.cts
+!/plugins/ios-session-recovery
+/plugins/ios-session-recovery/*
+!/plugins/ios-session-recovery/patch.cts
+!/plugins/ios-session-recovery/DojiSessionRecovery.swift
 !/plugins/withIOSCameraComparison.cts
 !/plugins/ios-camera-comparison
 /plugins/ios-camera-comparison/*
@@ -39,6 +44,9 @@
 !/plugins/android-read-diagnostics/DojiReadConnectionRecovery.java
 !/plugins/android-read-diagnostics/expoClientPatch.cts
 !/plugins/android-read-diagnostics/fetchBodyRepair.cts
+!/plugins/android-read-diagnostics/DojiPoolGenerationRecovery.java
+!/plugins/android-read-diagnostics/ForwardingRecoveryListener.java
+!/plugins/android-read-diagnostics/stagingPoolRecovery.cts
 !/app.json
 !/app.config.ts
 !/babel.config.cts

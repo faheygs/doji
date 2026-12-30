@@ -18,6 +18,21 @@ jest.mock('@sentry/react-native', () => ({
 }));
 
 const originalDev = __DEV__;
+test('Staging API sanitizer retains only bounded runtime offsets, never unrelated extra', () => {
+  const priorEnvironment = process.env.EXPO_PUBLIC_APP_ENV;
+  try {
+    process.env.EXPO_PUBLIC_APP_ENV = 'staging';
+    const result = sanitizeApiFailureEvent({ type: undefined, tags: { area: 'api' }, extra: { private: 'discard',
+      hermes_runtime_frames: [{ exception: 0, frame: 0, line: 1, offset: 1296, private: 'discard' }] } }, {});
+    expect(result).toMatchObject({ extra: { hermes_runtime_frames: [{ exception: 0, frame: 0, line: 1, offset: 1296 }] } });
+    expect(JSON.stringify(result)).not.toContain('discard');
+    process.env.EXPO_PUBLIC_APP_ENV = 'production';
+    expect(sanitizeApiFailureEvent({ type: undefined, tags: { area: 'api' }, extra: { hermes_runtime_frames: [{ exception: 0, frame: 0 }] } }, {})).not.toHaveProperty('extra');
+  } finally {
+    if (priorEnvironment === undefined) delete process.env.EXPO_PUBLIC_APP_ENV;
+    else process.env.EXPO_PUBLIC_APP_ENV = priorEnvironment;
+  }
+});
 beforeEach(() => { jest.clearAllMocks(); (global as any).__DEV__ = false; jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000); });
 afterEach(() => { (global as any).__DEV__ = originalDev; jest.restoreAllMocks(); queryClient.clear(); });
 
@@ -121,7 +136,7 @@ test('terminal database failures preserve SQLSTATE, omit private content and ded
 });
 
 test.each([{ status: 401 }, { status: 403 }, { status: 429 }, { code: 'P0001' },
-  { code: '23505' }, new Error('Network request failed'), { name: 'AbortError' }])('expected failure is not an incident: %j', error => {
+  { code: '23505' }, new Error('Network request failed'), { name: 'AbortError', abortSource: 'parent' }])('expected failure is not an incident: %j', error => {
   reportApiFailure('query', 'comments', error);
   expect(Sentry.captureException).not.toHaveBeenCalled();
 });

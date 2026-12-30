@@ -11,6 +11,7 @@
     "test:admin-development": "node --test scripts/test-admin-development-sql.mts scripts/test-admin-development-runtime.mts",
     "test:admin-development:database": "node scripts/test-admin-development-database.mts",
     "eas-build-pre-install": "node scripts/verify-build-env.mjs",
+    "postinstall": "node scripts/install-ios-staging-recovery.cts",
     "start": "expo start",
     "dev:mobile": "node scripts/mobile-dev.mts",
     "test:mobile-dev": "node --test scripts/test-mobile-dev.mts",
