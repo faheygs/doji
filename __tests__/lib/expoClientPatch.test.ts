@@ -66,7 +66,7 @@ test.each([
 ])('validates pristine and already-instrumented source for %s', (target, targetGateway) => {
   const patched = instrumentExpoClient(pristine(source), version, target, targetGateway);
   expect(instrumentExpoClient(patched, version, target, targetGateway)).toBe(patched);
-  expect(() => instrumentExpoClient(patched, version, 'other.invalid', targetGateway)).toThrow('source changed');
+  expect(() => instrumentExpoClient(patched, version, 'other.invalid', targetGateway)).toThrow('same-environment');
 });
 
 test('generates the Expo helper from the reviewed Java source without a global client factory', () => {

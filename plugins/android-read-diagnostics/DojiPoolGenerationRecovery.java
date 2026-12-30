@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import okhttp3.*;
 import okhttp3.EventListener;
 
-/** Staging transport recovery. No recorder, automatic retry or global client replacement. */
+/** Environment-bound recovery. No recorder, automatic retry or global client replacement. */
 public final class DojiPoolGenerationRecovery {
   private static final String DATABASE = "ohrcupagdoilkwhecict.supabase.co";
   private static final String GATEWAY = "doji-orchestrator-staging.faheygs.workers.dev";

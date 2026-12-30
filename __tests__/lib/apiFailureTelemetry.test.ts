@@ -18,15 +18,15 @@ jest.mock('@sentry/react-native', () => ({
 }));
 
 const originalDev = __DEV__;
-test('Staging API sanitizer retains only bounded runtime offsets, never unrelated extra', () => {
+test.each(['staging', 'production'])('%s API sanitizer retains only bounded runtime offsets, never unrelated extra', environment => {
   const priorEnvironment = process.env.EXPO_PUBLIC_APP_ENV;
   try {
-    process.env.EXPO_PUBLIC_APP_ENV = 'staging';
+    process.env.EXPO_PUBLIC_APP_ENV = environment;
     const result = sanitizeApiFailureEvent({ type: undefined, tags: { area: 'api' }, extra: { private: 'discard',
       hermes_runtime_frames: [{ exception: 0, frame: 0, line: 1, offset: 1296, private: 'discard' }] } }, {});
     expect(result).toMatchObject({ extra: { hermes_runtime_frames: [{ exception: 0, frame: 0, line: 1, offset: 1296 }] } });
     expect(JSON.stringify(result)).not.toContain('discard');
-    process.env.EXPO_PUBLIC_APP_ENV = 'production';
+    delete process.env.EXPO_PUBLIC_APP_ENV;
     expect(sanitizeApiFailureEvent({ type: undefined, tags: { area: 'api' }, extra: { hermes_runtime_frames: [{ exception: 0, frame: 0 }] } }, {})).not.toHaveProperty('extra');
   } finally {
     if (priorEnvironment === undefined) delete process.env.EXPO_PUBLIC_APP_ENV;

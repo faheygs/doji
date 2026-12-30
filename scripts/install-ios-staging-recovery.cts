@@ -6,4 +6,4 @@ const installed = installRecovery(
   path => existsSync(resolve(root, path)) ? readFileSync(resolve(root, path), 'utf8') : '',
   (path, value) => writeFileSync(resolve(root, path), value), process.env, process.platform,
 );
-console.log(installed ? 'Staging iOS recovery source prepared; no diagnostic collection.' : 'Staging iOS recovery not applicable; no changes.');
+console.log(installed ? 'Environment-bound iOS recovery source prepared; no diagnostic collection.' : 'iOS recovery not applicable; no changes.');
