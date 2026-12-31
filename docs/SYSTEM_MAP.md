@@ -86,13 +86,13 @@ from OS permission denial in Notification Settings.
 `useNativeNotifications` waits for it before authenticated response navigation.
 Android uses the hidden commit and iOS the native dismissal acknowledgement.
 
-The current mobile distribution is 1.0.14 / iOS 108 (public App Store) and Android
-34 (closed Alpha), built from `b2c57a4`. Production `mobile_release_policy` and
+The current mobile distribution is 1.0.18 / iOS 111 (public App Store) and Android
+38 (existing closed Alpha), built from `298f18d`. Production `mobile_release_policy` and
 `get_mobile_release_policy` own the minimum/latest versions;
 `hooks/useAppUpdatePolicy.ts`, `lib/appUpdate.ts` and `AppUpdatePrompt` own the
 cached read, version decision and required store-link dialog. Store approval,
 policy configuration and native installation are distinct states. See the
-[release closeout](releases/README.md#november-14-production-distribution-and-repository-closeout).
+[release closeout](releases/MOBILE_RECOVERY_RELEASE_1_0_18_CLOSEOUT.md).
 
 ## Product surfaces
 
