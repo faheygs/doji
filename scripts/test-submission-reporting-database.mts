@@ -32,6 +32,13 @@ try {
   );
   sql(read('overlays/submission_reporting_v2.sql'));
   console.log(sql(read('tests/submission_reporting_v2.sql')));
+  sql('update submission_reporting_private.settings set enabled=true;');
+  const previous = sql("select pg_get_functiondef('public.record_submission_report_v2(uuid,jsonb)'::regprocedure)");
+  sql(read('overlays/account_monitoring_v1.sql'));
+  sql(read('tests/account_monitoring_v1.sql'));
+  sql(read('overlays/account_monitoring_v1.rollback.sql'));
+  assert.equal(sql("select pg_get_functiondef('public.record_submission_report_v2(uuid,jsonb)'::regprocedure)"), previous);
+  console.log('PASS: account diagnostic capture, privacy, isolation, exact retry and retaining rollback');
   sql(read('overlays/submission_reporting_v2.rollback.sql'));
   assert.equal(
     sql("select pg_get_functiondef('public.get_mobile_workflow_counts_v1()'::regprocedure)"),

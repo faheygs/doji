@@ -66,6 +66,7 @@ export function submissionHistoryRead(value: unknown, checked: number): Submissi
       if (
         !record(event) ||
         !validSubmissionObservation(event, Number(event.observedAt)) ||
+        !['upload', 'submit', 'receipt', 'feed'].includes(event.phase) ||
         event.journey !== item.journey ||
         event.observedAt > received + 30000 ||
         (events.length &&

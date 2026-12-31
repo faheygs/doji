@@ -1,11 +1,12 @@
 import { validWorkflowBatch, type WorkflowBatch } from './mobileWorkflowTelemetry.ts';
 
 export const submissionPhases = ['upload', 'submit', 'receipt', 'feed'] as const;
+export const accountPhases = ['sign_in', 'sign_up', 'session_restore', 'session_refresh', 'profile_save'] as const;
 export type SubmissionObservation = {
   journey: string;
   sequence: number;
-  phase: (typeof submissionPhases)[number];
-  outcome: 'failed' | 'confirmed' | 'rendered';
+  phase: (typeof submissionPhases)[number] | (typeof accountPhases)[number];
+  outcome: 'failed' | 'confirmed' | 'rendered' | 'unconfirmed' | 'rejected' | 'signed_out' | 'confirmation_needed';
   observedAt: number;
   elapsedMs: number;
   offline: boolean;
@@ -29,8 +30,10 @@ export function validSubmissionObservation(
     Number.isSafeInteger(v.sequence) &&
     v.sequence > 0 &&
     v.sequence <= 1000000000 &&
-    submissionPhases.includes(v.phase) &&
-    ['failed', 'confirmed', 'rendered'].includes(v.outcome) &&
+    (submissionPhases.some(phase => phase === v.phase) || accountPhases.some(phase => phase === v.phase)) &&
+    (accountPhases.some(phase => phase === v.phase)
+      ? ['failed', 'confirmed', 'unconfirmed', 'rejected', ...(v.phase === 'session_restore' ? ['signed_out'] : []), ...(v.phase === 'sign_up' ? ['confirmation_needed'] : [])].includes(v.outcome)
+      : ['failed', 'confirmed', 'rendered'].includes(v.outcome)) &&
     (v.phase === 'feed' ? v.outcome !== 'confirmed' : v.outcome !== 'rendered') &&
     Number.isSafeInteger(v.observedAt) &&
     v.observedAt >= now - 86400000 &&

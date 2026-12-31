@@ -211,6 +211,24 @@ test('appearance save rejection has visible feedback rather than an unhandled pr
   expect(ui.getByText('Could not confirm your appearance change.')).toBeTruthy();
 });
 
+test('edit profile shows one concise uncertain-save error and clears it after identical retry', async () => {
+  mockUpdate.mockImplementationOnce(async () => {
+    mockSaveState = 'uncertain';
+    throw Error('offline');
+  });
+  mockRetry.mockImplementationOnce(async () => { mockSaveState = 'idle'; });
+  const ui = render(shell(<EditProfile />));
+  await act(async () => fireEvent.press(ui.getByText('Save changes')));
+  expect(ui.getAllByRole('alert')).toHaveLength(1);
+  expect(ui.getByText('Profile save not confirmed. Check your connection and retry.')).toBeTruthy();
+  expect(ui.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  await act(async () => fireEvent.press(ui.getByText('Retry previous save')));
+  expect(mockRetry).toHaveBeenCalledTimes(1);
+  expect(mockUpdate).toHaveBeenCalledTimes(1);
+  expect(ui.queryByRole('alert')).toBeNull();
+  expect(ui.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+});
+
 test('appearance stays visible without saving feedback during background persistence', () => {
   mockSaveState = 'saving';
   mockDark = true;

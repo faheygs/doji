@@ -10,12 +10,14 @@ const after=before+`
 const submission=true;
 // infra/portal-identity/submission-history-read.mts
 const history=true;
+// infra/portal-identity/account-history-read.mts
+const accounts=true;
 // infra/portal-identity/mobile-workflow-read.mts
 const mobile=true;
 // infra/portal-identity/employee-mobile-workflows.mts
 const employee=true;`;
 test('reporting package rejects every unrelated module or entry change',()=>{
-  assert.equal(assertSubmissionReadScope(before,after).length,4);
+  assert.equal(assertSubmissionReadScope(before,after).length,5);
   assert.throws(()=>assertSubmissionReadScope(before,after.replace('auth=true','auth=false')),/Unrelated/);
   assert.throws(()=>assertSubmissionReadScope(before,after.replace('ohrcupagdoilkwhecict','tvixsmqxotuvyjqzmjla')),/Unrelated/);
   assert.throws(()=>assertSubmissionReadScope(before,before),/No reporting change/);

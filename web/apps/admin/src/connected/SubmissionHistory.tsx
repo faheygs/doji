@@ -14,13 +14,13 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import type { EmployeeHealth } from '@doji/portal-data/employee-health';
 
-const phases = {
+const phases: Partial<Record<string, string>> = {
   upload: 'Photo upload',
   submit: 'Submission',
   receipt: 'Submission receipt',
   feed: 'Feed display',
 };
-const outcomes = { failed: 'Failed', confirmed: 'Successful response', rendered: 'Displayed' };
+const outcomes: Partial<Record<string, string>> = { failed: 'Failed', confirmed: 'Successful response', rendered: 'Displayed' };
 export function SubmissionHistory({
   data,
 }: {

@@ -38,6 +38,7 @@ const files = [
   'test-employee-mobile-workflows.mts',
   'test-submission-history-read.mts',
   'test-submission-reporting-package.mts',
+  'test-account-history-read.mts',
   'test-employee-health-summary.mts',
   'test-workos-session-reader.mts',
   'test-workos-employee-provider.mts',

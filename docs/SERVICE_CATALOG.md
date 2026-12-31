@@ -124,6 +124,16 @@ Approved Staging Dev additionally uses the existing device AsyncStorage for a
 acknowledgement/account change removes saved data. Expired data is never sent
 and is removed on the next runtime wake if the OS suspended expiry cleanup.
 This adds no provider or native module; disabling Dev reporting stops transport.
+The Staging account-monitoring extension reuses this Supabase service, credential
+storage and fixed-capacity history. `account_monitoring_v1` separately gates fixed
+account/session/profile outcomes; source owners are `lib/accountMonitoring.ts`,
+`lib/sessionRefreshMonitoring.ts` and `infra/portal-identity/account-history-read.mts`.
+Its pre-login buffer is memory-only, at most 24 events/15 minutes, delivered only
+after member authentication. Account history reads at most 25 attempts from the
+same 4,096 slots. No provider auth logs, credentials or profile values are collected.
+Rollback disables this extension and restores ingestion/reader definitions while
+retaining evidence and the submission-only filter. See the
+[Staging qualification](releases/ACCOUNT_MONITORING_STAGING_2026-12-18.md).
 Existing Supabase Auth, Edge and secret storage are unchanged; no new provider,
 credential, paid tier or member command is introduced. The retaining rollback
 disables v2 capture and restores the saved reader; captured function packages

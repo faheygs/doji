@@ -2,6 +2,7 @@ import type { Profile } from '../types/database';
 import { executeCommand } from './commandGateway';
 import { filterContent } from './contentFilter';
 import { newCommandId } from './idempotency';
+import { accountFailure, accountOperation } from './accountMonitoring';
 
 export type ProfileSaveState = 'idle' | 'saving' | 'uncertain';
 type Intent = { userId: string; epoch: number; patch: Partial<Profile>; key: string };
@@ -25,12 +26,14 @@ function frozenCopy<T>(value: T): T {
 
 /** One immutable command per account lifetime. A lost reply is not a rollback. */
 export function createProfileUpdater(deps: Dependencies) {
+  const monitoring = accountOperation('profile_save');
   let epoch = 0;
   let pending: Intent | null = null;
   let active: Promise<void> | null = null;
   const current = (intent: Intent) => intent.epoch === epoch && deps.userId() === intent.userId;
 
   const send = (intent: Intent, replayed = false): Promise<void> => {
+    const observation = monitoring.begin();
     deps.state('saving');
     const work = Promise.resolve().then(async () => {
       try {
@@ -47,8 +50,12 @@ export function createProfileUpdater(deps: Dependencies) {
         }
         if (!data) throw new Error('Profile update returned no row');
         if ((data as Profile).id !== intent.userId) throw new Error('Profile update returned another account');
+        observation.finish('confirmed');
         deps.confirmed(data as Profile, replayed);
         if (pending === intent) pending = null;
+      } catch (error) {
+        if (current(intent)) observation.finish(accountFailure(error, true));
+        throw error;
       } finally {
         if (current(intent)) {
           active = null;
@@ -84,6 +91,7 @@ export function createProfileUpdater(deps: Dependencies) {
       return send(pending, true);
     },
     reset: () => {
+      monitoring.reset();
       epoch += 1;
       pending = null;
       active = null;
