@@ -102,7 +102,7 @@ policy configuration and native installation are distinct states. See the
 `infra/portal-identity/account-history-read.mts` projects it through the authorized
 health read. `AccountHistory.tsx` uses existing health reconciliation, not another
 timer. See the [Staging qualification](releases/ACCOUNT_MONITORING_STAGING_2026-12-18.md)
-for installation and outstanding live acceptance.
+for installation, Dev/hosted acceptance and remaining coverage limits.
 
 `plugins/withIOSCameraComparison.cts` and `plugins/ios-camera-comparison/` own the
 opt-in Staging iOS picker A/B patch and bounded, default-off local markers.
