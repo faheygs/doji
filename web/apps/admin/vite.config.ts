@@ -16,10 +16,10 @@ export default defineConfig(({ mode }) => ({
     : {}),
   build: {
     sourcemap: false,
-    // Two safe compression passes keep Staging within its existing byte budget.
+    // Safe compression passes keep Staging within its existing byte budget.
     // Preserve the retained entry's minifier and all deferred chunk boundaries.
     ...(mode === 'moderation-staging'
-      ? { minify: 'terser' as const, terserOptions: { maxWorkers: 2, compress: { passes: 2 } } }
+      ? { minify: 'terser' as const, terserOptions: { maxWorkers: 2, compress: { passes: 3 } } }
       : {}),
     ...(['connected', 'moderation-staging'].includes(mode)
       ? {

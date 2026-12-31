@@ -13,7 +13,7 @@ export function AccountHistory({ data }: { data: EmployeeHealth['mobile_workflow
   return <Stack sx={{ gap: 1 }}>
     <Typography component="h3" variant="h6">Accounts and profile saves</Typography>
     <Typography variant="body2" color="text.secondary">
-      Latest 25 device-reported attempts. Pre-login failures arrive only after sign-in; missing reports do not mean healthy authentication.
+      Latest 25 attempts. Pre-login failures arrive after sign-in; missing reports do not prove health.
     </Typography>
     {data.limited && <Alert severity="info">Some history is outside the reporting limits.</Alert>}
     {!data.rows.length && <Alert severity="info">No account or profile observations received yet.</Alert>}
@@ -29,7 +29,7 @@ export function AccountHistory({ data }: { data: EmployeeHealth['mobile_workflow
         </AccordionSummary>
         <AccordionDetails><Stack sx={{ gap: 1 }}>
           {row.limited && <Alert severity="info">This attempt’s history is incomplete.</Alert>}
-          {last.outcome === 'unconfirmed' && <Alert severity="warning">The device did not confirm the result. This does not prove the operation failed.</Alert>}
+          {last.outcome === 'unconfirmed' && <Alert severity="warning">An unconfirmed result does not prove the operation failed.</Alert>}
           <Table size="small" aria-label={`${phases[last.phase]} history`}>
             <TableHead><TableRow><TableCell>Device time</TableCell><TableCell>Result</TableCell><TableCell>Connection</TableCell></TableRow></TableHead>
             <TableBody>{row.events.map(event => <TableRow key={event.sequence}>

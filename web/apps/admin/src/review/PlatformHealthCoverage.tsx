@@ -19,7 +19,7 @@ import { observation } from '../connected/OperationsTables';
 import type { HealthCheck } from './platform-health-model';
 
 const gaps = [
-  ['Accounts & profiles', 'Device observations cover sign-in, signup, session restoration/renewal and profile saves when enabled. Failures that never reach an authenticated session are not collected. These are not whole-app success rates.'],
+  ['Accounts & profiles', 'Device-reported sign-in, signup, session and profile outcomes only. Failures before successful authentication are missing; app-wide success rates are unknown.'],
   [
     'Participation & rewards',
     'Failed attempts, exact speed-band eligibility, bonuses and XP. Completion Sparks checks are bounded to the latest Doji.',

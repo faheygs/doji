@@ -28,5 +28,5 @@ it('distinguishes unavailable, disabled and empty without claiming health', () =
   expect(screen.getByRole('alert')).toHaveTextContent('not enabled');
   view.rerender(<AccountHistory data={{ status: 'ready', limited: false, rows: [] }} />);
   expect(screen.getByRole('alert')).toHaveTextContent('No account or profile observations');
-  expect(screen.getByText(/missing reports do not mean healthy/)).toBeVisible();
+  expect(screen.getByText(/missing reports do not prove health/)).toBeVisible();
 });
