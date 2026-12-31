@@ -1,6 +1,7 @@
 # Release and investigation records
 
-- [Mobile recovery release candidate — preparation and remaining gates](MOBILE_RECOVERY_RELEASE_CANDIDATE.md)
+- [Mobile 1.0.18 — distribution, enforcement and closeout checks](MOBILE_RECOVERY_RELEASE_1_0_18_CLOSEOUT.md)
+- [Mobile recovery release candidate — historical preparation and qualification](MOBILE_RECOVERY_RELEASE_CANDIDATE.md)
 
 ## Administration Staging qualification
 

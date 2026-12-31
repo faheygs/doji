@@ -1,10 +1,15 @@
 # Mobile recovery release candidate
 
-Status: retained recovery/error handling merged through PR #138; offline feedback
-merged through PR #140 at reviewed main `95ae084`. Standalone Staging 67 is accepted
-on the Android emulator and owner-tested iPhone. Production-build enablement merged
-through PR #141 at `4ac3fdb`; no production artifact or deployment is qualified. The
-original source-preparation evidence below does not authorize a new build.
+Current status: 1.0.18 / iOS 111 / Android 38 is distributed and enforced; see the
+[December 31 closeout record](MOBILE_RECOVERY_RELEASE_1_0_18_CLOSEOUT.md) for exact
+scope, verification and outstanding observation/device checks. The sections below
+preserve the state at each preparation step; their earlier build/approval gates
+are not current blockers or instructions to repeat completed operations.
+
+Retained recovery/error handling merged through PR #138; offline feedback merged
+through PR #140 at reviewed main `95ae084`. Standalone Staging 67 was accepted on
+the Android emulator and owner-tested iPhone. Production-build enablement merged
+through PR #141 at `4ac3fdb`, followed by metadata PR #142 at `298f18d`.
 Original stall investigation is
 closed as not reproduced, with its initiating cause unconfirmed; do not restart
 diagnostic collection as part of this release preparation.

@@ -1,31 +1,30 @@
 # Current state and handoff gaps
 
-Updated November 17, 2026 (UTC). This separates source, recorded deployments and owner
+Mobile release status updated December 31, 2026 (UTC); other entries retain their
+recorded dates. This separates source, recorded deployments and owner
 device reports; it is not a fresh probe of every production service. Owner: Gavin
 Fahey. Repository access does not authorize cloud changes, spending or member actions.
 
 ## Current surfaces
 
-The mobile recovery release candidate isolates Auth deadlines, failure
-classification/copy, Hermes frame handling and environment-bound native session/pool
-recovery. No portal monitoring or experimental diagnostic collection is included.
-The source-only candidate enables the tested recovery for future production builds,
-with exact identity/endpoint isolation and unchanged diagnostic collection settings.
-No production artifact is built or promoted. Source checks do not replace native
-artifact/device qualification.
-The historical stall investigation is closed as not reproduced, cause unconfirmed.
-See the [candidate and release gates](releases/MOBILE_RECOVERY_RELEASE_CANDIDATE.md).
-Build 66 offline acceptance found missing feedback and paused-read refresh spinners.
-The follow-up merged through PR #140, with all four main jobs passing at `95ae084`.
-Standalone Staging build 67 passed Android emulator offline/reconnect checks;
-the owner confirmed iPhone acceptance. Cached content remains visible, cold paused
-reads are not empty success, and loaders settle without a manual reload.
-Production-build recovery/mapping enablement merged through PR #141 at `4ac3fdb`,
-with all four main quality jobs passing. The separate metadata-only candidate
-allocates version 1.0.18, iOS 111 and Android 38; it is not a qualified production
-artifact. Apple/Google history, existing signing and included capacity were checked.
-Required web-only PR checks are approved; native builds, submissions and deployments
-remain separately gated. See the candidate record for signing and capacity limits.
+The mobile recovery release **1.0.18 / iOS 111 / Android 38** is distributed from
+reviewed main `298f18d`. December 31 checks confirmed the public Apple listing and
+Android's existing closed Alpha tester release; Android was not promoted to public
+production. Both minimum/latest policies require those versions/builds, with
+anonymous/authenticated readback and retained rollback. Store links are unchanged.
+The owner confirmed the store-installed iPhone and existing Android tester
+launch/session/feed/offline recovery checks, including no update loop. These are
+owner-reported checks, distinct from the earlier Staging 67 acceptance.
+
+The first production Sentry review found no matching 1.0.18 issues, but exposure
+was limited: one reported user and zero completed sessions in the release view.
+Google Play's delayed user-perceived crash/ANR view had no results. Apple console
+analytics and the later observation
+window remain explicit closeout items, not passing checks. The original stall's
+initiating cause remains unconfirmed; tested recovery/offline/error handling is
+released without experimental diagnostics or portal monitoring. See the
+[distribution and closeout record](releases/MOBILE_RECOVERY_RELEASE_1_0_18_CLOSEOUT.md)
+and [historical preparation](releases/MOBILE_RECOVERY_RELEASE_CANDIDATE.md).
 
 Completion investigation is verified in Dev and hosted Staging after PR #134:
 bounded affected-record evidence and retained failure/recovery history through
