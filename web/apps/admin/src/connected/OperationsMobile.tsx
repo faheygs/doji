@@ -14,6 +14,7 @@ import { QueuePagination, TableFrame } from '@doji/ui';
 import type { EmployeeHealth } from '@doji/portal-data/employee-health';
 import { SubmissionHistory } from './SubmissionHistory';
 import { AccountHistory } from './AccountHistory';
+import type { DeviceHistoryTarget } from '../review/device-problems';
 
 const phases = {
   upload: 'Post upload',
@@ -38,11 +39,13 @@ export function OperationsMobile({
   loading,
   failed,
   retry,
+  deviceTarget,
 }: {
   data: EmployeeHealth['mobile_workflows'] | undefined;
   loading: boolean;
   failed: boolean;
   retry: () => void;
+  deviceTarget?: DeviceHistoryTarget | undefined;
 }) {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
@@ -88,8 +91,10 @@ export function OperationsMobile({
           This device-report read is outdated. Retained counts are not a current health check.
         </Alert>
       )}
-      {import.meta.env.MODE !== 'connected' && <AccountHistory data={data.account_history} />}
-      {import.meta.env.MODE !== 'connected' && <SubmissionHistory data={data.submission_history} />}
+      {deviceTarget && !(deviceTarget.kind === 'account' ? data.account_history : data.submission_history)?.rows.some(row => row.journey === deviceTarget.journey) &&
+        <Alert severity="info">That attempt is no longer in the available history. Showing the latest received records.</Alert>}
+      {import.meta.env.MODE !== 'connected' && <AccountHistory data={data.account_history} focusJourney={deviceTarget?.kind === 'account' ? deviceTarget.journey : undefined} />}
+      {import.meta.env.MODE !== 'connected' && <SubmissionHistory data={data.submission_history} focusJourney={deviceTarget?.kind === 'submission' ? deviceTarget.journey : undefined} />}
       {!data.rows.length ? (
         <Alert severity="info">
           No device reports received in this window. App health cannot be inferred.
