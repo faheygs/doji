@@ -6,9 +6,11 @@ Owner approved Staging monitoring only, including failure/recovery and automatic
 portal updates. Authentication, member commands, reward rules and production stay
 unchanged. No iOS or Android builds were run; web-only PR checks and hosted Staging
 qualification are authorized. Backend monitoring
-artifacts were independently packaged and deployed; source is not merged and the
-new UI is Dev-only. December 31 live Dev failure/recovery checks passed; protected
-PR checks and hosted UI acceptance remain open.
+artifacts were independently packaged and deployed. PR #145 merged as `343c788`
+after protected checks; all main checks and the Staging-only deployment passed.
+December 31 live Dev failure/recovery and hosted UI acceptance passed. Mobile
+monitoring and the concise profile-save feedback remain source/Dev-only, not a
+native release.
 
 Based on reviewed main `eaa7bd9a81fcc1ef758c6b1dc4313eb7e17b8a8a`.
 Staging project: `ohrcupagdoilkwhecict`.
@@ -132,8 +134,38 @@ after an identical retry succeeds. Component/screen regressions cover these stat
 without changing the command payload, key, validation or retry behavior. This is
 source/Dev-only; the hosted web deployment does not ship mobile binaries. Signup and
 failed sign-in that never reaches authentication are not claimed as live-tested.
-Protected exact-head checks, coverage budgets and hosted UI qualification remain
-required before merge/deployment. Dev servers remain available against Staging.
+The following closeout supersedes the pending merge/deployment gates. Dev servers
+remain available against Staging.
+
+### Hosted Staging closeout — December 31
+
+- PR #145 exact-head checks passed in run `53024202161`; main `343c788f43f36258cd97acee4e355b061d85c8b5`
+  passed application, database, coverage and web-migration in run `53026223000`.
+  All 17 independent coverage budgets remained at least 90%.
+- Automatic Admin staging run `53028418032` deployed only the Pages package to
+  `doji-admin-staging`. Its receipt is `verified`, stage `complete`, deployment
+  `9c302ad2-5dc1-490b-9067-53e1b50ddc93`; retained rollback deployment is
+  `4722aeff-0e0e-41e8-a958-b101a9909da2`. Public HTML asset paths match the exact
+  merged SHA. No SQL, Edge, Worker, mobile or production deployment occurred.
+- The unchanged bundle budgets passed: 162.9 KiB sign-in and 508.9 KiB total.
+  Staging-only compression uses three safe passes; no budget or retained
+  production-entry compression setting changed.
+- The authenticated hosted Device reports screen displayed the same iPhone
+  unconfirmed/confirmed save and Android failed/confirmed renewal histories from
+  live Dev acceptance, including device times, offline indications and receipt
+  times. Both were expanded. After initial loading of the new deployment, the
+  read timestamp advanced from 19:54:57 to 19:55:54 UTC with no Refresh, reload or
+  navigation, and both histories remained expanded. No browser errors were
+  reported. This proves hosted reads/reconciliation of the existing test evidence;
+  it is not another native failure injection.
+- Local focused profile tests passed (45 tests); full root Jest passed 342 suites /
+  5,956 tests and web passed 144 suites / 750 tests. Four unchanged editorial
+  assertions differed only on system Chrome's CSS serialization (`flow-end` versus
+  `flex-end`); all four passed using the pinned browser, as did full protected CI.
+
+Coverage limits remain explicit: failed sign-in that never authenticates cannot
+deliver the bounded pre-login report; signup and every authentication failure mode
+are not claimed as live-tested. Missing reports never establish whole-app health.
 
 ## Retaining rollback
 
