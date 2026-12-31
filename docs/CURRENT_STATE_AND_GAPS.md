@@ -7,6 +7,16 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Account/session and profile-save monitoring is being completed in Dev from reviewed
+main, separately from released mobile recovery and diagnostic experiments. Its
+previously qualified Staging backend is retained. Live iPhone profile-save and Android
+session-renewal failure/recovery passed, with both expanded histories updating in
+the signed-in Dev portal without refresh. Protected PR and hosted UI qualification
+remain open. Edit profile now uses one concise uncertain-save message with the
+existing explicit retry; validation errors remain visible. This source/Dev change
+is not a mobile release. See the
+[monitoring qualification](releases/ACCOUNT_MONITORING_STAGING_2026-12-18.md).
+
 The mobile recovery release **1.0.18 / iOS 111 / Android 38** is distributed from
 reviewed main `298f18d`. December 31 checks confirmed the public Apple listing and
 Android's existing closed Alpha tester release; Android was not promoted to public

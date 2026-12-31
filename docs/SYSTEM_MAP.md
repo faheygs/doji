@@ -96,6 +96,14 @@ policy configuration and native installation are distinct states. See the
 
 ## Product surfaces
 
+`lib/accountMonitoring.ts`, `sessionRefreshMonitoring.ts` and the existing
+`mobileDiagnosticContext` own opt-in Staging account/session/profile observations.
+`account_monitoring_v1` extends the existing bounded diagnostic history;
+`infra/portal-identity/account-history-read.mts` projects it through the authorized
+health read. `AccountHistory.tsx` uses existing health reconciliation, not another
+timer. See the [Staging qualification](releases/ACCOUNT_MONITORING_STAGING_2026-12-18.md)
+for installation and outstanding live acceptance.
+
 `plugins/withIOSCameraComparison.cts` and `plugins/ios-camera-comparison/` own the
 opt-in Staging iOS picker A/B patch and bounded, default-off local markers.
 `app.config.ts` validates the isolated profiles; `app/_layout.tsx` suppresses Sentry

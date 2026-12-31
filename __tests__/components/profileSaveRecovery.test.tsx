@@ -61,8 +61,26 @@ test.each(['uncertain', 'idle'] as const)('retry failure remains visible when st
   useAuthStore.setState({ profileSaveState: 'uncertain' });
   const view = render(<ProfileSaveRecovery />);
   await act(async () => fireEvent.press(view.getByText('Retry previous save')));
-  expect(view.getByText('The previous save was not confirmed. Check your connection and profile fields.')).toBeTruthy();
+  expect(view.getByText(state === 'uncertain'
+    ? 'Profile save not confirmed. Check your connection and retry.'
+    : 'Profile update could not be confirmed. Check your connection and the current result before trying again. Your request may have been saved.')).toBeTruthy();
   expect(retry).toHaveBeenCalledTimes(1);
+});
+
+test('uncertain recovery owns one message; definitive errors remain available', async () => {
+  const view = render(<ProfileSaveRecovery error="Check your username." />);
+  expect(view.getByText('Check your username.')).toBeTruthy();
+  act(() => useAuthStore.setState({ profileSaveState: 'uncertain' }));
+  expect(view.queryByText('Check your username.')).toBeNull();
+  expect(view.getAllByRole('alert')).toHaveLength(1);
+  retry.mockImplementation(async () => {
+    useAuthStore.setState({ profileSaveState: 'idle' });
+    throw { code: '23505' };
+  });
+  await act(async () => fireEvent.press(view.getByText('Retry previous save')));
+  expect(view.getAllByRole('alert')).toHaveLength(1);
+  expect(view.getByText('Profile update was not accepted. Check the required fields and whether this action is still available.')).toBeTruthy();
+  expect(view.queryByText('Retry previous save')).toBeNull();
 });
 
 test.each(['account', 'unmount'] as const)('late recovery cannot navigate after %s change', async (change) => {

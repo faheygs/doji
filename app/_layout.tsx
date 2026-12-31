@@ -61,7 +61,7 @@ import { AppThemeHost } from '../components/system/AppThemeHost';
 import { ErrorState } from '../components/ui/ErrorState';
 import { SignOutAction } from '../components/settings/SignOutAction';
 import { useNativeNotifications } from '../hooks/useNativeNotifications';
-import { initialSessionBootstrap, observeSessionBootstrap } from '../lib/initialSessionBootstrap';
+import { initialSessionBootstrap, observeSessionBootstrap, observeSessionChanges } from '../lib/initialSessionBootstrap';
 import { StartupBrandScreen } from '../components/branding/StartupBrandScreen';
 import { AppUpdatePrompt } from '../components/system/AppUpdatePrompt';
 import { AppAnnouncementPrompt } from '../components/system/AppAnnouncementPrompt';
@@ -175,12 +175,12 @@ function RootLayoutInner() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange(observeSessionChanges((_event, session) => {
       // An auth event is newer than the startup snapshot. Stop the old observer
       // so a delayed getSession result cannot overwrite a sign-in or sign-out.
       cancelBootstrapObservation();
       applySession(session);
-    });
+    }));
 
     startSessionBootstrap();
 

@@ -614,6 +614,14 @@ uses the revocable staging persona route. At most 1,440 private hourly count row
 are projected into 60 fixed category/platform/outcome totals. Health detail reuses
 existing reconciliation; receipt times remain distinct from read-check time.
 Disabled, unavailable, empty and outdated reads never establish healthy member flows.
+Staging account/profile observations use the same admission, storage and health
+reconciliation path, with no new event channel or polling. A pre-login memory
+buffer holds at most 24 fixed-field events for 15 minutes; authentication flushes
+it without resetting event ordering. Account/operation changes fence late results.
+Token HTTP success is not confirmation: the existing SDK TOKEN_REFRESHED event
+confirms renewal. Uncertain profile writes remain unconfirmed until the existing
+explicit retry receives the atomic command receipt. Account history is separate
+from submission journeys; retaining rollback preserves that separation.
 
 The cached-health replacement uses the existing server check, not a new
 job. `EMPLOYEE_HEALTH_SNAPSHOT_ENABLED` defaults off and requires the exact

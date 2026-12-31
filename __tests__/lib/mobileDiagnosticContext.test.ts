@@ -8,6 +8,40 @@ type Context = typeof import('../../lib/mobileDiagnosticContext');
 import { validSubmissionReport } from '../../contracts/submissionReporting';
 let context: Context;
 let storage: typeof import('@react-native-async-storage/async-storage').default;
+jest.mock('../../lib/submissionReportStorage', () => ({
+  stagingSubmissionReportingEnabled: jest.fn(() => true),
+  submissionReportStorage: { account: jest.fn() },
+}));
+
+test('pre-login failures and authenticated recovery keep distinct ordered sequences', () => {
+  const journey = 'diag:login-recovery-12345';
+  context.recordAccountObservation(journey, 'sign_in', 'failed', 12);
+  expect(context.submissionReportQueue.hasWork()).toBe(false);
+  context.setDiagnosticActor('synthetic-login');
+  context.recordAccountObservation(journey, 'sign_in', 'confirmed', 20);
+  const batch = context.submissionReportQueue.batch(() => 'wf:login-recovery-12345', 'ios', Date.now())!;
+  expect(validSubmissionReport(batch, Date.now())).toBe(true);
+  expect(batch.observations.map(e => [e.sequence, e.outcome])).toEqual([[1, 'failed'], [2, 'confirmed']]);
+  context.setDiagnosticActor('another-account');
+  expect(context.submissionReportQueue.hasWork()).toBe(false);
+});
+
+test('pre-login buffer is bounded, expires, and clears on sign-out', () => {
+  const clock = jest.spyOn(Date, 'now');
+  const now = 1800000000000;
+  clock.mockReturnValue(now);
+  for (let i = 0; i < 30; i++) context.recordAccountObservation(`diag:login-buffer-${i.toString().padStart(10, '0')}`, 'sign_in', 'failed', 2);
+  context.setDiagnosticActor('synthetic-login');
+  const batch = context.submissionReportQueue.batch(() => 'wf:login-buffer-12345', 'ios', now)!;
+  expect(batch.observations).toHaveLength(24);
+  context.setDiagnosticActor(null);
+  expect(context.submissionReportQueue.hasWork()).toBe(false);
+  context.recordAccountObservation('diag:expired-login-12345', 'sign_in', 'failed', 2);
+  clock.mockReturnValue(now + 900001);
+  context.setDiagnosticActor('synthetic-next');
+  expect(context.submissionReportQueue.hasWork()).toBe(false);
+  clock.mockRestore();
+});
 test('active reporting connects failure and recovery with valid sequence and clears on account change', () => {
   context.setDiagnosticActor('synthetic-one');
   const changed = jest.fn();

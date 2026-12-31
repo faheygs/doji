@@ -13,6 +13,7 @@ import {
 import { QueuePagination, TableFrame } from '@doji/ui';
 import type { EmployeeHealth } from '@doji/portal-data/employee-health';
 import { SubmissionHistory } from './SubmissionHistory';
+import { AccountHistory } from './AccountHistory';
 
 const phases = {
   upload: 'Post upload',
@@ -87,6 +88,7 @@ export function OperationsMobile({
           This device-report read is outdated. Retained counts are not a current health check.
         </Alert>
       )}
+      {import.meta.env.MODE !== 'connected' && <AccountHistory data={data.account_history} />}
       {import.meta.env.MODE !== 'connected' && <SubmissionHistory data={data.submission_history} />}
       {!data.rows.length ? (
         <Alert severity="info">

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
@@ -22,6 +22,7 @@ import { SignupAgeStep } from '../../components/auth/SignupAgeStep';
 import { assessBirthDate } from '../../lib/ageAssurance';
 import { InlineFeedback, type InlineFeedbackData } from '../../components/ui/InlineFeedback';
 import { useLoginScreenStyles } from '../../components/auth/useLoginScreenStyles';
+import { accountFailure, accountOperation } from '../../lib/accountMonitoring';
 
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -41,6 +42,8 @@ export default function LoginScreen() {
   const authInFlight = useRef(false);
   const [feedback, setFeedback] = useState<InlineFeedbackData | null>(null);
   const styles = useLoginScreenStyles();
+  const monitoring = useMemo(() => accountOperation(mode === 'signIn' ? 'sign_in' : 'sign_up'), [mode]);
+  useEffect(() => monitoring.reset(), [email, monitoring]);
 
   const emailValidation = useMemo(() => validateEmailField(email), [email]);
   const passwordValidation = useMemo(
@@ -154,6 +157,7 @@ export default function LoginScreen() {
 
     authInFlight.current = true;
     setLoading(true);
+    const observation = monitoring.begin();
     try {
       const normalizedEmail = normalizeEmail(email);
 
@@ -180,6 +184,7 @@ export default function LoginScreen() {
             password,
           });
           if (signInError) {
+            observation.finish('confirmation_needed');
             setFeedback({
               tone: 'info',
               title: 'Check your email',
@@ -190,7 +195,9 @@ export default function LoginScreen() {
         }
       }
       // Session + navigation are handled by onAuthStateChange and Stack.Protected guards.
+      observation.finish('confirmed');
     } catch (err: unknown) {
+      observation.finish(accountFailure(err));
       setFeedback({
         tone: 'error',
         title: mode === 'signIn' ? 'Sign in failed' : 'Account creation not confirmed',

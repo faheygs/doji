@@ -353,6 +353,13 @@ It restores immutable retry batches after restart and deletes acknowledged or
 account-changed evidence. Expired evidence is never sent; physical cleanup runs
 at expiry while active or at the next startup/wake when the OS suspends the app.
 Production and non-opted-in binaries retain the existing reporting behavior.
+Opted-in Staging Dev also observes sign-in, account confirmation, session restore/
+renewal and profile saves through this same bounded outbox. Only fixed phase,
+outcome, timing and offline evidence is retained; credentials and profile values
+are excluded. Pre-login observations are memory-only (24 events/15 minutes) and
+arrive only after authentication. Rejections, unconfirmed results and recovery
+are distinct; missing observations do not establish authentication health.
+Monitoring never changes authentication, member command retries or save results.
 Typed comment, post and poll-answer validation retains a fixed rejection reason in the bounded timeline,
 not an unexpected-error alert; unclassified errors must remain reportable.
 Read incidents retain per-attempt wall time and lifecycle/network change counts,

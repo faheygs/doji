@@ -182,8 +182,8 @@ export default function EditProfileScreen() {
             hint={`${bio.length}/${BIO_MAX}`}
             error={validationMessage(bioValidation)}
           />
-          {saveError ? <InlineFeedback message={saveError} testID="edit-profile-error" /> : null}
-          <ProfileSaveRecovery onSaved={() => { setSaveError(''); clearError(); }} />
+          <ProfileSaveRecovery error={saveError} testID="edit-profile-error"
+            onSaved={() => { setSaveError(''); clearError(); }} />
           <Button onPress={() => void save()} loading={saving} loadingLabel="Saving profile…" disabled={!canSave || blocked}>
             Save changes
           </Button>

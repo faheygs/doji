@@ -5,6 +5,7 @@ import { safeDiagnosticOperation } from './diagnosticOperations';
 import { SubmissionOutcomeCounts, workflowReadPhase } from './submissionOutcomeCounts';
 import { SubmissionReportQueue } from './submissionReportQueue';
 import { stagingSubmissionReportingEnabled, submissionReportStorage } from './submissionReportStorage';
+import type { SubmissionObservation, accountPhases } from '../contracts/submissionReporting';
 
 // Diagnostic correlation only: never reuse auth, push, advertising or hardware IDs.
 const INSTALLATION_KEY = '@doji/diagnostic-installation:v1';
@@ -32,6 +33,7 @@ const submissionCounts = new SubmissionOutcomeCounts();
 export const submissionReportQueue = new SubmissionReportQueue();
 const reportingListeners = new Set<() => void>();
 let reportingSequence = 0;
+let unauthenticatedObservations: SubmissionObservation[] = [];
 export function subscribeWorkflowReports(listener: () => void): () => void {
   reportingListeners.add(listener);
   submissionReportQueue.add(submissionCounts.drain(Date.now()));
@@ -66,10 +68,33 @@ export function initializeDiagnosticInstallation(): Promise<void> {
 export function setDiagnosticActor(next: string | null): void {
   if (native() && stagingSubmissionReportingEnabled()) submissionReportStorage.account(next);
   if (actor === next) return;
+  const firstAuthentication = !actor && !!next;
   actor = next; session = freshId(); sessionStarted = Date.now(); timeline = [];
   submissionCounts.reset();
   submissionReportQueue.clear(); reportingSequence = 0;
+  if (firstAuthentication) {
+    const pending = unauthenticatedObservations.filter(event => Date.now() - event.observedAt < 900000);
+    // The login's confirmation may arrive after its buffered failure; preserve ordering.
+    reportingSequence = Math.max(0, ...pending.map(event => event.sequence));
+    submissionReportQueue.add([], pending);
+  }
+  unauthenticatedObservations = [];
   record('session', { authenticated: next !== null });
+}
+
+/** Pre-login observations stay memory-only until authentication; never loosen ingestion auth. */
+export function recordAccountObservation(journey: string, phase: (typeof accountPhases)[number],
+  outcome: Exclude<SubmissionObservation['outcome'], 'rendered'>, elapsedMs: number): void {
+  if (!native() || !stagingSubmissionReportingEnabled()) return;
+  const event: SubmissionObservation = { journey, phase, outcome, sequence: ++reportingSequence,
+    observedAt: Date.now(), elapsedMs: bounded(elapsedMs),
+    offline: network.connected === false || network.reachable === false };
+  if (!actor) {
+    unauthenticatedObservations = [...unauthenticatedObservations.filter(e => Date.now() - e.observedAt < 900000), event].slice(-24);
+    return;
+  }
+  submissionReportQueue.add([], [event]);
+  reportingChanged();
 }
 
 // Segments must match a code-owned route template; raw paths/params never leave here.

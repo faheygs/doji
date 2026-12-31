@@ -1,4 +1,5 @@
 import { observedMemberFetch } from './memberReadDiagnostics';
+import { observeRefreshTransport } from './sessionRefreshMonitoring';
 import { RequestTimeoutError, type TimeoutBoundary } from './requestTimeout';
 
 const SUPABASE_REQUEST_TIMEOUT_MS = 15_000;
@@ -28,7 +29,7 @@ export async function boundedSupabaseFetch(
     // already expired while waiting; never dispatch it after the lock releases.
     if (init.signal.aborted)
       throw Object.assign(new Error('Request cancelled'), { name: 'AbortError', abortSource: 'parent' });
-    return observedMemberFetch(input, init);
+    return observeRefreshTransport(input, () => observedMemberFetch(input, init));
   }
   const controller = new AbortController();
   const deadline = Date.now() + SUPABASE_REQUEST_TIMEOUT_MS;
@@ -51,7 +52,7 @@ export async function boundedSupabaseFetch(
     }, SUPABASE_REQUEST_TIMEOUT_MS);
   });
   try {
-    return await Promise.race([
+    return await observeRefreshTransport(input, () => Promise.race([
         expired,
         (async () => {
           const response = await fetch(input, { ...init, signal: controller.signal });
@@ -68,7 +69,7 @@ export async function boundedSupabaseFetch(
             headers: response.headers,
           });
         })(),
-      ]);
+      ]));
   } finally {
     clearTimeout(timeout!);
   }

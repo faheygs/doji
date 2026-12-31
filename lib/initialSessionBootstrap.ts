@@ -1,7 +1,17 @@
-import type { Session } from '@supabase/supabase-js';
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { accountFailure, accountOperation } from './accountMonitoring';
+import { observeRefreshAuthEvent } from './sessionRefreshMonitoring';
+
+export function observeSessionChanges(callback: (event: AuthChangeEvent, session: Session | null) => void) {
+  return (event: AuthChangeEvent, session: Session | null) => {
+    observeRefreshAuthEvent(event);
+    callback(event, session);
+  };
+}
 
 type SessionLoader = () => Promise<Session | null>;
+const observations = new WeakMap<Promise<Session | null>, ReturnType<ReturnType<typeof accountOperation>['begin']>>();
 
 export type SessionBootstrapObserver = {
   onSession: (session: Session | null) => void;
@@ -15,14 +25,23 @@ export type SessionBootstrapObserver = {
  * behind the same stalled lock and keep the app on its native splash indefinitely.
  */
 export function createInitialSessionBootstrap(loadSession: SessionLoader) {
+  const monitoring = accountOperation('session_restore');
   let inFlight: Promise<Session | null> | null = null;
 
   return {
     get(): Promise<Session | null> {
       if (inFlight) return inFlight;
 
-      const request = Promise.resolve().then(loadSession);
+      const observation = monitoring.begin();
+      const request = Promise.resolve().then(loadSession).then(session => {
+        observation.finish(session ? 'confirmed' : 'signed_out');
+        return session;
+      }, error => {
+        observation.finish(accountFailure(error));
+        throw error;
+      });
       inFlight = request;
+      observations.set(request, observation);
       void request.catch(() => {
         // A real failure may be retried. A merely slow request remains shared so a
         // retry cannot create another waiter behind the same Supabase auth lock.
@@ -40,7 +59,10 @@ export function observeSessionBootstrap(
 ) {
   let active = true;
   const timeout = setTimeout(() => {
-    if (active) observer.onTimeout();
+    if (active) {
+      observations.get(request)?.finish('unconfirmed');
+      observer.onTimeout();
+    }
   }, timeoutMs);
 
   void request.then(

@@ -5,6 +5,8 @@
 
 ## Administration Staging qualification
 
+- [Account/session and profile-save monitoring](ACCOUNT_MONITORING_STAGING_2026-12-18.md)
+
 - [Submission failure/recovery reporting](SUBMISSION_REPORTING_STAGING_2026-12-18.md)
 
 - [Completion and reward investigation](COMPLETION_INVESTIGATION_STAGING_2026-12-18.md)

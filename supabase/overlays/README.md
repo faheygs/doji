@@ -4,6 +4,12 @@ These SQL sources and retaining inverses are used by the local database harness
 and controlled release packaging. They are not documentation drafts and are
 **not an ordered migration directory**.
 
+- `account_monitoring_v1.sql`: separately gated Staging-only extension of existing
+  diagnostic ingestion/history. Fixed account/session/profile phases, unchanged
+  member/auth contracts and existing storage/rate limits. Rollback restores public
+  functions while retaining evidence and the submission-only history filter.
+  See [qualification](../../docs/releases/ACCOUNT_MONITORING_STAGING_2026-12-18.md).
+
 - `submission_reporting_v2.sql`: gated Staging-only acknowledged diagnostic
   ingestion and bounded failure/recovery history. No member command or reward
   changes. Its paired rollback disables capture and restores the original reader

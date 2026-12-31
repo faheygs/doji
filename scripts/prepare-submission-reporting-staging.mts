@@ -9,6 +9,7 @@ import { reserveOutput } from './build-admin-staging.mts';
 import { buildMobileWorkflowStagingEdge } from './build-staging-edge.mts';
 const root=resolve(import.meta.dirname,'..'),entry='supabase/functions/employee-portal-v2/index.ts';
 const approved=new Set(['contracts/submissionReporting.ts','infra/portal-identity/submission-history-read.mts',
+  'infra/portal-identity/account-history-read.mts',
   'infra/portal-identity/mobile-workflow-read.mts','infra/portal-identity/employee-mobile-workflows.mts']);
 export function assertSubmissionReadScope(before:string,after:string) {
   const old=employeeBundleSections(before),next=employeeBundleSections(after);
@@ -39,7 +40,7 @@ export async function prepareSubmissionReportingStaging(capture:string,output:st
   await writeFile(join(target,'supabase/config.toml'),'project_id = "doji-staging-submission-history"\n[functions.employee-portal-v2]\nverify_jwt = false\n',{flag:'wx'});
   const digest=(text:string)=>createHash('sha256').update(text).digest('hex');
   await writeFile(join(target,'manifest.json'),JSON.stringify({projectRef:'ohrcupagdoilkwhecict',function:'employee-portal-v2',changes,
-    before:digest(before),after:digest(code),inputs:Object.keys(result.metafile.inputs).sort(),rollback:'Restore captured runtime. Disable only submission_reporting_private.settings; retain reporting history.'},null,2),{flag:'wx'});
+    before:digest(before),after:digest(code),inputs:Object.keys(result.metafile.inputs).sort(),rollback:'Restore captured runtime and apply account_monitoring_v1.rollback.sql. Keep existing submission reporting enabled and retain all history.'},null,2),{flag:'wx'});
   return target;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
