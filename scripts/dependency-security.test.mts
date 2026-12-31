@@ -26,10 +26,17 @@ test('Miniflare resolves the reviewed WebSocket security repair', () => {
   const miniflareRequire = createRequire(toolingRequire.resolve('miniflare'));
   const installed = miniflareRequire('ws/package.json') as { version: string };
   const pkg = toolingRequire('./package.json') as { overrides: { miniflare: { ws: string } } };
-  // Miniflare pins a vulnerable release; keep this narrow override until upstream
-  // adopts the GHSA-37g9-w4hg-h9qr repair and its runtime regression passes.
+  // Keep the override scoped to Miniflare until upstream includes the WebSocket
+  // parser/decompression repairs (GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w).
   assert.equal(installed.version, pkg.overrides.miniflare.ws);
-  assert.equal(installed.version, '8.23.1');
+  assert.equal(installed.version, '8.23.4');
+  const lock = toolingRequire('./package-lock.json') as {
+    packages: Record<string, { version?: string; dev?: boolean }>;
+  };
+  const sockets = Object.entries(lock.packages).filter(([path]) => path.endsWith('node_modules/ws'));
+  assert.equal(sockets.length, 1, 'One reviewed WebSocket version in the tooling lock');
+  assert.equal(sockets[0]?.[1].version, installed.version);
+  assert.equal(sockets[0]?.[1].dev, true, 'WebSocket override remains development tooling only');
 });
 
 test('archived test artifacts are ignored on both host path formats', () => {
