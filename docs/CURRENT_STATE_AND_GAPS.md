@@ -18,9 +18,10 @@ owner-reported checks, distinct from the earlier Staging 67 acceptance.
 
 The first production Sentry review found no matching 1.0.18 issues, but exposure
 was limited: one reported user and zero completed sessions in the release view.
-Google Play's delayed user-perceived crash/ANR view had no results. Apple console
-analytics and the later observation
-window remain explicit closeout items, not passing checks. The original stall's
+Google Play's delayed user-perceived crash/ANR view had no results. Apple's 1.0.18
+opt-in crash view showed Not Enough Data, with the available window ending
+December 30. Later observation remains an explicit closeout item, not a passing
+check. The original stall's
 initiating cause remains unconfirmed; tested recovery/offline/error handling is
 released without experimental diagnostics or portal monitoring. See the
 [distribution and closeout record](releases/MOBILE_RECOVERY_RELEASE_1_0_18_CLOSEOUT.md)

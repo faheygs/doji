@@ -27,7 +27,7 @@ its initiating cause remains unconfirmed, not claimed fixed by these mitigations
 Pre-distribution verification checked both production bindings, Android bundle/
 upload signature, iOS signing metadata and framework closure, and matching bundle
 Debug IDs in successful Sentry upload receipts. OTA remains unconfigured. The two
-approved builds used included allowance only. No new build, deployment, backend
+approved builds used included allowance only. No native build, deployment, backend
 change, synthetic production error or diagnostic collection ran during closeout.
 
 ## Required-update enforcement
@@ -52,7 +52,7 @@ Read-only review around 17:00 UTC, December 31:
 - [Production release health](https://doji-i0.sentry.io/explore/releases/com.doit.challengeapp%401.0.18/?environment=production&project=4511550449647616): one user, zero completed sessions, zero errors and zero transactions in the displayed release period. A 100% crash-free-user label on that sample is not broad stability evidence; session/failure rates were unavailable.
 - Runtime `lib/releaseIdentity.ts` sets release `com.doit.challengeapp@1.0.18` with separate `dist` 111/38. Build-upload receipts use build-suffixed identities; checking only those suffixes misses runtime health. Both suffix searches were also empty. No production event was generated to test symbolication; retained matching Debug-ID upload evidence does not establish a newly observed production stack trace.
 - Google Play Crashes and ANRs showed no results for **user-perceived** crashes/ANRs over December 3–31. Its displayed data cutoff was December 31, 1:00 AM in the console. This delayed, unfiltered-version view is not proof that every build-38 device is healthy.
-- App Store Connect required sign-in, so fresh Apple crash analytics were not read. Public availability was independently verified.
+- Signed-in [App Store Connect analytics](https://appstoreconnect.apple.com/apps/6768727326/analytics/metrics) was reviewed with Usage: Crashes and App Version: 1.0.18 (iOS). It showed **Not Enough Data**, with a dash rather than a crash total. The latest seven-day preset covered December 24–30; the 90-day view also ended December 30. These opt-in-only, delayed readings do not establish zero crashes or post-enforcement health. Distribution separately showed 1.0.18 Ready for Distribution, build 111.
 
 No Sentry issues were resolved or ignored, and monitoring/filter settings were not
 changed. Recheck after meaningful adoption and 24–48 hours of post-enforcement
@@ -72,19 +72,18 @@ its earlier Staging 67 checks are not substituted for that tester result.
 
 Remaining closeout evidence:
 
-1. Read Apple crash analytics after normal owner sign-in; respect reporting delay.
-2. Review Sentry/Play/Apple again after the observation window and sufficient
+1. Review Sentry/Play/Apple again after the observation window and sufficient
    exposure; investigate any new 1.0.18 regression rather than claiming causality
    from an empty early dashboard.
-3. Complete the documentation-only PR's required checks and review before merge.
+2. Complete the documentation-only PR's required checks and review before merge.
 
 Local closeout validation passed full root typechecking, lint, source-size,
 repository hygiene/link checks and whitespace checks. The two focused update-policy
 and release-identity suites passed 30 tests with unmocked socket access denied.
-These checks do not replace the exact-head CI required before merging. Opening the
-PR triggers web-only test builds; those remain pending clarification of the owner's
-no-new-builds instruction. No native builds or deployments are needed for these
-documentation changes.
+These checks do not replace the exact-head CI required before merging. The owner
+approved the required web-only checks for this documentation PR; record their
+exact-head results on the PR before review. Native builds, deployments and backend
+changes remain outside this closeout scope.
 
 ## Retained evidence and recovery
 
