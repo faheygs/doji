@@ -13,6 +13,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import type { ReactNode } from 'react';
 import { healthColor, observation } from '../connected/OperationsTables';
 import { needsAttention, type HealthCheck, type HealthSection } from './platform-health-model';
 
@@ -22,12 +23,14 @@ export function PlatformHealthOverview({
   failed,
   paused,
   onOpen,
+  children,
 }: {
   checks: HealthCheck[];
   loading: boolean;
   failed: boolean;
   paused: boolean;
   onOpen(section: HealthSection): void;
+  children?: ReactNode;
 }) {
   if (loading)
     return (
@@ -133,6 +136,7 @@ export function PlatformHealthOverview({
           </Typography>
         )}
       </Paper>
+      {children}
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
         <Typography component="h2" variant="h6">
           Service checks

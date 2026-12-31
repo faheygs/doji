@@ -101,7 +101,10 @@ policy configuration and native installation are distinct states. See the
 `account_monitoring_v1` extends the existing bounded diagnostic history;
 `infra/portal-identity/account-history-read.mts` projects it through the authorized
 health read. `AccountHistory.tsx` uses existing health reconciliation, not another
-timer. See the [Staging qualification](releases/ACCOUNT_MONITORING_STAGING_2026-12-18.md)
+timer. `PlatformDeviceProblems` projects those account/profile and submission
+histories into bounded overview cards; exact-attempt navigation expands the existing
+Device reports evidence. Device reports remain separate from service-health totals.
+See the [Staging qualification](releases/ACCOUNT_MONITORING_STAGING_2026-12-18.md)
 for installation, Dev/hosted acceptance and remaining coverage limits.
 
 `plugins/withIOSCameraComparison.cts` and `plugins/ios-camera-comparison/` own the

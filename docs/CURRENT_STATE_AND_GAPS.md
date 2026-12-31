@@ -7,6 +7,12 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Dev Platform Health now surfaces existing account/profile and submission problem
+histories on the overview. Exact-attempt links open expanded evidence; unconfirmed
+results, missing recovery and reported recovery remain distinct from service health.
+This portal-only source adds no collection, polling or backend writes. Hosted
+Staging rollout and acceptance remain a separate release step.
+
 Account/session and profile-save monitoring is verified in Dev and hosted Staging
 after PR #145 / main `343c788`. All PR/main checks and the Staging-only deployment
 passed; the previously qualified backend is retained. Live iPhone profile-save and

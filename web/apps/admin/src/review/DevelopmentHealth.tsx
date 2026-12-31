@@ -21,6 +21,8 @@ import HealthSummaryStatus from '../connected/HealthSummaryStatus';
 import { PlatformHealthDelivery } from './PlatformHealthDelivery';
 import { PlatformHealthCoverage } from './PlatformHealthCoverage';
 import { healthChecks, type HealthSection } from './platform-health-model';
+import { PlatformDeviceProblems } from './PlatformDeviceProblems';
+import type { DeviceHistoryTarget } from './device-problems';
 
 const Evidence = lazy(() =>
   import('./PlatformHealthEvidence').then((module) => ({
@@ -43,6 +45,7 @@ export function DevelopmentHealth({ controller }: { controller: EmployeeSessionC
     session.phase === 'ready' && session.operator?.capabilities.operations_read === true;
   const { snapshot, history, data, rows, assessment, refresh } = useEmployeeHealth(controller);
   const [tab, setTab] = useState<HealthSection>(0);
+  const [deviceTarget, setDeviceTarget] = useState<DeviceHistoryTarget>();
   const panel = useRef<HTMLDivElement>(null);
   const loading = snapshot.isPending && snapshot.fetchStatus !== 'paused';
   const issuesCurrent = assessment.signals.some(
@@ -101,7 +104,7 @@ export function DevelopmentHealth({ controller }: { controller: EmployeeSessionC
       )}
       <Tabs
         value={tab}
-        onChange={(_, value: HealthSection) => setTab(value)}
+        onChange={(_, value: HealthSection) => { setDeviceTarget(undefined); setTab(value); }}
         variant="scrollable"
         scrollButtons="auto"
         allowScrollButtonsMobile
@@ -127,7 +130,14 @@ export function DevelopmentHealth({ controller }: { controller: EmployeeSessionC
             failed={snapshot.isError}
             paused={snapshot.fetchStatus === 'paused'}
             onOpen={openSection}
-          />
+          >
+            <PlatformDeviceProblems data={data?.mobile_workflows} failed={snapshot.isError}
+              paused={snapshot.fetchStatus === 'paused'} onOpen={(target) => {
+                setDeviceTarget(target);
+                if (target) setTab(5);
+                else openSection(5);
+              }} />
+          </PlatformHealthOverview>
         ) : tab === 1 ? (
           <Stack spacing={2}>
             <Typography color="text.secondary">
@@ -168,11 +178,8 @@ export function DevelopmentHealth({ controller }: { controller: EmployeeSessionC
           <Suspense fallback={<TableFrame label={sections[tab]} state="loading" footer={null} />}>
             <Evidence
               section={evidenceSections[tab]}
+              deviceTarget={deviceTarget}
               data={data}
-              sentryProblem={sentryProblem}
-              historyFailed={history.isError}
-              historyLoading={history.isPending}
-              historyCount={rows.length}
               loading={loading}
               failed={snapshot.isError}
               retry={refresh}

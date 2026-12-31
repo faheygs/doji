@@ -23,8 +23,10 @@ const phases: Partial<Record<string, string>> = {
 const outcomes: Partial<Record<string, string>> = { failed: 'Failed', confirmed: 'Successful response', rendered: 'Displayed' };
 export function SubmissionHistory({
   data,
+  focusJourney,
 }: {
   data: EmployeeHealth['mobile_workflows']['submission_history'];
+  focusJourney?: string | undefined;
 }) {
   if (!data || data.status === 'disabled')
     return <Alert severity="info">Submission investigation is not enabled.</Alert>;
@@ -57,10 +59,12 @@ export function SubmissionHistory({
       {data.rows.map((row, index) => (
         <Accordion
           key={row.journey}
+          defaultExpanded={row.journey === focusJourney}
           disableGutters
           slotProps={{ transition: { unmountOnExit: true }, heading: { component: 'h4' } }}
         >
           <AccordionSummary
+            autoFocus={row.journey === focusJourney}
             expandIcon={<ExpandMoreIcon />}
             id={`submission-${index}-header`}
             aria-controls={`submission-${index}-content`}
