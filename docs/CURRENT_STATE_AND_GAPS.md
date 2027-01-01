@@ -18,8 +18,12 @@ browser checks passed, including failure/stale/recovery updates, permissions and
 retained selections without refresh. Administration now has two permission-aware
 destinations, explicitly bounded directory counts and standard MUI small-screen
 navigation. Existing request problems link from the health overview to evidence;
-no additional monitoring is introduced by this UI cleanup. Source is not merged or hosted; PR checks
-and separately authorized hosted qualification remain.
+no additional monitoring is introduced by this UI cleanup. PR #152 merged as
+`3900dfa`; all four PR and main gates passed. Hosted Staging is qualified at that
+source: directory/group screens, investigation links, measured request details,
+failure/recovery history and automatic updates with expansion retained. Deployment
+verification passed on the inspected second attempt; both receipts are retained.
+This is not a production release or a claim of complete monitoring coverage.
 See [verification and limits](releases/REQUEST_INVESTIGATION_STAGING_2027-01-01.md).
 
 Request speed/gateway monitoring is verified in Dev and hosted Staging after
@@ -50,8 +54,9 @@ See [qualification and coverage limits](releases/SERVER_SIGNIN_HEALTH_STAGING_20
 Dev Platform Health now surfaces existing account/profile and submission problem
 histories on the overview. Exact-attempt links open expanded evidence; unconfirmed
 results, missing recovery and reported recovery remain distinct from service health.
-This portal-only source adds no collection, polling or backend writes. Hosted
-Staging rollout and acceptance remain a separate release step.
+This portal-only source adds no collection, polling or backend writes. These
+histories are present in the qualified hosted Staging workspace; production
+promotion remains a separate release step.
 
 Account/session and profile-save monitoring is verified in Dev and hosted Staging
 after PR #145 / main `343c788`. All PR/main checks and the Staging-only deployment
@@ -138,8 +143,9 @@ source-time updates without refresh and overview-to-detail navigation. All four
 PR/main gates and the inspected Staging deployment retry passed. No member behavior
 or production changes were made. See the
 [monitoring qualification](releases/PLATFORM_PROGRESS_STAGING_2026-12-17.md).
-The shared workspace header/navigation still overflows at phone widths; this is
-a separate responsive-shell gap, not part of desktop Platform Health qualification.
+PR #152 resolves the shared workspace header/navigation overflow with standard MUI
+temporary navigation below the medium breakpoint. Exact-package checks cover
+320–1920 px; hosted visual acceptance was performed at desktop width.
 
 Administration Access and Groups is qualified in employee-login Dev and hosted
 Staging at PR #123 / main `4eab59d`. Searchable employee detail pages, group cards
