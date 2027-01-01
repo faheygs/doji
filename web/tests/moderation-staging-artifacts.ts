@@ -23,6 +23,8 @@ assert.match(source, /Submission failures and recovery/);
 assert.match(source, /Reported app problems/);
 assert.match(source, /Requests & sign-ins/);
 assert.match(source, /Server request outcomes/);
+assert.match(source, /Slow & failed requests/);
+assert.match(source, /No traffic is not recovery/);
 assert.doesNotMatch(source, /Sign-in, signup, session renewal and avatar-save success\./,
   'The redesigned coverage view must not also ship the unused older coverage screen');
 assert.doesNotMatch(source, /Impersonate user|Impersonate User|Develop with staging|\/api\/dev\//);
@@ -63,7 +65,7 @@ const initialSource = [...initial]
   .join('\n');
 assert.doesNotMatch(
   initialSource,
-  /Failure & recovery history|First failure/,
+  /Failure & recovery history|First failure|Slow & failed requests/,
   'Investigation must remain deferred until the workspace needs it',
 );
 const bytes = sources.reduce((sum, value) => sum + gzipSync(value).length, 0);

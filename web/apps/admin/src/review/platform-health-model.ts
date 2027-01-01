@@ -3,6 +3,7 @@ import type { evaluate, HealthState } from '../../../../../website/admin-portal/
 import { progressChecks } from './platform-progress-checks';
 import { serverHealthCurrent } from '../../../../packages/portal-data/src/server-health';
 import { gatewayCurrent } from '../../../../packages/portal-data/src/gateway-health';
+import { requestInvestigationCheck } from './request-investigation-check';
 
 export type HealthSection = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type HealthCheck = {
@@ -170,5 +171,6 @@ export function healthChecks(
     detail:
       'Platform and independent checks. Incident history keeps recovery separate from a changed issue.',
   });
-  return [...checks, ...progressChecks(data, now)].sort((a, b) => priority[a.state] - priority[b.state]);
+  return [...checks, requestInvestigationCheck(data?.request_investigation, now), ...progressChecks(data, now)]
+    .sort((a, b) => priority[a.state] - priority[b.state]);
 }

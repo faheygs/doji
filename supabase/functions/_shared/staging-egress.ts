@@ -3,6 +3,7 @@ import { stagingSentryChecksUrl, stagingSentryMonitorUrl } from './sentry-monito
 import type { StagingPushAuthorization } from './staging-push-egress.ts';
 import { isServerHealthRequest } from './server-health-contract.ts';
 import { isGatewayHealthRequest } from './gateway-health-contract.ts';
+import { isInvestigationRequest } from './request-investigation-contract.ts';
 
 type StagingEmail = { key: string; from: string; recipients: string[] };
 type StagingConnections = {
@@ -13,6 +14,7 @@ type StagingConnections = {
   sentryMonitorToken?: string;
   healthLogsToken?: string;
   gatewayHealthToken?: string;
+  requestInvestigationToken?: string;
   push?: StagingPushAuthorization;
 };
 
@@ -67,6 +69,8 @@ export function stagingFetch(config: StagingConnections, upstream: typeof fetch)
     const request = new Request(input, init);
     const url = new URL(request.url);
     if (config.gatewayHealthToken && await isGatewayHealthRequest(request, config.gatewayHealthToken))
+      return upstream(new Request(request, { redirect: 'error' }));
+    if (config.requestInvestigationToken && await isInvestigationRequest(request, config.requestInvestigationToken))
       return upstream(new Request(request, { redirect: 'error' }));
     if (config.healthLogsToken && isServerHealthRequest(request, config.healthLogsToken))
       return upstream(new Request(request, { redirect: 'error' }));

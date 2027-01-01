@@ -3,6 +3,30 @@ import { releaseAsset } from './release-asset';
 import { hostedAccessFixture } from './hosted-access.fixture';
 
 const origin = 'https://admin-staging.dojipro.com';
+test('Administration overview scopes directory counts, links access and recovers a failed read', async ({ page }) => {
+  const state = await hostedAccessFixture(page);
+  const employee = state.employees[0]!;
+  state.employees = Array.from({ length: 100 }, (_, index) => ({ ...employee,
+    user_id: `10000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+    username: `synthetic${index}@example.test`, status: index < 98 ? 'active' : index === 98 ? 'pending' : 'disabled' }));
+  state.failRead = true;
+  await page.goto(origin + '/#/administration');
+  await expect(page.getByText('Employee counts are unavailable.')).toBeVisible();
+  await expect(page.getByText(/98 active/)).toHaveCount(0);
+  state.failRead = false;
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(page.getByText('98 active · 1 pending · 1 disabled')).toBeVisible();
+  await expect(page.getByText('In the returned directory, limited to 100 employees. Not a whole-team total.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View platform health' })).toHaveCount(0);
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.getByRole('link', { name: 'Manage access & groups' }).click();
+  await expect(page.getByRole('textbox', { name: 'Search active employees' })).toBeVisible();
+  expect(state.commands).toEqual([]); expect(state.errors).toEqual([]); expect(state.unexpected).toEqual([]);
+});
+
 async function fixture(page: Page, authenticated: boolean) {
   const unexpected: string[] = [];
   const runtimeErrors: string[] = [];

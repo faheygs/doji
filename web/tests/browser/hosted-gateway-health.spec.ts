@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { releaseAsset } from './release-asset';
 import { healthFixture } from '../health-fixture';
 import { gatewayHealthFixture } from '../gateway-health-fixture';
+import { requestInvestigationFixture } from '../request-investigation-fixture';
 
 test('packaged gateway health keeps failure, unavailable, stale and recovery states distinct without refreshing', async ({ page }) => {
   const origin = 'https://admin-staging.dojipro.com';
@@ -31,7 +32,9 @@ test('packaged gateway health keeps failure, unavailable, stale and recovery sta
         const gateway = mode === 'unavailable' ? { ...source, status: 'unavailable', failure: 'access_denied' }
           : mode === 'recovered' ? { ...source, rows: source.rows.map(row => ({ ...row, errors: 0 })),
             history: source.history.map(row => ({ ...row, recovered_at: new Date(at - 60000).toISOString() })) } : source;
-        return json({ ...healthFixture(at), workflows: { gateway_health: gateway } });
+        const investigation = requestInvestigationFixture(at - (mode === 'stale' ? 181000 : 0), mode !== 'recovered');
+        return json({ ...healthFixture(at), workflows: { gateway_health: gateway, request_investigation:
+          mode === 'unavailable' ? { ...investigation, status: 'unavailable', failure: 'access_denied' } : investigation } });
       }
       unexpected.push(name); return route.abort();
     }
@@ -41,8 +44,13 @@ test('packaged gateway health keeps failure, unavailable, stale and recovery sta
     return route.fulfill(asset);
   });
   await page.goto(origin + '/#/administration/health');
-  await page.getByRole('button', { name: 'Details for Request speed & gateway', exact: true }).click();
+  await page.getByRole('region', { name: 'Needs attention' }).getByRole('button', { name: 'Investigate requests', exact: true }).click();
   const region = page.getByRole('region', { name: 'Request speed and gateway health' });
+  const investigation = page.getByRole('region', { name: 'Slow and failed request investigation' });
+  await investigation.getByRole('button', { name: 'Inspect Feed', exact: true }).click();
+  await investigation.getByRole('button', { name: /Failure & recovery history/ }).click();
+  await expect(investigation.getByRole('button', { name: 'Hide Feed', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  expect((await new AxeBuilder({ page }).include('[aria-label="Slow and failed request investigation"]').analyze()).violations).toEqual([]);
   await expect(region.getByText('Needs review', { exact: true })).toHaveCount(2);
   await expect(region.getByText(/Worker requests · No recovery observed/)).toBeVisible();
   expect((await new AxeBuilder({ page }).include('[aria-label="Request speed and gateway health"]').analyze()).violations).toEqual([]);
@@ -52,19 +60,20 @@ test('packaged gateway health keeps failure, unavailable, stale and recovery sta
     await expect(region.getByText(next === 'unavailable' ? /Log access was denied/ : next === 'stale'
       ? /Gateway readings are outdated/ : /Worker requests · Recovery observed/)).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Backend & cleanup' })).toHaveAttribute('aria-selected', 'true');
+    await expect(investigation.getByText(next === 'unavailable' ? /Log access was denied/ : next === 'stale'
+      ? /These readings are outdated/ : /Recovery observed/)).toBeVisible();
   }
+  await expect(investigation.getByRole('button', { name: 'Hide Feed', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(region.getByText('No errors observed', { exact: true })).toHaveCount(2);
-  for (const width of [1920, 1366, 768]) {
+  for (const width of [1920, 1366, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), { message: `Page fits ${width}px` }).toBe(true);
   }
-  // The existing phone-width shell overflows independently; this panel must still fit.
-  await page.getByRole('button', { name: 'Collapse navigation', exact: true }).click();
-  await page.setViewportSize({ width: 390, height: 844 });
   await expect(region.getByRole('heading', { name: 'Request speed & gateway health' })).toBeVisible();
   const layout = await region.evaluate(element => ({ width: element.clientWidth, scroll: element.scrollWidth,
     overflow: [...element.querySelectorAll('*')].filter(child => child.scrollWidth > child.clientWidth)
       .map(child => ({ tag: child.tagName, class: child.className, width: child.clientWidth, scroll: child.scrollWidth })) }));
   expect(layout.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.width);
+  expect(await investigation.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   expect(navigations).toBe(1); expect(unexpected).toEqual([]); expect(errors).toEqual([]);
 });

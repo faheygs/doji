@@ -1,10 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { AppBar, Alert, Box, Divider, Toolbar, Typography } from '@mui/material';
+import { Alert } from '@mui/material';
 import { DojiWorkspaceTheme } from '@doji/ui/workspace-theme';
-import { BrandLockup } from '@doji/ui';
 import type { EmployeeSessionController } from '@doji/portal-data/employee';
-import { WorkspaceSidebar } from '../workspace/WorkspaceSidebar';
+import { DevelopmentWorkspaceFrame } from './DevelopmentWorkspaceFrame';
 import { PageEntrance } from '../workspace/PageEntrance';
 import {
   attachEmployeeRealtime,
@@ -13,11 +12,9 @@ import {
 import { DevelopmentReport } from './DevelopmentReport';
 import { DevelopmentReports } from './DevelopmentReports';
 import { DevelopmentSafetyQueue } from './DevelopmentSafetyQueue';
-import { DevelopmentApps } from './DevelopmentApps';
 import { DevelopmentOverview } from './DevelopmentOverview';
-import { workspaceFromPath, workspaceNavigation, workspaces } from '../workspace/navigation';
+import { workspaceFromPath, workspaces } from '../workspace/navigation';
 import { Heading } from '../workspace/RecordPrimitives';
-import { DevelopmentAccountMenu } from './DevelopmentAccountMenu';
 import { DevelopmentAdministration } from './DevelopmentAdministration';
 import { DevelopmentDirectory, DevelopmentEmployeeDetail } from './DevelopmentPeople';
 import { DevelopmentPersonal } from './DevelopmentPersonal';
@@ -44,7 +41,6 @@ export function DevelopmentWorkspace(props: Props) {
 function ModerationWorkspace(props: Props) {
   const { controller, accountAction } = props;
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const [expanded, setExpanded] = useState(true);
   const [mode, setMode] = useState<'light' | 'dark'>('dark');
   const [connection, setConnection] = useState<EmployeeConnection>('connecting');
   const location = useLocation();
@@ -57,71 +53,11 @@ function ModerationWorkspace(props: Props) {
   useEffect(() => {
     document.title = workspaces[workspace].name + ' · Doji' + (props.environment === 'staging' ? ' Staging' : ' Dev');
   }, [workspace, props.environment]);
-  const nav = workspaceNavigation(workspace);
   return (
     <DojiWorkspaceTheme mode={mode} expressive>
-      <Box
-        sx={{ '&& .doji-sidebar .MuiDrawer-paper': { top: 108, height: 'calc(100dvh - 108px)' } }}
-      >
-        <WorkspaceSidebar expanded={expanded} setExpanded={setExpanded} nav={nav} />
-        <AppBar
-          position="fixed"
-          color="inherit"
-          elevation={0}
-          className="doji-workspace-header"
-          sx={{
-            left: 0,
-            top: 32,
-            width: '100%',
-            zIndex: (theme) => theme.zIndex.drawer + 1,
-            borderBottom: 1,
-            borderColor: 'divider',
-          }}
-        >
-          <Toolbar sx={{ minHeight: '76px !important', gap: 2 }}>
-            <BrandLockup label="Doji" />
-            <Divider orientation="vertical" flexItem sx={{ my: 2.5 }} />
-            <Typography sx={{ flex: 1, fontWeight: 650 }}>
-              {workspaces[workspace].name}{' '}
-              <Typography component="span" variant="caption" color="warning.main">
-                {props.environment === 'staging' ? 'STAGING' : 'DEV · STAGING'}
-              </Typography>
-            </Typography>
-            <Typography variant="caption" role="status">
-              Live updates: {connection}
-            </Typography>
-            <DevelopmentApps />
-            <DevelopmentAccountMenu
-              name={state.operator?.display_name ?? 'Employee'}
-              signOut={() => void controller.signOut()}
-              {...(accountAction ? { accountAction } : {})}
-            />
-          </Toolbar>
-        </AppBar>
-        <Box
-          component="main"
-          className="doji-workspace-main"
-          sx={{
-            ml: expanded ? '256px' : '76px',
-            pt: overview ? '88px' : '104px',
-            px: { xs: 2, lg: 4 },
-            pb: overview ? 2 : 5,
-            minHeight: 'calc(100dvh - 32px)',
-            '&:has([data-table-page])': {
-              height: 'calc(100dvh - 32px)',
-              minHeight: 0,
-              pb: 2,
-              display: 'flex',
-              flexDirection: 'column',
-              '& > .doji-page-enter': { flex: 1, minHeight: 0 },
-              '& [data-table-page]': {
-                height: '100%',
-                minHeight: 0,
-                '& > :first-child': { minHeight: 72, flexShrink: 0 },
-              },
-            },
-          }}
-        >
+      <DevelopmentWorkspaceFrame workspace={workspace} overview={overview} connection={connection}
+        environment={props.environment ?? 'development'} name={state.operator?.display_name ?? 'Employee'}
+        signOut={() => void controller.signOut()} {...(accountAction ? { accountAction } : {})}>
           <PageEntrance>
             <Routes>
               <Route path="/" element={<Navigate to="/moderation" replace />} />
@@ -249,8 +185,7 @@ function ModerationWorkspace(props: Props) {
               />
             </Routes>
           </PageEntrance>
-        </Box>
-      </Box>
+      </DevelopmentWorkspaceFrame>
     </DojiWorkspaceTheme>
   );
 }

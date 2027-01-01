@@ -159,8 +159,10 @@ Staging claims the complete initial-entry graph before grouping small employee
 adapters into one authenticated chunk. Preserve recursive dependencies and verify
 that commands never enter sign-in preloads. Route-only controls and investigation
 views remain deferred. The retained connected build keeps its own grouping.
-Staging alone uses pinned Terser with three safe compression passes; preserve the
-existing byte budgets and the retained entry's minifier.
+Staging alone uses pinned Terser with three safe compression passes and Rolldown's
+standard output minification; preserve the existing byte budgets, browser target,
+deferred import graph and the retained entry's minifier. Do not enable unsafe
+compression or property mangling to meet a byte budget.
 Run the emitted-module initialization check as well as source tests and a real
 browser smoke check. Passing byte limits alone does not prove module startup.
 Do not restore an “Existing portal” link. The connected report view supports information requests, replies and

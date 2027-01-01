@@ -457,6 +457,11 @@ from existing aggregate logs. Worker time can include background work; it is not
 phone latency. Overlapping lane counts must not be added. Collection failure,
 stale data and no traffic never establish service recovery; later measured success
 recovers only its own lane. No member request or logging behavior changes.
+Request investigation narrows existing Staging logs to routed reads and forwarded
+commands, with bounded counts, failure stages and duration maxima. Early admission
+failures and device/network delays remain outside that coverage. A 1.5-second
+review threshold is not an outage SLO. Only later measured success for the same
+operation can confirm recovery; collection recovery cannot close an operation issue.
 
 Platform Health records independent readiness and cleanup incidents from the existing
 Staging observation cache. A deferred cleanup run or missing reading cannot confirm

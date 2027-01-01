@@ -28,6 +28,18 @@ Recheck capacity and renew scoped access before expiry or wider release. Rollbac
 disables the gate, restores the captured collector and detaches the new cache hook
 while retaining history. See [qualification](releases/GATEWAY_HEALTH_STAGING_2027-01-01.md).
 
+Slow/failed request investigation reuses that exact Worker-scoped read grant under
+the independent Staging Edge alias `STAGING_REQUEST_INVESTIGATION_READ_TOKEN`.
+No new provider, permission, paid capacity or logging is enabled. Source owners are
+`operational-health/request-investigation.ts`, `_shared/request-investigation-contract.ts`
+and `request_investigation_v1`. Four fixed queries share five seconds per existing
+minute check (64 KiB and 32 groups each); only allowlisted numeric aggregates survive.
+`REQUEST_INVESTIGATION_ENABLED` and its private SQL gate are enabled in Staging;
+the hosted portal package is not yet released. The same January 7 token expiry
+and capacity review apply. Disable its independent gate, restore the retained Edge
+package and detach its SQL hook with the retaining inverse for rollback.
+See [qualification and release blockers](releases/REQUEST_INVESTIGATION_STAGING_2027-01-01.md).
+
 Staging server/sign-in health uses Supabase Management API Logs read-only access,
 scoped to `ohrcupagdoilkwhecict`. `operational-health/server-health.ts` owns one
 fixed five-minute aggregate query per existing minute check (five-second deadline,

@@ -27,6 +27,9 @@ export default defineConfig(({ mode }) => ({
           rolldownOptions: {
             input: mode === 'connected' ? 'connected.html' : 'review.html',
             output: {
+              // Compact the final generated chunks too, without changing the
+              // retained entry, browser target or deferred import graph.
+              ...(mode === 'moderation-staging' ? { minify: true } : {}),
               codeSplitting: {
                 groups: [
                   {

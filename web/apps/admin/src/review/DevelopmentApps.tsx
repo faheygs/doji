@@ -12,20 +12,21 @@ import {
 import AppsRounded from '@mui/icons-material/AppsRounded';
 import { workspaces } from '../workspace/navigation';
 
-export function DevelopmentApps() {
+export function DevelopmentApps({ compact = false }: { compact?: boolean }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   return (
     <>
       <Button
         variant="outlined"
-        startIcon={<AppsRounded />}
+        startIcon={compact ? undefined : <AppsRounded />}
+        sx={compact ? { minWidth: 44, px: 1 } : undefined}
         aria-label="App launcher"
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
         aria-controls={anchor ? 'dev-apps' : undefined}
         onClick={(event) => setAnchor(event.currentTarget)}
       >
-        Apps
+        {compact ? <AppsRounded /> : 'Apps'}
       </Button>
       <Popover
         id="dev-apps"

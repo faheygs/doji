@@ -260,7 +260,11 @@ own the two fixed Worker aggregate reads. `gateway_health_v1` stores one private
 observation and three latest lane states, enriching the same cache; portal
 `gateway-health.ts` and `PlatformGatewayHealth` validate/render them. The matching
 `qualify-gateway-health-staging.mts` and `configure-gateway-health-staging.mts`
-rehearse/install the additive monitor and maintain only its Staging token/gate.
+support its separately gated rollout. Slow/failed operation investigation is owned
+by `operational-health/request-investigation.ts`, `_shared/request-investigation-contract.ts`
+and `request_investigation_v1`. Portal projection and MUI presentation are
+`portal-data/src/request-investigation.ts` and `review/RequestInvestigation.tsx`;
+the matching qualification/configuration scripts isolate its installation and gate.
 `platform_progress_v1` enriches the existing snapshot insert with private bounded
 readiness/cleanup probes; Staging alone is enabled. `platform-progress.ts` projects
 the result and `PlatformHealthProgress` displays it without a new refresh loop.

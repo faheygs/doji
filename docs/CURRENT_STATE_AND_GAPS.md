@@ -7,6 +7,21 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Slow/failed request investigation is connected in employee-login Dev against the
+approved Staging-only monitoring extension. It projects existing routed-read and
+forwarded-command logs, failure stages, durations and latest failure/recovery
+episodes. Live collection failure and recovery updated the same open Dev panel
+without refresh; a real feed-preview timing was displayed. Member functions,
+policies, request behavior and production are unchanged. The local package passes
+at 507.8 KiB total / 161.4 KiB sign-in within unchanged limits. All 15 exact-package
+browser checks passed, including failure/stale/recovery updates, permissions and
+retained selections without refresh. Administration now has two permission-aware
+destinations, explicitly bounded directory counts and standard MUI small-screen
+navigation. Existing request problems link from the health overview to evidence;
+no additional monitoring is introduced by this UI cleanup. Source is not merged or hosted; PR checks
+and separately authorized hosted qualification remain.
+See [verification and limits](releases/REQUEST_INVESTIGATION_STAGING_2027-01-01.md).
+
 Request speed/gateway monitoring is verified in Dev and hosted Staging after
 PR #150 / main `0172577`. All four PR/main gates and the Staging deployment passed;
 the package remains 508.7 KiB total / 162.5 KiB sign-in within unchanged limits.

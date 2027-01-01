@@ -146,6 +146,7 @@ test('existing cookie session restores application, saves draft and submits once
   await expect(page.locator('#businessApplicationMessage')).toContainText('Accept the terms');
   await page.locator('#businessTerms').check();
   await page.locator('#applicationSubmit').click();
+  await expect(page.locator('#applicationState')).toHaveText('Pending review');
   await expect(page.locator('#applicationActions')).toBeHidden();
   expect(calls.filter((x) => x.body.p_action === 'submit')).toHaveLength(1);
   expect(calls.find((x) => x.body.p_action === 'save')?.body.p_details).toMatchObject({

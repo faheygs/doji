@@ -5,6 +5,8 @@
 
 ## Administration Staging qualification
 
+- [Slow and failed request investigation](REQUEST_INVESTIGATION_STAGING_2027-01-01.md)
+
 - [Request speed and gateway health](GATEWAY_HEALTH_STAGING_2027-01-01.md)
 
 - [Server request and sign-in health](SERVER_SIGNIN_HEALTH_STAGING_2026-12-31.md)
