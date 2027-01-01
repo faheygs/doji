@@ -34,7 +34,7 @@ qualified candidate and final snapshot. Baseline database size was 55,113,395 by
 with 22 connections. Existing function/permission and RLS fingerprints remained
 unchanged through rehearsal and installation. The collector keeps its existing
 `verify_jwt=false` and exact `x-outbox-secret` authentication; no auth exception was added.
-Final live metadata was version 79; an unauthenticated check returned 401.
+Initial qualification metadata was version 79; an unauthenticated check returned 401.
 Only `operational-health` source was deployed. Its other existing source files matched the
 captured version except the reviewed collector, body-helper export and egress wiring.
 
@@ -65,6 +65,38 @@ Do not deploy the other functions in the packaged candidate. No production artif
   tests and the existing sidecar/egress regressions passed. The final local
   Staging package is 162.5 KiB sign-in / 508.7 KiB total within unchanged budgets.
 
+## Hosted Staging acceptance
+
+- PR [#150](https://github.com/faheygs/doji/pull/150) merged to main
+  `0172577e51561e2243c2866b6c7238f52023c98c`. All four exact-head
+  [PR gates](https://github.com/faheygs/doji/actions/runs/53084065639) and
+  [main gates](https://github.com/faheygs/doji/actions/runs/53085611326) passed,
+  including the 17 independent coverage budgets. Web tests passed 150 files /
+  765 cases, 207 browser cases, three Staging browser cases and 13 exact-package cases.
+- The [Staging pipeline](https://github.com/faheygs/doji/actions/runs/53087144386)
+  deployed only `doji-admin-staging`. Receipt `97bf1069-6d44-4992-abc9-378f0dc2e4a1`
+  is verified against that main SHA; package hash
+  `a184437f730b92ce456ac82f4f1b4eb9c8dc911eeb2e06dfb9db54bf728bb1b1`.
+  SQL, shared Worker and Edge source were not redeployed with the portal.
+- Employee-login acceptance loaded the deployed package once, then opened the
+  overview's Request speed & gateway link. Real readings showed one Worker request
+  at 475 ms and one overlapping cached-read miss at 467 ms; these are not SLOs.
+- A temporary invalid monitoring credential produced an actual collection denial
+  at **07:53:48 UTC**. The untouched hosted panel automatically showed access denied,
+  current health unverified and no recovery observed. Restoring the existing valid
+  credential produced recovery at **07:54:45 UTC**: measurements and recovery history
+  returned in the same selected panel. No refresh, navigation, source edit or sign-in
+  occurred between these states. The overview/detail link was checked again afterward.
+- Both token updates verified every unrelated Staging secret setting unchanged.
+  Final read-only verification confirmed the existing function/grant and RLS policy
+  fingerprints unchanged, collection ready and the same failure/recovery timestamps.
+  The valid credential is restored; no member outage or consequential member action
+  was induced. This live check proves collector recovery, not a gateway outage drill.
+- Service-failure, unavailable, stale and recovery states also passed the exact
+  compiled-package browser test without navigation, with accessibility and desktop
+  layout checks. The new panel fits narrow widths; the existing phone-width shell
+  overflow remains outside this change. No new native build or production change.
+
 ## Limits and remaining release gates
 
 Worker wall time may include background work, not device/network latency. Cached
@@ -74,6 +106,6 @@ that aggregate window, not exact event timestamps. History retains only the late
 episode per lane, not a complete incident archive. No command-phase breakdown,
 percentiles, agreed slow-request threshold, independent gateway probe or alerting.
 
-Dev/live backend qualification is not hosted UI deployment or main-branch acceptance.
-Protected PR/main checks, separately authorized hosted Staging rollout and hosted
-verification remain. Production promotion is not authorized.
+Dev and hosted Staging qualification are complete for this bounded monitoring scope.
+Token renewal, broader monitoring coverage and any production promotion retain their
+separate approval and qualification gates. Production promotion is not authorized.
