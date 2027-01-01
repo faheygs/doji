@@ -31,7 +31,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   window.location.hash = '';
 });
-function mount(path: string, permissions = true, fail = false) {
+function mount(path: string, permissions = true, fail = false, sessionMode: 'employee' | 'persona' = 'persona') {
   window.location.hash = '#' + path;
   const state = {
     phase: 'ready',
@@ -123,7 +123,7 @@ function mount(path: string, permissions = true, fail = false) {
   caches.push(cache);
   render(
     <QueryClientProvider client={cache}>
-      <DevelopmentWorkspace controller={controller} realtimeEnabled={false} />
+      <DevelopmentWorkspace controller={controller} realtimeEnabled={false} sessionMode={sessionMode} />
     </QueryClientProvider>,
   );
   return { read, command };
@@ -187,6 +187,13 @@ it('uses authorized directory data and does not invent reporting lines', async (
   fireEvent.click(screen.getByRole('button', { name: 'Hierarchy' }));
   expect(await screen.findByText(/No manager relationships have been inferred/)).toBeVisible();
   expect(read).toHaveBeenCalledTimes(1);
+});
+it('passes employee login context to Security without privileged reads', async () => {
+  const { read, command } = mount('/employee/security', false, false, 'employee');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Signed in with your employee account.');
+  expect(screen.queryByText(/impersonation/i)).not.toBeInTheDocument();
+  expect(read).not.toHaveBeenCalled();
+  expect(command).not.toHaveBeenCalled();
 });
 it('keeps denied directory access distinct from an empty list', async () => {
   const { read } = mount('/employee/directory', false);

@@ -28,6 +28,7 @@ const HrWorkspace = lazy(() => import('./HrWorkspace'));
 type Props = {
   controller: EmployeeSessionController;
   realtimeEnabled: boolean;
+  sessionMode: 'employee' | 'persona';
   accountAction?: { label: string; onClick(): void };
   environment?: 'development' | 'staging';
 };
@@ -143,7 +144,7 @@ function ModerationWorkspace(props: Props) {
               <Route
                 path="/employee/*"
                 element={
-                  <DevelopmentPersonal controller={controller} mode={mode} setMode={setMode} />
+                  <DevelopmentPersonal controller={controller} sessionMode={props.sessionMode} mode={mode} setMode={setMode} />
                 }
               />
               <Route
