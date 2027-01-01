@@ -6,12 +6,13 @@ Owner-approved January 1, 2027: HR onboarding preparation, employee work records
 and reporting lines in employee-login Dev against Staging. No emails, account
 provisioning, access activation, member-app or production changes. Source branch
 `codex/hr-staging-foundation` starts from reviewed main `ea696b8` (PR #153).
-Dev qualification is complete for this scope, not hosted or production release approval.
+Dev and hosted Staging qualification are complete for this scope. Production
+promotion remains separately gated.
 
 The private `employee_hr_v1` overlay and narrowly packaged `employee-portal-v2`
 addition are installed and enabled in Staging project `ohrcupagdoilkwhecict`.
-Dev enables `employeeHrEnabled`. The candidate also enables that flag only in
-the Staging Pages package; hosted deployment and acceptance remain pending.
+Dev and the hosted Staging Pages package enable `employeeHrEnabled`. The retained
+production entry excludes HR routes/screens and keeps the feature disabled.
 Existing `admin.manage`/MFA authorization is reused; no employee grants changed.
 Ready for setup remains a preparation status, not a provisioning command.
 
@@ -55,15 +56,53 @@ the observing tab:
   records/access were untouched; assigning an onboarding owner grants no access.
 
 The test record remains available for owner review. Synthetic A/B work details
-and their reporting relationship are retained as test inputs. Full exact-head PR
-gates and hosted packaging/acceptance remain separate; do not claim hosted parity
-or production release readiness.
+and their reporting relationship are retained as test inputs.
+
+## Protected checks and hosted acceptance
+
+- [PR #154](https://github.com/faheygs/doji/pull/154) merged as
+  `4fc09a7a9c192819f88869744d3534cd30098251`. All four exact-head PR jobs
+  ([53182028483](https://github.com/faheygs/doji/actions/runs/53182028483)) and
+  main jobs ([53184186182](https://github.com/faheygs/doji/actions/runs/53184186182))
+  passed, preserving all 17 independent coverage budgets. GitGuardian passed.
+- The final exact Staging package passed 17 isolated browser checks and emitted
+  initialization: 161.5 KiB sign-in / 506.8 KiB total. Retained connected output
+  passed at 173.9 KiB sign-in / 499.7 KiB total with the original core/total limits.
+  Unused HR schemas/routes were excluded without weakening server validation.
+- [Staging deployment 53186640660](https://github.com/faheygs/doji/actions/runs/53186640660)
+  passed on its inspected retry. The first upload succeeded but its immediate
+  release-identity probe failed; subsequent release/assets/configuration/session
+  checks matched the exact package before retry. Both receipts are retained.
+  Verified deployment: `e1251b43-cf7a-4ab3-b5e9-96a45f222613`.
+  Package SHA-256: `1916697c656ef9819f97640796c0ae05c32b56217e82a6dd16b812eae447629c`.
+- Through actual hosted employee login, HR-0001 changed from Ready for setup to
+  Preparing with a new title, then back; the other open table updated without
+  refresh. Clearing its owner disabled Save; Reset restored the saved owner.
+- Synthetic A's job-title change updated the open employee table automatically.
+  A competing saved revision preserved the other tab's draft, disabled stale Save
+  and offered Load latest; loading it restored the baseline title.
+- Clearing B's manager made A's open reporting-line view show No direct reports;
+  restoring B → A made B reappear without refreshing. A → B was rejected with a
+  reporting-loop error and no persisted change. Reset cleared the rejected draft.
+- Final state: HR-0001 remains Ready for setup with its original title/owner;
+  A/B titles and B → A are restored. The hosted record was visually inspected and
+  left open for owner review. No new identities or grants were created.
+- Post-test read-only verification again confirmed unchanged existing functions,
+  grants, policies and employee identity/access rows. Production's last deployment
+  remains run `41750188315` at `9bf78fe16ef5ed8b30233a9b27675bcde5c6341c`.
+  No email, account provisioning, access activation, member changes or native builds.
+
+This qualifies the scoped HR preparation/work-record surface in hosted Staging,
+not automated onboarding or a production release. Employee experience is next;
+Business remains last.
 
 ## Recovery and retained evidence
 
 Private evidence is under the existing local Doji Staging backend location,
 `2027-01-01-hr`: preflight/validated/installed/verification receipts, the prior
-runtime, exact candidate and deployed readback. No credentials are committed.
+runtime, exact candidate and deployed readback, plus both hosted deployment receipts.
+No credentials are committed. Pages rollback is the pre-HR healthy deployment
+`5bd24157-f59f-461b-8985-6d489eedf898`, not the identical first-attempt HR upload.
 The retaining SQL rollback disables HR and revokes its bridge execution. Restore
 the captured prior employee runtime, then disable the Dev flag. Preserve all HR
 rows and audit receipts. The prior runtime digest is
