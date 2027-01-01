@@ -7,6 +7,15 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Request speed/gateway monitoring is connected and verified in Dev against Staging.
+The existing collector reads bounded Worker duration, cached-read duration/results
+and failures; missing traffic remains unverified. An actual monitoring-token denial
+and restoration updated the same open portal panel and failure/recovery history
+without refreshing. Existing member functions, policies and collector authentication
+are unchanged. The worker-scoped read token expires January 7, 2027. Source PR/main
+checks and hosted UI rollout remain separate steps; no production or native change.
+See [qualification and limits](releases/GATEWAY_HEALTH_STAGING_2027-01-01.md).
+
 Server request/sign-in monitoring is verified in Dev and hosted Staging after
 PR #148 / main `b1dbe26`. All four PR/main gates and the Staging deployment passed;
 the package is 507.7 KiB total / 162.5 KiB sign-in within unchanged limits.

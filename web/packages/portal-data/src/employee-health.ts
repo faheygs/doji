@@ -6,6 +6,7 @@ import { completionHealth } from './completion-health';
 import { completionInvestigation } from './completion-investigation';
 import { monitorHistory } from './monitor-history';
 import { serverHealth } from './server-health';
+import { gatewayHealth } from './gateway-health';
 import {
   mobileWorkflowRead,
   mobileWorkflowCountsRead,
@@ -90,6 +91,8 @@ export function healthSnapshot(value: unknown) {
     : [];
   return {
     generated_at: date(value.generated_at),
+    gateway_health: import.meta.env?.MODE === 'connected' ? { status: 'disabled' as const }
+      : gatewayHealth(record(value.workflows) ? value.workflows.gateway_health : undefined),
     server_health: import.meta.env?.MODE === 'connected' ? { status: 'disabled' as const }
       : serverHealth(record(value.workflows) ? value.workflows.server_health : undefined),
     health_events_enabled: boolean(value.health_events_enabled),

@@ -8,6 +8,7 @@ export default defineConfig({
     'hosted-platform-health.spec.ts',
     'hosted-completion-health.spec.ts',
     'hosted-server-health.spec.ts',
+    'hosted-gateway-health.spec.ts',
   ],
   workers: 1,
   use: { browserName: 'chromium', trace: 'off' },

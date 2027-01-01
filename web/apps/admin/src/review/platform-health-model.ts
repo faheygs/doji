@@ -2,6 +2,7 @@ import type { EmployeeHealth } from '@doji/portal-data/employee-health';
 import type { evaluate, HealthState } from '../../../../../website/admin-portal/health-model.mts';
 import { progressChecks } from './platform-progress-checks';
 import { serverHealthCurrent } from '../../../../packages/portal-data/src/server-health';
+import { gatewayCurrent } from '../../../../packages/portal-data/src/gateway-health';
 
 export type HealthSection = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type HealthCheck = {
@@ -86,6 +87,14 @@ export function healthChecks(
     };
   });
   const workflows = data?.workflows;
+  const gateway = data?.gateway_health, currentGateway = gatewayCurrent(gateway, now);
+  const gatewayRows = gateway?.status === 'ready' ? gateway.rows : [];
+  const gatewayProblem = gatewayRows.some(row => row.errors || row.throttled) || gateway?.history?.some(row => !row.recovered_at);
+  const gatewayEmpty = !gatewayRows.length || gatewayRows.some(row => !row.count || row.unknown);
+  checks.push({ id: 'gateway-speed', name: 'Request speed & gateway', section: 3, action: 'Review gateway measurements',
+    state: !currentGateway ? 'unknown' : gatewayProblem ? 'watch' : gatewayEmpty ? 'unknown' : 'healthy',
+    label: !currentGateway ? 'Not verified' : gatewayProblem ? 'Needs review' : gatewayEmpty ? 'Incomplete traffic coverage' : 'No errors observed',
+    detail: 'Server duration, failures and cache results. Device/network delays are outside this measurement.', observedAt: gateway?.attempted_at });
   const server = data?.server_health;
   const serverCurrent = serverHealthCurrent(server, now);
   const serverRows = server?.status === 'ready' ? server.rows : [];

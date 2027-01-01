@@ -5,6 +5,7 @@ import { captureEmployeeHealthSnapshot } from './employee-health-snapshot.ts';
 import { handleMonitorHistoryRequest } from './monitor-history.ts';
 import { captureSentryMonitorHistory } from './sentry-monitor-history.ts';
 import { captureServerHealth } from './server-health.ts';
+import { captureGatewayHealth } from './gateway-health.ts';
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 Deno.serve(async (request) => {
@@ -52,6 +53,10 @@ Deno.serve(async (request) => {
     try {
       EdgeRuntime.waitUntil(
         (async () => {
+          await captureGatewayHealth({ enabled: Deno.env.get('GATEWAY_HEALTH_ENABLED'), snapshotEnabled: 'true',
+            environment: Deno.env.get('DOJI_ENVIRONMENT'), supabaseUrl: Deno.env.get('SUPABASE_URL'),
+            token: Deno.env.get('STAGING_GATEWAY_HEALTH_READ_TOKEN'),
+          }, (args, signal) => database.rpc('record_gateway_health_v1', args).abortSignal(signal));
           if (Deno.env.get('SERVER_HEALTH_ENABLED') === 'true') {
             await captureServerHealth({ enabled: 'true', snapshotEnabled: 'true',
               environment: Deno.env.get('DOJI_ENVIRONMENT'), supabaseUrl: Deno.env.get('SUPABASE_URL'),

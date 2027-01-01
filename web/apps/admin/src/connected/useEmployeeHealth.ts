@@ -35,6 +35,7 @@ export function useEmployeeHealth(controller: EmployeeSessionController) {
       snapshot.data?.generated_at,
       snapshot.data?.workflows?.observed_at,
       snapshot.data?.server_health.attempted_at,
+      snapshot.data?.gateway_health.attempted_at,
       snapshot.data?.progress.readiness.status === 'ready'
         ? snapshot.data.progress.readiness.observed_at
         : null,

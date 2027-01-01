@@ -2,6 +2,7 @@ import { readJsonBody } from './json-body.ts';
 import { stagingSentryChecksUrl, stagingSentryMonitorUrl } from './sentry-monitor-contract.ts';
 import type { StagingPushAuthorization } from './staging-push-egress.ts';
 import { isServerHealthRequest } from './server-health-contract.ts';
+import { isGatewayHealthRequest } from './gateway-health-contract.ts';
 
 type StagingEmail = { key: string; from: string; recipients: string[] };
 type StagingConnections = {
@@ -11,6 +12,7 @@ type StagingConnections = {
   email?: StagingEmail;
   sentryMonitorToken?: string;
   healthLogsToken?: string;
+  gatewayHealthToken?: string;
   push?: StagingPushAuthorization;
 };
 
@@ -64,6 +66,8 @@ export function stagingFetch(config: StagingConnections, upstream: typeof fetch)
   return async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
+    if (config.gatewayHealthToken && await isGatewayHealthRequest(request, config.gatewayHealthToken))
+      return upstream(new Request(request, { redirect: 'error' }));
     if (config.healthLogsToken && isServerHealthRequest(request, config.healthLogsToken))
       return upstream(new Request(request, { redirect: 'error' }));
     if (config.push && await config.push(request.clone()))

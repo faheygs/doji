@@ -4,6 +4,9 @@ These SQL sources and retaining inverses are used by the local database harness
 and controlled release packaging. They are not documentation drafts and are
 **not an ordered migration directory**.
 
+- `gateway_health_v1.sql`: Staging-only gateway speed/outcome cache and three bounded
+  latest failure/recovery states. Its retaining rollback disables writes and detaches
+  the snapshot hook; no member contracts or policies change.
 - `server_health_v1.sql`: separately gated Staging-only private aggregate cache
   and latest request/sign-in failure/recovery states. No member/auth functions or
   permissions change. Its paired rollback disables capture and detaches the hook,

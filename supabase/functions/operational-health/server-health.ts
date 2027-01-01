@@ -3,7 +3,7 @@ import { projectServerHealth, serverHealthProject, serverHealthUrl } from '../_s
 type Config = { enabled?: string; snapshotEnabled?: string; environment?: string; supabaseUrl?: string; token?: string };
 type Store = (args: { p_project_ref: string; p_observation: Record<string, unknown> }, signal: AbortSignal) => PromiseLike<{ error?: unknown; data?: unknown }>;
 
-async function body(response: Response, signal: AbortSignal): Promise<unknown> {
+export async function boundedProviderBody(response: Response, signal: AbortSignal): Promise<unknown> {
   const reader = response.body?.getReader();
   if (!reader) throw Error('Missing body');
   const cancel = () => { void reader.cancel().catch(() => undefined); };
@@ -42,7 +42,7 @@ export async function captureServerHealth(config: Config, store: Store, upstream
       throw Error('Provider rejected read');
     }
     phase = 'body'; failure = 'invalid_response';
-    const raw = await body(response, controller.signal);
+    const raw = await boundedProviderBody(response, controller.signal);
     if (controller.signal.aborted) throw Error('Expired read');
     return projectServerHealth(raw, at);
   };

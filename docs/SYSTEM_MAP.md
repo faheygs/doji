@@ -255,6 +255,12 @@ private projection and enriches the existing cache. Portal `server-health.ts` an
 retaining rollback. `configure-server-health-staging.mts` maintains only the new
 Staging gate/token without exposing secret values. These are separate backend
 changes, not implicitly deployed with the frontend.
+`operational-health/gateway-health.ts` and `_shared/gateway-health-contract.ts`
+own the two fixed Worker aggregate reads. `gateway_health_v1` stores one private
+observation and three latest lane states, enriching the same cache; portal
+`gateway-health.ts` and `PlatformGatewayHealth` validate/render them. The matching
+`qualify-gateway-health-staging.mts` and `configure-gateway-health-staging.mts`
+rehearse/install the additive monitor and maintain only its Staging token/gate.
 `platform_progress_v1` enriches the existing snapshot insert with private bounded
 readiness/cleanup probes; Staging alone is enabled. `platform-progress.ts` projects
 the result and `PlatformHealthProgress` displays it without a new refresh loop.
