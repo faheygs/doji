@@ -103,6 +103,10 @@ The final UI package is 507.8 KiB total / 161.4 KiB sign-in. All 15 exact-packag
 browser checks passed, including whole-page widths 320–1920 px, bounded counts,
 read failure/retry, permission boundaries and existing failure/recovery history.
 The 39 collector/packaging checks passed again with commit-independent asset bytes.
+Instrumented collector/contract execution covers failure classification, deadlines,
+late reads and uncertain writes; its nine cases pass with 100% line coverage.
+The existing business submission regression now waits for the confirmed pending
+state before asserting its request count; five repeated instrumented runs passed.
 The employee-login Dev server is running; its expired session requires sign-in for
 the final live UI check. No further backend installation was performed for UI work.
 
