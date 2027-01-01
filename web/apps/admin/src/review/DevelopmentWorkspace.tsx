@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Alert } from '@mui/material';
 import { DojiWorkspaceTheme } from '@doji/ui/workspace-theme';
@@ -18,13 +18,13 @@ import { Heading } from '../workspace/RecordPrimitives';
 import { DevelopmentAdministration } from './DevelopmentAdministration';
 import { DevelopmentDirectory, DevelopmentEmployeeDetail } from './DevelopmentPeople';
 import { DevelopmentPersonal } from './DevelopmentPersonal';
-import { DevelopmentHiring } from './DevelopmentHiring';
 import { DevelopmentDomainOverview } from './DevelopmentDomainOverview';
-import { DevelopmentWorkQueue, DevelopmentHrWork } from './DevelopmentWorkQueue';
+import { DevelopmentWorkQueue } from './DevelopmentWorkQueue';
 import { DevelopmentWorkRecord } from './DevelopmentWorkRecord';
 import { DevelopmentModerationWork } from './DevelopmentModerationWork';
 import { DevelopmentIdeaQueue } from './DevelopmentIdeaQueue';
 import { DevelopmentAppeal } from './DevelopmentAppeal';
+const HrWorkspace = lazy(() => import('./HrWorkspace'));
 type Props = {
   controller: EmployeeSessionController;
   realtimeEnabled: boolean;
@@ -125,22 +125,15 @@ function ModerationWorkspace(props: Props) {
                 path="/business/:area/:kind/:id"
                 element={<DevelopmentWorkRecord controller={controller} />}
               />
-              <Route
-                path="/hr"
-                element={<DevelopmentDomainOverview controller={controller} area="hr" />}
-              />
-              <Route path="/hr/my-work" element={<DevelopmentHrWork mine />} />
-              <Route path="/hr/work" element={<DevelopmentHrWork mine={false} />} />
-              <Route path="/hr/onboarding/*" element={<DevelopmentHiring />} />
-              <Route path="/hr/employee-setup/:id" element={<DevelopmentHiring />} />
-              {['hr', 'employee'].map((area) => (
+              <Route path="/hr/*" element={<Suspense fallback={<Alert severity="info">Loading HR…</Alert>}><HrWorkspace controller={controller}/></Suspense>} />
+              {['employee'].map((area) => (
                 <Route
                   key={area}
                   path={'/' + area + '/directory'}
                   element={<DevelopmentDirectory controller={controller} />}
                 />
               ))}
-              {['hr', 'employee'].map((area) => (
+              {['employee'].map((area) => (
                 <Route
                   key={area}
                   path={'/' + area + '/directory/:id'}

@@ -7,6 +7,13 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+HR onboarding preparation, employee work details and reporting lines are connected
+in Dev to the separately approved private Staging HR backend. Records do not create
+accounts, activate access or send messages. Isolated command/permission/rollback
+checks passed. Signed-in Dev creation, work edits, reporting lines, cancellation,
+stale-edit protection and cross-tab updates passed without refreshing.
+The hosted HR flag remains off. See [HR qualification](releases/HR_FOUNDATION_STAGING_2027-01-01.md).
+
 Slow/failed request investigation is connected in employee-login Dev against the
 approved Staging-only monitoring extension. It projects existing routed-read and
 forwarded-command logs, failure stages, durations and latest failure/recovery

@@ -6,6 +6,7 @@ export default defineConfig({
     'admin-staging.spec.ts',
     'admin-development.spec.ts',
     'hosted-staging-release.spec.ts',
+    'hosted-hr.spec.ts',
     'hosted-platform-health.spec.ts',
     'hosted-completion-health.spec.ts',
     'hosted-server-health.spec.ts',

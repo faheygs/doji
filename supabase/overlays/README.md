@@ -4,6 +4,12 @@ These SQL sources and retaining inverses are used by the local database harness
 and controlled release packaging. They are not documentation drafts and are
 **not an ordered migration directory**.
 
+- `employee_hr_v1.sql`: separately gated private HR preparation and employee work
+  records, bounded reads, atomic versioned saves and reporting-cycle prevention.
+  No identity, access, member or delivery writes. Its retaining rollback disables
+  admission and revokes the HR bridge without deleting records or receipts.
+  See [qualification](../../docs/releases/HR_FOUNDATION_STAGING_2027-01-01.md).
+
 - `gateway_health_v1.sql`: Staging-only gateway speed/outcome cache and three bounded
   latest failure/recovery states. Its retaining rollback disables writes and detaches
   the snapshot hook; no member contracts or policies change.

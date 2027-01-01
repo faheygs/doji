@@ -41,6 +41,13 @@ commands; `employee-private-access.ts` adds scoped hints to the existing socket.
 Groups have no provider/mail integration or permission inheritance. Staging
 qualification and rollout remain separate from any hosted frontend deployment.
 
+HR's `src/review/HrWorkspace`, `HrRecordPage` and `HrTablePage` share
+`portal-data/employee-hr` and the private `employee_hr_v1` overlay. The independent
+employee adapter admits fixed HR routes only behind `employeeHrEnabled`.
+Preparation records and reporting lines never provision identities or grant roles.
+Session-only drafts and identical retries use `hrDrafts` / `hrState`; directory
+hints reconcile the existing `team` query area. Hosted exposure is separately gated.
+
 Mobile action feedback uses shared `components/ui/Button.tsx`,
 `InlineFeedback` and `PausedReadFeedback`. `lib/actionFeedback.ts` supplies safe
 action-specific errors; `hooks/useActionIntent.ts` owns account-fenced, memory-only

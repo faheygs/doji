@@ -497,7 +497,11 @@ Hints reauthorize first, then invalidate the session's `team` reads. Changed
 capabilities clear protected caches and replace the session epoch. Signing rechecks
 authority after I/O. Issued tokens remain TTL-bounded, not instantly revoked, and
 never carry permissions or employee details. Membership changes emit directory
-hints only and cannot alter employee roles.
+hints only and cannot alter employee roles. Private HR saves reuse this directory
+hint and `team` invalidation for bounded onboarding, employee and reporting-line
+reads. Payloads contain no HR details. Foreground/reconnect follows the same
+authority check; stale edit revisions block replacement instead of overwriting
+another editor. No HR polling, new channel or provider integration is added.
 
 Employee workflow hints contain kind/ID or queue-only invalidation, not case
 content. Exact channel signing requires fresh area permission. Operations-only

@@ -84,6 +84,13 @@ Keep `dev/` out of hosted bundles, preserve loopback/origin/cookie isolation, an
 run `npm run test:admin-staging:browser` from web with synthetic upstreams.
 Default Vite remains offline. Business/site/mobile staging are deferred.
 
+`HrWorkspace` connects onboarding preparation, employee work records and reporting
+lines only when `employeeHrEnabled` is qualified for that environment. Use private
+HR commands, not access/identity commands. Keep active identity fields read-only,
+ordinary saves reason-free, immutable uncertain retries and session-only drafts.
+Reuse directory hints and the `team` read area; no extra socket or polling.
+Ready for setup must never create an account, send mail or activate access.
+
 Connected redesigned screens/clients live in `src/review/`, shared by persona Dev
 and real employee-login Dev. `ReviewSessionView` retains the existing access gate;
 only the persona bootstrap imports its developer transport. The optional

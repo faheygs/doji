@@ -5,6 +5,8 @@
 
 ## Administration Staging qualification
 
+- [HR onboarding and employee records — in qualification](HR_FOUNDATION_STAGING_2027-01-01.md)
+
 - [Slow and failed request investigation](REQUEST_INVESTIGATION_STAGING_2027-01-01.md)
 
 - [Request speed and gateway health](GATEWAY_HEALTH_STAGING_2027-01-01.md)

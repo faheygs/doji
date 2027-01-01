@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { loadBrowserClient } from './ci-browser-preflight.mts';
@@ -19,12 +19,10 @@ test('package-only Staging suites run in their release harness, not the preview 
   const config = (name: string) => readFileSync(new URL(`../web/${name}`, import.meta.url), 'utf8');
   const preview = config('playwright.config.ts');
   const packaged = config('playwright.hosted-staging.config.ts');
-  for (const suite of [
-    'hosted-staging-release.spec.ts',
-    'hosted-platform-health.spec.ts',
-    'hosted-completion-health.spec.ts',
-    'hosted-server-health.spec.ts',
-  ]) {
+  const suites = readdirSync(new URL('../web/tests/browser/', import.meta.url))
+    .filter(name => /^hosted-.*\.spec\.ts$/.test(name));
+  assert.ok(suites.length > 0);
+  for (const suite of suites) {
     assert.ok(preview.match(/testIgnore:\s*\[[\s\S]*?\]/)?.[0].includes(suite));
     assert.ok(packaged.match(/testMatch:\s*\[[\s\S]*?\]/)?.[0].includes(suite));
   }

@@ -19,6 +19,7 @@ export const stagingFlags = Object.freeze({
   moderationWorkflowEnabled: true,
   moderationRecoveryEnabled: true,
   employeeAccessEnabled: true,
+  employeeHrEnabled: true,
   businessApplicationsEnabled: true,
   businessPrivacyEnabled: true,
   healthEventsEnabled: false,
