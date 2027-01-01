@@ -4,6 +4,7 @@ import { recordEmployeeHealthObservation } from './employee-health-observation.t
 import { captureEmployeeHealthSnapshot } from './employee-health-snapshot.ts';
 import { handleMonitorHistoryRequest } from './monitor-history.ts';
 import { captureSentryMonitorHistory } from './sentry-monitor-history.ts';
+import { captureServerHealth } from './server-health.ts';
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 Deno.serve(async (request) => {
@@ -50,7 +51,14 @@ Deno.serve(async (request) => {
   if (snapshotEnabled && !eventsEnabled) {
     try {
       EdgeRuntime.waitUntil(
-        captureEmployeeHealthSnapshot(
+        (async () => {
+          if (Deno.env.get('SERVER_HEALTH_ENABLED') === 'true') {
+            await captureServerHealth({ enabled: 'true', snapshotEnabled: 'true',
+              environment: Deno.env.get('DOJI_ENVIRONMENT'), supabaseUrl: Deno.env.get('SUPABASE_URL'),
+              token: Deno.env.get('STAGING_HEALTH_LOGS_READ_TOKEN'),
+            }, (args, signal) => database.rpc('record_server_health_v1', args).abortSignal(signal));
+          }
+          return captureEmployeeHealthSnapshot(
           {
             enabled: true,
             eventsEnabled,
@@ -60,7 +68,8 @@ Deno.serve(async (request) => {
           health,
           (args, signal) =>
             database.rpc('capture_employee_health_snapshot_v1', args).abortSignal(signal),
-        ),
+          );
+        })(),
       );
     } catch {
       console.warn('employee_health_snapshot_sidecar_unavailable');

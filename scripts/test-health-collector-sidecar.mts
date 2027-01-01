@@ -1,5 +1,6 @@
 import test from 'node:test';
 import './test-sentry-monitor-history.mts';
+import './test-server-health.mts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
@@ -19,6 +20,7 @@ function fixture(
   failSidecar = false,
   failRuntime = false,
   snapshot = false,
+  server = false,
 ) {
   let handler: ((r: Request) => Promise<Response>) | undefined;
   const calls: string[] = [],
@@ -61,6 +63,8 @@ function fixture(
           EMPLOYEE_HEALTH_EVENTS_ENABLED: String(enabled),
           EMPLOYEE_HEALTH_SNAPSHOT_ENABLED: String(snapshot),
           EMPLOYEE_HEALTH_SNAPSHOT_ENVIRONMENT: 'staging',
+          DOJI_ENVIRONMENT: 'staging',
+          SERVER_HEALTH_ENABLED: String(server),
           SUPABASE_URL: 'https://ohrcupagdoilkwhecict.supabase.co',
         })[key as 'OUTBOX_RELAY_SECRET'],
     },
@@ -75,6 +79,7 @@ function fixture(
     'recordEmployeeHealthObservation',
     'captureEmployeeHealthSnapshot',
     'handleMonitorHistoryRequest',
+    'captureServerHealth',
     'console',
     compiled,
   )(
@@ -89,6 +94,7 @@ function fixture(
     recordEmployeeHealthObservation,
     captureEmployeeHealthSnapshot,
     handleMonitorHistoryRequest,
+    async () => { calls.push('server_aggregate'); return true; },
     { warn: (s: string) => warnings.push(s) },
   );
   return {
@@ -155,6 +161,13 @@ test('conflicting health modes fail closed without breaking member recovery', as
   assert.equal(f.pending.length, 0);
   assert.equal(f.calls.length, 3);
   assert.deepEqual(f.warnings, ['employee_health_modes_conflict']);
+});
+test('server aggregate completes before cache capture without changing the member recovery response', async () => {
+  const f = fixture(false, false, false, false, true, true);
+  assert.equal((await f.run()).status, 200);
+  await Promise.all(f.pending);
+  assert.deepEqual(f.calls.slice(-2), ['server_aggregate', 'capture_employee_health_snapshot_v1']);
+  assert.equal(f.calls.length, 5);
 });
 test('snapshot failures cannot change recovery response or retry the write', async () => {
   const f = fixture(false, false, true, false, true);

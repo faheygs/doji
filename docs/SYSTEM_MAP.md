@@ -247,6 +247,14 @@ Health assessment lives in `website/admin-portal/health-model.mts`. Redesigned
 Platform Health uses `review/DevelopmentHealth.tsx` and its `PlatformHealth*`
 views for attention, service checks and coverage, reusing connected Operations
 evidence tables and the existing session-scoped health reads/summary refresh.
+`operational-health/server-health.ts` and `_shared/server-health-contract.ts` own
+the Staging-only fixed Supabase log aggregate. `server_health_v1` stores the bounded
+private projection and enriches the existing cache. Portal `server-health.ts` and
+`PlatformServerHealth` validate/render it; the overview links to Backend & cleanup.
+`qualify-server-health-staging.mts` rehearses permissions, unchanged contracts and
+retaining rollback. `configure-server-health-staging.mts` maintains only the new
+Staging gate/token without exposing secret values. These are separate backend
+changes, not implicitly deployed with the frontend.
 `platform_progress_v1` enriches the existing snapshot insert with private bounded
 readiness/cleanup probes; Staging alone is enabled. `platform-progress.ts` projects
 the result and `PlatformHealthProgress` displays it without a new refresh loop.

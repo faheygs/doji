@@ -23,6 +23,7 @@ test('package-only Staging suites run in their release harness, not the preview 
     'hosted-staging-release.spec.ts',
     'hosted-platform-health.spec.ts',
     'hosted-completion-health.spec.ts',
+    'hosted-server-health.spec.ts',
   ]) {
     assert.ok(preview.match(/testIgnore:\s*\[[\s\S]*?\]/)?.[0].includes(suite));
     assert.ok(packaged.match(/testMatch:\s*\[[\s\S]*?\]/)?.[0].includes(suite));
