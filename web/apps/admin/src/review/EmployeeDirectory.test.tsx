@@ -31,7 +31,7 @@ it('pages bounded rows and searches without exposing access controls',async()=>{
  await waitFor(()=>expect(next).toBeEnabled());fireEvent.click(next);
  expect(await screen.findByText('Teammate 21')).toBeVisible();expect(screen.getAllByRole('row')).toHaveLength(2);
  // Opening the view must not schedule a search reset over a subsequent page change.
- await act(async()=>{await new Promise(resolve=>setTimeout(resolve,300));});
+ await act(async()=>{await new Promise<void>(resolve=>{setTimeout(resolve,300);});});
  expect(screen.getByText('Teammate 21')).toBeVisible();
  fireEvent.change(screen.getByRole('textbox',{name:'Search employees'}),{target:{value:'No match'}});
  expect(await screen.findByText('No matching employees.')).toBeVisible();expect(screen.queryByRole('button',{name:'Save'})).not.toBeInTheDocument();await f.close();

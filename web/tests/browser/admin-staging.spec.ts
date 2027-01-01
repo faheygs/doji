@@ -3,6 +3,7 @@ import { createServer, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { stagingDevelopment } from '../../apps/admin/vite.staging.config';
+import { installOfflineRealtime } from './offline-realtime';
 
 const origin = 'http://127.0.0.1:4313';
 const remote = 'https://admin-staging.dojipro.com';
@@ -83,6 +84,7 @@ test('real browser signs in through local relay, requires MFA, isolates sessions
   browser,
 }) => {
   const external: string[] = [];
+  await installOfflineRealtime(page);
   await page.route('**/*', (route) => {
     if (new URL(route.request().url()).origin === origin) return route.continue();
     external.push(route.request().url());
