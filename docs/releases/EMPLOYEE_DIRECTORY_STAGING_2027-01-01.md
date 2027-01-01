@@ -6,15 +6,16 @@ Owner-approved: employee directory, My work information, permissions and automat
 updates in Dev against Staging. No emails, account/access changes, member behavior,
 production changes or native builds. Business remains last.
 
-Source is on `codex/employee-experience-start`, based on reviewed main `97f28a0`
-(PR #155). All four main checks passed in run `53190165692`. The docs-only Staging
-run `53192538972` passed planning and skipped package/deploy.
+PR #156 merged as `3c50197dd66cf01ba970d864a956714ff868a0e9`. All four exact-head
+PR checks passed in run `53210380703`; all four main checks passed in
+`53212628054`. Hosted Staging deployment `53214988562` passed package, deployment
+and verification. No production deployment or backend reinstall was performed.
 
 The private `employee_people_v1` overlay and narrow employee runtime are installed
 and enabled in Staging `ohrcupagdoilkwhecict`. Employee-login Dev enables the
-browser flag; the hosted Staging package now prepares the same flag for protected
-promotion. Hosted deployment and acceptance remain pending. Production stays
-disabled. Live Gavin-session directory acceptance passed. The owner waived the
+browser flag; hosted Staging now enables the same flag at the verified merged
+source. Production stays disabled. Live Gavin-session directory acceptance passed
+in both environments. The owner waived the
 remaining ordinary-employee browser checks described below; all three synthetic
 employees currently have no portal roles.
 
@@ -74,7 +75,30 @@ employees currently have no portal roles.
   employee identity/access fingerprints. No emails, account, member or production
   changes occurred.
 
-## Remaining acceptance
+## Hosted verification
+
+- The public release identity matched `3c50197`, target Staging, with
+  `employeeDirectoryEnabled: true`. Package size remained 161.6 KiB sign-in /
+  507.5 KiB total, within unchanged limits. The exact packaged browser suite passed.
+- Search returned the two matching synthetic employees. A title change to reviewer
+  A appeared in the already-open directory without refresh, retaining its search.
+  Restoring `HR test coordinator` updated the open work-detail page automatically.
+- Clearing reviewer B's manager changed A's open reporting-lines view from one row
+  to `No direct reports`; restoring A brought the row back without refreshing.
+  Both synthetic work records were restored to their original values.
+- My profile loaded Gavin's server-derived professional work information without
+  editing his record. Personal profile saving, onboarding checklist and security
+  self-service remain explicitly unconnected; this does not close those features.
+- The dedicated test employee's hosted Access page showed all roles unchecked and
+  no group memberships after testing. No permissions were granted for this run;
+  Gavin, Kedd, credentials and MFA were untouched. No emails were sent.
+
+The verified Pages deployment is `d10d991a-b0d5-4c3b-b9af-b789bb27eff2`; the
+retained rollback deployment is `e1251b43-cf7a-4ab3-b5e9-96a45f222613`.
+Package hash: `7bd687584c4b49b815847173983c01efc997889ab51de0fa70be578d74a0eaae`.
+The workflow's `admin-staging-receipt` records verification stage `complete`.
+
+## Explicitly skipped acceptance
 
 The owner subsequently approved temporary non-admin access for the dedicated
 Staging test employee. The existing hosted Access UI saved only `moderator` for
@@ -98,8 +122,8 @@ this candidate are therefore skipped, not passed. Hosted Staging confirmed all
 test roles unchecked and no group memberships after cancellation. Synthetic work
 edits were already restored; Gavin and Kedd remain untouched. The earlier isolated
 and installed-contract checks do not substitute for these skipped browser checks.
-Hosted frontend qualification and protected-PR promotion remain separate steps;
-this waiver does not authorize production promotion or establish full parity.
+The hosted checks above do not turn these skipped tests into passing results.
+This waiver does not authorize production promotion or establish full parity.
 
 ## Retaining rollback
 
