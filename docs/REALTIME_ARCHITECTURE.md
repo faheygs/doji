@@ -503,6 +503,13 @@ reads. Payloads contain no HR details. Foreground/reconnect follows the same
 authority check; stale edit revisions block replacement instead of overwriting
 another editor. No HR polling, new channel or provider integration is added.
 
+The separately gated professional directory uses `employee.people.changed` on
+`staff:access:people`. Work-record, work-email and active-directory identity changes
+emit identifier-only hints; private onboarding/group edits do not. Exact server
+signing admits this channel without granting `staff:access:directory`. The existing
+socket reauthorizes and invalidates `team`, with the same foreground/reconnect
+fallback and session cache fences. No new socket or polling is introduced.
+
 Employee workflow hints contain kind/ID or queue-only invalidation, not case
 content. Exact channel signing requires fresh area permission. Operations-only
 users do not implicitly acquire moderation topics. Existing issued tokens are

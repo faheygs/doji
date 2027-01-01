@@ -79,6 +79,19 @@ workflow qualification. Rollback restores the retained Pages deployment, disable
 HR, revokes its bridge and restores the captured employee runtime while retaining
 HR records/receipts. See [qualification](releases/HR_FOUNDATION_STAGING_2027-01-01.md).
 
+Employee directory preparation uses the same Staging Postgres, employee runtime
+and isolated Ably account, owned by `employee-directory-contracts.mts` and
+`employee_people_v1.sql`. Server secret storage is unchanged; no new key or service
+is created. The existing `staff:access:*` key scope covers the exact employee-safe
+`staff:access:people` channel. Capacity is 20 employees per page and one ID-only
+hint per relevant work update, on the existing socket. Dev's live directory and
+reporting-line updates passed; the owner waived ordinary-employee/self-change
+browser acceptance, recorded as skipped. Hosted Staging exposure is prepared for
+protected promotion and live verification; production remains disabled.
+Rollback disables the directory, revokes its
+bridge, removes only its new triggers and restores the captured employee runtime;
+HR records and employee accounts remain intact.
+
 Staging access management reuses that employee runtime, restricted SQL login and
 isolated Ably application. `employee_access_v1` and `employee-access-contracts.mts`
 own atomic role replacement, audit receipts and membership-only groups. Exact
@@ -233,7 +246,9 @@ is granted per service and environment, never inherited from an admin-portal rol
 
 Employee access qualification uses one owner-approved, Dev/Staging-only test identity
 in the existing shared WorkOS employee directory, with no production application grant.
-Its temporary credential is owner-restricted under `%TEMP%/doji-access-session-20261216`.
+Its original Temp credential is missing. The owner-run replacement is saved with
+owner/SYSTEM-only access at `%LOCALAPPDATA%/Doji/staging-test-accounts/open-session-reviewer.private.json`;
+its password-reset status remains unconfirmed and must not be treated as a verified login.
 No invitation/email integration or new service is enabled. Normal password/MFA and
 existing capacity limits apply; remove its Staging roles after testing while retaining
 audit history. See the [access qualification record](releases/EMPLOYEE_ACCESS_STAGING_2026-12-16.md#dedicated-affected-session-test-identity).

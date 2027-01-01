@@ -7,6 +7,24 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
+Employee directory and My work information are connected in employee-login Dev
+through the Staging-only `employee_people_v1` bridge. Reads project active
+employees' work fields only; private HR/onboarding and access records remain
+restricted. The narrow runtime and retaining rollback passed isolated permission,
+paging and rollback checks; deployed source matches the candidate. Live employee-login
+directory, work-detail and reporting-line updates passed without refreshing; synthetic
+work edits were restored. My work's self read passed. The owner explicitly skipped
+the remaining ordinary-employee browser/private-HR, changing-self and open-session
+revocation checks after test sign-in remained blocked; these are not passing results.
+The dedicated test employee has no roles or group memberships, confirmed in hosted
+Staging. Its owner-run password reset remains unconfirmed; the existing TOTP factor
+is unchanged. No emails were sent. Live installed-contract
+denial/grant checks passed before that grant. The hosted Staging browser flag is
+prepared for protected-PR promotion; deployment and live acceptance are still pending.
+Production remains disabled. PR #155's four main checks passed;
+its docs-only Staging pipeline skipped package/deploy.
+See [directory qualification](releases/EMPLOYEE_DIRECTORY_STAGING_2027-01-01.md).
+
 HR onboarding preparation, employee work details and reporting lines are qualified
 in Dev and hosted Staging after PR #154 / main `4fc09a7`. All four PR/main gates
 and the Staging deployment passed. Hosted employee-login checks verified automatic

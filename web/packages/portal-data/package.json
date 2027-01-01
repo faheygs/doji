@@ -23,6 +23,7 @@
     "./employee-team": "./src/employee-team.ts",
     "./employee-access": "./src/employee-access.ts",
     "./employee-hr": "./src/employee-hr.ts",
+    "./employee-directory": "./src/employee-directory.ts",
     "./employee-queues": "./src/employee-queues.ts",
     "./personal-work": "./src/personal-work.ts",
     "./business-record": "./src/business-record.ts",

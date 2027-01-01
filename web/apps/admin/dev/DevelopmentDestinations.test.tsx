@@ -52,6 +52,7 @@ function mount(path: string, permissions = true, fail = false, sessionMode: 'emp
   };
   const read = vi.fn(async (_capability, route, args, parse) => {
     if (fail) throw Error('Synthetic upstream failure');
+    if (route === '/employee/directory') return parse({items:[{id,name:'Synthetic Employee',email:'synthetic@example.invalid',team:'Operations',title:'Reviewer',managerId:null,managerName:null}],hasMore:false});
     if (route === '/moderation/queue-v2')
       return parse({
         scope: 'moderation_queue_v2',
@@ -114,6 +115,7 @@ function mount(path: string, permissions = true, fail = false, sessionMode: 'emp
     throw Error('No writes permitted in destination tests');
   });
   const controller = {
+    employeeDirectoryEnabled: permissions,
     getSnapshot: () => state,
     subscribe: () => () => {},
     read,
@@ -180,13 +182,13 @@ it.each([
   expect(command).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();
 });
-it('uses authorized directory data and does not invent reporting lines', async () => {
+it('uses the employee-safe directory and connected reporting-line query', async () => {
   const { read } = mount('/employee/directory');
-  expect(await screen.findByRole('link', { name: 'Synthetic Employee' })).toBeVisible();
-  expect(read.mock.calls[0]?.[0]).toBe('operator_manage');
-  fireEvent.click(screen.getByRole('button', { name: 'Hierarchy' }));
-  expect(await screen.findByText(/No manager relationships have been inferred/)).toBeVisible();
-  expect(read).toHaveBeenCalledTimes(1);
+  expect(await screen.findByRole('link', { name: /Synthetic Employee/ })).toBeVisible();
+  expect(read.mock.calls[0]?.[0]).toBe('employee_directory');
+  fireEvent.click(screen.getByRole('button', { name: 'Reporting lines' }));
+  expect(await screen.findByText('No manager assigned')).toBeVisible();
+  await waitFor(()=>expect(read.mock.calls.some(call=>call[2]?.p_view==='reports')).toBe(true));
 });
 it('passes employee login context to Security without privileged reads', async () => {
   const { read, command } = mount('/employee/security', false, false, 'employee');
@@ -197,7 +199,7 @@ it('passes employee login context to Security without privileged reads', async (
 });
 it('keeps denied directory access distinct from an empty list', async () => {
   const { read } = mount('/employee/directory', false);
-  expect(await screen.findByText(/Directory access is not available/)).toBeVisible();
+  expect(await screen.findByText(/Employee directory is not available/)).toBeVisible();
   expect(read).not.toHaveBeenCalled();
   expect(screen.queryByText('No rows')).not.toBeInTheDocument();
 });
@@ -224,7 +226,7 @@ it('rejects a malformed appeal identifier before reading', async () => {
 });
 it('does not mask a failed employee read with sample data', async () => {
   mount('/employee/directory', true, true);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Staging read failed');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Employee directory could not be loaded');
   expect(screen.queryByRole('link', { name: 'Synthetic Employee' })).not.toBeInTheDocument();
 });
 it.each([

@@ -3,6 +3,7 @@
 import { employeeRouteContracts } from './employee-route-contracts.mts';
 import { employeeAccessContracts, employeeAccessSql } from './employee-access-contracts.mts';
 import { employeeHrContracts, employeeHrSql } from './employee-hr-contracts.mts';
+import { employeeDirectoryContracts, employeeDirectorySql } from './employee-directory-contracts.mts';
 import { employeeWorkflowContracts, employeeWorkflowSql } from './employee-workflow-contracts.mts';
 import { employeeModerationContracts, employeeModerationSql } from './employee-moderation-contracts.mts';
 import {
@@ -27,6 +28,7 @@ const contracts = Object.freeze({
   ...employeeModerationContracts,
   ...employeeAccessContracts,
   ...employeeHrContracts,
+  ...employeeDirectoryContracts,
 });
 export const employeeOperations = Object.freeze(
   Object.fromEntries(Object.entries(contracts).map(([name, c]) => [name, c.fields])),
@@ -42,6 +44,7 @@ export function createEmployeeApplicationAdapter(
     moderationWorkflowEnabled?: boolean;
     employeeAccessEnabled?: boolean;
     employeeHrEnabled?: boolean;
+    employeeDirectoryEnabled?: boolean;
     identity?: { clientId: string; issuerClientId?: string };
   } = {},
 ) {
@@ -61,6 +64,8 @@ export function createEmployeeApplicationAdapter(
   const moderationWorkflowEnabled = options.moderationWorkflowEnabled === true;
   const employeeAccessEnabled = options.employeeAccessEnabled === true;
   async function command(actor: EmployeeActor, input: EmployeeCommand, signal: AbortSignal) {
+    const directory = !!input && Object.hasOwn(employeeDirectoryContracts, input.name);
+    if (directory && options.employeeDirectoryEnabled !== true) throw fail(403);
     const hr = !!input && Object.hasOwn(employeeHrContracts, input.name);
     if (hr && options.employeeHrEnabled !== true) throw fail(403);
     const access = !!input && Object.hasOwn(employeeAccessContracts, input.name);
@@ -157,7 +162,7 @@ export function createEmployeeApplicationAdapter(
     try {
       return await execute(
         'doji_employee_application',
-        hr ? employeeHrSql : access ? employeeAccessSql : moderation
+        directory ? employeeDirectorySql : hr ? employeeHrSql : access ? employeeAccessSql : moderation
           ? employeeModerationSql
           : history
           ? employeeHistorySql

@@ -15,6 +15,7 @@ import {
 import type { EmployeeSessionController } from '@doji/portal-data/employee';
 import { Heading, Person, Section } from '../workspace/RecordPrimitives';
 import { PortalWelcome } from '../workspace/PortalWelcome';
+import { EmployeeWorkInformation } from './EmployeeWorkInformation';
 
 export function DevelopmentPersonal({
   controller,
@@ -126,16 +127,7 @@ export function DevelopmentPersonal({
               </Stack>
             </Stack>
           </Section>
-          <Section title="Work information">
-            <Stack spacing={2}>
-              <Person name={name} size={48} />
-              <Typography>Work email: Not available in this session read</Typography>
-              <Typography>Team and job title: Not available</Typography>
-              <Typography variant="body2" color="text.secondary">
-                Work identity, team, title and manager are maintained by authorized HR staff.
-              </Typography>
-            </Stack>
-          </Section>
+          <EmployeeWorkInformation controller={controller}/>
         </Box>
       </Stack>
     );

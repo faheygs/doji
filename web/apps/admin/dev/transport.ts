@@ -18,6 +18,7 @@ export const localEmployeeStagingFlags = Object.freeze({
   ...localStagingFlags,
   employeeAccessEnabled: true,
   employeeHrEnabled: true,
+  employeeDirectoryEnabled: true,
   moderationRecoveryEnabled: true,
 });
 export const localRoutes: Readonly<Record<string, string>> = Object.freeze({

@@ -4,7 +4,7 @@ import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import type { EmployeeSessionController } from '@doji/portal-data/employee';
 import { Section } from '../workspace/RecordPrimitives';
 import { PortalWelcome } from '../workspace/PortalWelcome';
-import { useDevelopmentTeam } from './DevelopmentPeople';
+import { useDevelopmentTeam } from './developmentTeam';
 import { DevelopmentHealth } from './DevelopmentHealth';
 const AdministrationAccess = lazy(() => import('./AdministrationAccess').then(module => ({ default: module.AdministrationAccess })));
 

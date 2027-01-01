@@ -2,7 +2,9 @@
 import { employeeModerationRoutes } from './employee-moderation-contracts.mts';
 import { employeeAccessRoutes } from './employee-access-contracts.mts';
 import { employeeHrRoutes } from './employee-hr-contracts.mts';
+import { employeeDirectoryRoutes } from './employee-directory-contracts.mts';
 export interface EmployeeFeatureGates {
+  employeeDirectoryEnabled?: boolean;
   employeeHrEnabled?: boolean;
   employeeAccessEnabled?: boolean;
   moderationRecoveryEnabled?: boolean;
@@ -44,6 +46,12 @@ export function employeeDirectRoute(path: string, method: string, config: Employ
   const deny = (message: string, status: number): never => {
     throw Object.assign(Error(message), { status });
   };
+  // The retained browser entry cannot expose Staging directory routes.
+  if ((import.meta as ImportMeta & { env?: { MODE?: string } }).env?.MODE !== 'connected' && Object.hasOwn(employeeDirectoryRoutes, path)) {
+    if (method !== 'POST') deny('Invalid portal request.', 400);
+    if (config.employeeDirectoryEnabled !== true) deny('Employee directory is not enabled.', 403);
+    return employeeDirectoryRoutes[path]!;
+  }
   if (Object.hasOwn(employeeHrRoutes, path)) {
     if (method !== 'POST') deny('Invalid portal request.', 400);
     if (config.employeeHrEnabled !== true) deny('HR is not enabled.', 403);
