@@ -5,7 +5,8 @@
 
 ## Administration Staging qualification
 
-- [HR onboarding and employee records — in qualification](HR_FOUNDATION_STAGING_2027-01-01.md)
+- [Employee directory and work information — live verification pending](EMPLOYEE_DIRECTORY_STAGING_2027-01-01.md)
+- [HR onboarding and employee records — qualified in Staging](HR_FOUNDATION_STAGING_2027-01-01.md)
 
 - [Slow and failed request investigation](REQUEST_INVESTIGATION_STAGING_2027-01-01.md)
 

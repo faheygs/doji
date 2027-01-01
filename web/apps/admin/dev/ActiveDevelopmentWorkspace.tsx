@@ -46,6 +46,7 @@ export function ActiveDevelopmentWorkspace({
             <Workspace
               controller={controller}
               realtimeEnabled
+              sessionMode="persona"
               accountAction={{ label: 'Impersonate user', onClick: choose }}
             />
           </ReportConversationContext.Provider>

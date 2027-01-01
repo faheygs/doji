@@ -207,6 +207,7 @@ export function createEmployeeSession(
     touch: scheduleExpiry,
   };
   return Object.freeze({
+    ...(import.meta.env.MODE === 'connected' ? {} : { employeeDirectoryEnabled: config.employeeDirectoryEnabled === true }),
     // HR is enabled only by the independently qualified Staging configuration.
     employeeHrEnabled: import.meta.env.MODE !== 'connected' && config.employeeHrEnabled === true,
     async hrCommand(input: import('./employee-hr').HrInput, signal: AbortSignal) {
@@ -283,7 +284,9 @@ export function createEmployeeSession(
     ) {
       assertEmployeeRead(path, body !== undefined);
       const stamp = generation;
-      if (state.phase !== 'ready' || state.operator?.capabilities[capability] !== true)
+      const directoryRead = import.meta.env.MODE !== 'connected' && config.employeeDirectoryEnabled === true &&
+        capability === 'employee_directory' && ['/employee/directory', '/employee/person', '/employee/me', '/portal/admin/realtime-token'].includes(path);
+      if (state.phase !== 'ready' || (!directoryRead && state.operator?.capabilities[capability] !== true))
         throw Error('Employee permission required.');
       signal.throwIfAborted();
       if (!transport.hasSession()) {

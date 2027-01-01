@@ -4,6 +4,10 @@ These SQL sources and retaining inverses are used by the local database harness
 and controlled release packaging. They are not documentation drafts and are
 **not an ordered migration directory**.
 
+- `employee_people_v1.sql`: separately gated employee-safe professional directory,
+  exact self/person reads and 20-row pages. Its retaining rollback disables reads
+  and removes only the new hints; no accounts, work records or HR history deleted.
+  See [qualification](../../docs/releases/EMPLOYEE_DIRECTORY_STAGING_2027-01-01.md).
 - `employee_hr_v1.sql`: separately gated private HR preparation and employee work
   records, bounded reads, atomic versioned saves and reporting-cycle prevention.
   No identity, access, member or delivery writes. Its retaining rollback disables

@@ -39,6 +39,8 @@ export function attachEmployeeRealtime(
   loadSdk = loadEmployeeRealtimeSdk,
   onHealthState: (state: EmployeeConnection) => void = () => {},
 ) {
+  // Directory hints are Staging-only and must not enter the retained bundle.
+  const directoryEnabled = import.meta.env.MODE !== 'connected' && controller.employeeDirectoryEnabled;
   const initial = controller.getSnapshot();
   const accessHints = initial.operator?.capabilities.moderation_read === true;
   const operations = initial.operator?.capabilities.operations_read === true;
@@ -47,9 +49,10 @@ export function attachEmployeeRealtime(
     onHealthState('disabled');
     return () => {};
   }
-  const capability = ['moderation_read', 'operations_read', 'business_read', 'legal_read'].find(
+  let capability = ['moderation_read', 'operations_read', 'business_read', 'legal_read'].find(
     (name) => initial.operator!.capabilities[name] === true,
   );
+  if (!capability && directoryEnabled) capability = 'employee_directory';
   if (!capability) {
     onState('disabled');
     onHealthState('disabled');
@@ -127,7 +130,7 @@ export function attachEmployeeRealtime(
   }
   async function start() {
     onState('connecting');
-    const names = await controller.read(
+    const names = directoryEnabled && capability === 'employee_directory' ? [] : await controller.read(
       capability!,
       '/staff-workflow/channels',
       {},
@@ -151,17 +154,17 @@ export function attachEmployeeRealtime(
       abort.signal,
     );
     if (!current()) return;
-    if (!names.length && !accessHints && !operations && !controller.employeeAccessEnabled) {
+    if (!names.length && !accessHints && !operations && !controller.employeeAccessEnabled && !directoryEnabled) {
       onState('unavailable');
       return;
     }
     const sdk = await loadSdk();
-    const subscribePrivateAccess = import.meta.env.MODE !== 'connected' && controller.employeeAccessEnabled
+    const subscribePrivateAccess = import.meta.env.MODE !== 'connected' && (controller.employeeAccessEnabled || directoryEnabled)
       ? (await import('./employee-private-access')).privateAccessSubscriber(() => client, initial.operator!.user_id,
         initial.operator!.capabilities.operator_manage === true, current, () => {
           areas.add('team');
           schedule();
-        })
+        }, directoryEnabled)
       : async () => {};
     if (!current()) return;
     client = new sdk.Realtime({
@@ -206,7 +209,7 @@ export function attachEmployeeRealtime(
           areas.add('audit');
           areas.add('announcements');
         }
-        if (initial.operator?.capabilities.operator_manage) areas.add('team');
+        if (initial.operator?.capabilities.operator_manage || directoryEnabled) areas.add('team');
         schedule();
       }
     });

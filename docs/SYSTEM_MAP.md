@@ -48,6 +48,14 @@ Preparation records and reporting lines never provision identities or grant role
 Session-only drafts and identical retries use `hrDrafts` / `hrState`; directory
 hints reconcile the existing `team` query area. Hosted exposure is separately gated.
 
+Employee experience uses `DevelopmentPeople`, `EmployeeWorkInformation` and
+`portal-data/employee-directory`, not the privileged HR or Access directory reads.
+`employee_people_v1` projects seven professional fields, exact employee/self
+reads and 20-row keyset pages behind `employeeDirectoryEnabled`. Employee-safe
+`staff:access:people` hints reuse the existing socket and `team` reconciliation.
+The Staging qualifier/employee package builder accept an explicit `directory`
+surface; existing HR qualification and rollback remain separate.
+
 Mobile action feedback uses shared `components/ui/Button.tsx`,
 `InlineFeedback` and `PausedReadFeedback`. `lib/actionFeedback.ts` supplies safe
 action-specific errors; `hooks/useActionIntent.ts` owns account-fenced, memory-only

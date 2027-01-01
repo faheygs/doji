@@ -20,7 +20,7 @@ export function ReviewSessionView({ controller, realtimeEnabled }: {
     <EmployeeAccess controller={controller}>
       <WorkspaceLoadBoundary>
         <Suspense fallback={<Box sx={{ p: 3 }}><TableFrame label="moderation workspace" state="loading" footer={null} /></Box>}>
-          <Workspace controller={controller} realtimeEnabled={realtimeEnabled} environment="staging" />
+          <Workspace controller={controller} realtimeEnabled={realtimeEnabled} environment="staging" sessionMode="employee" />
         </Suspense>
       </WorkspaceLoadBoundary>
     </EmployeeAccess>

@@ -1,10 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 import { releaseAsset } from './release-asset';
+import { installOfflineRealtime } from './offline-realtime';
 import { teamActor, teamFixture } from '../team-fixture';
 import type { EmployeeGroup, AccessInput } from '../../packages/portal-data/src/employee-access';
 
 /** Every request is intercepted; this fixture cannot contact Staging or a provider. */
 export async function hostedAccessFixture(page: Page) {
+  await installOfflineRealtime(page);
   const state = { allowed: true, failRead: false, failSave: false, employees: teamFixture().items, groups: [] as EmployeeGroup[],
     commands: [] as AccessInput[], unexpected: [] as string[], errors: [] as string[] };
   page.on('pageerror', error => state.errors.push(error.message));
@@ -19,6 +21,7 @@ export async function hostedAccessFixture(page: Page) {
       operator: { user_id: teamActor, display_name: 'Synthetic manager', capabilities: { operator_manage: state.allowed } } });
     if (url.pathname === '/api/rpc') {
       const call = request.postDataJSON() as { name: string; args: Record<string, unknown> };
+      if (call.name === 'get_admin_staff_event_channels_v1') return json([]);
       if (!state.allowed) return json({}, 403);
       if (call.name === 'get_admin_employee_directory_v1') return state.failRead ? json({}, 503) : json({ items: state.employees });
       if (call.name === 'employee_access_snapshot_v1') return state.failRead ? json({}, 503) : json({ items: state.employees, groups: state.groups });

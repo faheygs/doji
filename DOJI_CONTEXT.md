@@ -503,6 +503,12 @@ preparing/ready-for-setup/cancelled states; ready never creates or activates an
 account. Saves require no reason, retain actor/time receipts and prevent reporting
 cycles. This Staging-only foundation does not change member or identity behavior.
 
+Employee experience reads active colleagues' names, work email, team, title and
+manager through a separate professional-directory contract. My work information
+derives the employee from the verified session, never a caller-selected identity.
+These read-only views expose no onboarding contacts, HR history or access roles.
+They do not edit accounts or expand private HR authority.
+
 Local admin development has a distinct staging-only credential/persona path,
 not an MFA bypass for hosted sessions. Active staging employee records retain real
 database permissions, developer/persona audit attribution and revocation checks.

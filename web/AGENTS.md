@@ -91,6 +91,11 @@ ordinary saves reason-free, immutable uncertain retries and session-only drafts.
 Reuse directory hints and the `team` read area; no extra socket or polling.
 Ready for setup must never create an account, send mail or activate access.
 
+Employee directory and My work information use the separate read-only
+`employeeDirectoryEnabled` contract, never HR/Access reads as a fallback. Keep
+20-row pages, server-derived self identity and professional fields only. Its
+`staff:access:people` hint reconciles `team`; private HR hints stay admin-only.
+
 Connected redesigned screens/clients live in `src/review/`, shared by persona Dev
 and real employee-login Dev. `ReviewSessionView` retains the existing access gate;
 only the persona bootstrap imports its developer transport. The optional

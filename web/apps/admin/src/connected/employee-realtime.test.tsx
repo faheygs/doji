@@ -26,6 +26,7 @@ async function fixture(
   healthAttachFails = false,
   privateAccess = false,
   accessOnly = false,
+  people = false,
 ) {
   vi.useFakeTimers();
   let session = {
@@ -34,8 +35,8 @@ async function fixture(
       ...actor,
       capabilities: {
         ...actor.capabilities,
-        moderation_read: !accessOnly,
-        business_read: accessOnly,
+        moderation_read: !accessOnly && !people,
+        business_read: accessOnly && !people,
         operations_read: operations,
         operator_manage: manager,
       },
@@ -51,6 +52,7 @@ async function fixture(
       nonce: 'synthetic',
       mac: 'synthetic',
       capability: JSON.stringify({
+        ...(people ? { 'staff:access:people': ['subscribe'] } : {}),
         ...(healthGrant ? { 'staff:health:operations': ['subscribe'] } : {}),
         ...(privateAccess ? { [`staff:access:${actor.user_id}`]: ['subscribe'], ...(manager ? { 'staff:access:directory': ['subscribe'] } : {}) } : {}),
       }),
@@ -58,7 +60,7 @@ async function fixture(
     });
   });
   const controller = createEmployeeSession(
-    { independentEmployeeIdentity: true, staffWorkflowEnabled: true, employeeAccessEnabled: privateAccess },
+    { independentEmployeeIdentity: true, staffWorkflowEnabled: true, employeeAccessEnabled: privateAccess, employeeDirectoryEnabled: people },
     { origin: 'https://admin.dojipro.com', upstream },
   );
   await controller.restore();
@@ -134,6 +136,7 @@ async function fixture(
         name: directory ? 'employee.directory.changed' : 'employee.access.changed',
         data: { aggregateId: target },
       } as Message),
+    peopleHint: () => handlers.get('staff:access:people')?.({name:'employee.people.changed',data:{aggregateId:caseId}} as Message),
     revoke: () => {
       session = {
         ...authenticated,
@@ -157,6 +160,14 @@ async function fixture(
   };
 }
 describe('employee socket lifecycle', () => {
+  it('employee-only work changes invalidate team reads without private HR subscriptions or refreshing',async()=>{
+    const f=await fixture([],true,false,false,false,false,false,false,true);
+    f.authorize();await vi.advanceTimersByTimeAsync(0);
+    expect(f.get.mock.calls.map(([name])=>name)).toEqual(['staff:access:people']);
+    f.peopleHint();await vi.advanceTimersByTimeAsync(250);
+    expect(f.invalidate.mock.calls.map(([filter])=>filter?.queryKey?.[4])).toEqual(['team']);
+    expect(f.upstream.mock.calls.some(([,init])=>String(init?.body).includes('get_admin_staff_event_channels_v1'))).toBe(false);
+  });
   it('business-only private hints recheck access and clear the old cache without a refresh', async () => {
     const f = await fixture([], true, false, false, false, false, true, true);
     f.authorize(); await vi.advanceTimersByTimeAsync(0);

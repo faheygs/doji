@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { releaseAsset } from './release-asset';
 import { hostedAccessFixture } from './hosted-access.fixture';
+import { installOfflineRealtime } from './offline-realtime';
 
 const origin = 'https://admin-staging.dojipro.com';
 test('Administration overview scopes directory counts, links access and recovers a failed read', async ({ page }) => {
@@ -28,6 +29,7 @@ test('Administration overview scopes directory counts, links access and recovers
 });
 
 async function fixture(page: Page, authenticated: boolean) {
+  await installOfflineRealtime(page);
   const unexpected: string[] = [];
   const runtimeErrors: string[] = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));

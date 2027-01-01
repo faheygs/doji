@@ -5,6 +5,7 @@ import { record } from './portal-contracts.mts';
 import { employeeWorkflowSql } from './employee-workflow-contracts.mts';
 import { employeeAccessSql } from './employee-access-contracts.mts';
 import { employeeHrSql } from './employee-hr-contracts.mts';
+import { employeeDirectorySql } from './employee-directory-contracts.mts';
 import { employeeModerationSql } from './employee-moderation-contracts.mts';
 import { employeeRecoverySql } from './employee-recovery-contracts.mts';
 import { employeeAnnouncementSql } from './employee-announcement-contracts.mts';
@@ -71,6 +72,7 @@ const operations: Readonly<
       [employeeModerationSql]: 7,
       [employeeAccessSql]: 7,
       [employeeHrSql]: 7,
+      [employeeDirectorySql]: 7,
       [employeeRecoverySql]: 11,
       [employeeAnnouncementSql]: 7,
       'select portal_identity_private.employee_rpc_v1($1,$2,$3,$4,$5,$6,$7::jsonb) as result': 7,

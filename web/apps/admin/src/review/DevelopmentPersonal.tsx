@@ -15,13 +15,16 @@ import {
 import type { EmployeeSessionController } from '@doji/portal-data/employee';
 import { Heading, Person, Section } from '../workspace/RecordPrimitives';
 import { PortalWelcome } from '../workspace/PortalWelcome';
+import { EmployeeWorkInformation } from './EmployeeWorkInformation';
 
 export function DevelopmentPersonal({
   controller,
+  sessionMode,
   mode,
   setMode,
 }: {
   controller: EmployeeSessionController;
+  sessionMode: 'employee' | 'persona';
   mode: 'light' | 'dark';
   setMode(mode: 'light' | 'dark'): void;
 }) {
@@ -44,7 +47,7 @@ export function DevelopmentPersonal({
             <ToggleButton value="dark">Dark</ToggleButton>
           </ToggleButtonGroup>
           <Typography sx={{ mt: 2 }} color="text.secondary">
-            Applies to this Dev session. Motion respects your operating system’s reduced-motion
+            Applies to this browser session. Motion respects your operating system’s reduced-motion
             preference.
           </Typography>
         </Section>
@@ -59,10 +62,11 @@ export function DevelopmentPersonal({
   if (pathname.endsWith('/security'))
     return (
       <Stack spacing={3}>
-        <Heading title="Security" description="Manage your employee sign-in and recovery." />
+        <Heading title="Security" description="Your employee sign-in and recovery." />
         <Alert severity="info">
-          This localhost session impersonates a Staging employee. It does not establish their
-          password, MFA or recovery status. Identity-management actions are not connected here.
+          {sessionMode === 'persona'
+            ? 'Staging impersonation. Password, MFA and recovery status are unavailable.'
+            : 'Signed in with your employee account. Security settings are not connected yet.'}
         </Alert>
         {['Password', 'Authenticator', 'Recovery codes', 'Active sessions'].map((title, index) => (
           <Section key={title} title={title}>
@@ -72,7 +76,7 @@ export function DevelopmentPersonal({
               sx={{ justifyContent: 'space-between', alignItems: 'center' }}
             >
               <Typography color="text.secondary">
-                Not available in the connected Dev session.
+                Not connected yet.
               </Typography>
               <Button variant="outlined" disabled>
                 {['Change password', 'Manage MFA', 'Manage recovery', 'Manage sessions'][index]}
@@ -123,16 +127,7 @@ export function DevelopmentPersonal({
               </Stack>
             </Stack>
           </Section>
-          <Section title="Work information">
-            <Stack spacing={2}>
-              <Person name={name} size={48} />
-              <Typography>Work email: Not available in this session read</Typography>
-              <Typography>Team and job title: Not available</Typography>
-              <Typography variant="body2" color="text.secondary">
-                Work identity, team, title and manager are maintained by authorized HR staff.
-              </Typography>
-            </Stack>
-          </Section>
+          <EmployeeWorkInformation controller={controller}/>
         </Box>
       </Stack>
     );
@@ -147,9 +142,10 @@ export function DevelopmentPersonal({
         <Person name={name} size={64} />
       </Section>
       <Box
-        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3,1fr)' }, gap: 2 }}
+        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2,1fr)', xl: 'repeat(4,1fr)' }, gap: 2 }}
       >
         {[
+          ['Employee directory', 'Find colleagues and work information', '/employee/directory'],
           ['My profile', 'Your work and personal details', '/employee/profile'],
           ['Security', 'Sign-in, MFA and recovery', '/employee/security'],
           ['Settings', 'Appearance and preferences', '/employee/settings'],
