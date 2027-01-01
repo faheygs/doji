@@ -2,6 +2,7 @@ import test from 'node:test';
 import './test-sentry-monitor-history.mts';
 import './test-server-health.mts';
 import './test-gateway-health.mts';
+import './test-request-investigation.mts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
@@ -82,6 +83,7 @@ function fixture(
     'handleMonitorHistoryRequest',
     'captureServerHealth',
     'captureGatewayHealth',
+    'captureRequestInvestigation',
     'console',
     compiled,
   )(
@@ -97,6 +99,7 @@ function fixture(
     captureEmployeeHealthSnapshot,
     handleMonitorHistoryRequest,
     async () => { calls.push('server_aggregate'); return true; },
+    async () => false,
     async () => false,
     { warn: (s: string) => warnings.push(s) },
   );

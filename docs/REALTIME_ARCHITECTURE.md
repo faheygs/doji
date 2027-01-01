@@ -671,6 +671,13 @@ latest lane states bound storage. Gateway/reads overlap; collector recovery only
 confirms collection, never an app recovery. Source age expires after three minutes.
 The existing visible/online summary reconciliation carries updates to mounted
 portal details; its source-time expiry uses no extra network request or subscription.
+Request investigation adds four fixed aggregate queries in parallel, sharing five
+seconds, 64 KiB per response and 32 groups per query. Success/failure queries stay
+separate because grouping on absent failure fields drops successful log records.
+One service-only write updates a private latest observation and bounded latest
+episode per allowlisted operation/issue. Empty, unknown, rejected-only or missing
+observations never establish operation recovery. This shares the existing summary
+reconciliation and authorized cache; no member read, write, timer or event changes.
 The Staging-only `platform_progress_v1` snapshot insert hook adds latest/next
 exact-occurrence readiness and oldest-first cleanup samples (100 rows per queue,
 plus one overflow sentinel). Private indexed reads run inside the existing capture

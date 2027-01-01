@@ -1,0 +1,23 @@
+import { render, screen, fireEvent } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import { RequestInvestigation } from './RequestInvestigation';
+import { requestInvestigation } from '../../../../packages/portal-data/src/request-investigation';
+import { requestInvestigationFixture } from '../../../../tests/request-investigation-fixture';
+it('retains the investigation selection while failure, unavailability and recovery update', () => {
+  const at = Date.now(), fixture = requestInvestigationFixture(at);
+  const view = render(<RequestInvestigation data={requestInvestigation(fixture)} failed={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Inspect Feed' }));
+  expect(screen.getByRole('button', { name: 'Hide Feed' })).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getAllByText(/Waiting for backend response/)[0]).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: /Failure & recovery history/ }));
+  expect(screen.getByText('No recovery observed')).toBeVisible();
+  view.rerender(<RequestInvestigation data={requestInvestigation({ ...fixture, status: 'unavailable', failure: 'access_denied' })} failed={false} />);
+  expect(screen.getByText(/Log access was denied/)).toBeVisible();
+  view.rerender(<RequestInvestigation data={requestInvestigation(requestInvestigationFixture(at, false))} failed={false} />);
+  expect(screen.getByRole('button', { name: 'Hide Feed' })).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByText(/Recovery observed/)).toBeVisible();
+  view.rerender(<RequestInvestigation data={requestInvestigation(requestInvestigationFixture(at - 181000, false))} failed={false} />);
+  expect(screen.getByText(/These readings are outdated/)).toBeVisible();
+  view.rerender(<RequestInvestigation data={requestInvestigation({ ...fixture, rows: [] })} failed={false} />);
+  expect(screen.getByText(/No recorded operations/)).toBeVisible();
+});

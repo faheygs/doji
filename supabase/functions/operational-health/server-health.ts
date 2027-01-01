@@ -3,7 +3,7 @@ import { projectServerHealth, serverHealthProject, serverHealthUrl } from '../_s
 type Config = { enabled?: string; snapshotEnabled?: string; environment?: string; supabaseUrl?: string; token?: string };
 type Store = (args: { p_project_ref: string; p_observation: Record<string, unknown> }, signal: AbortSignal) => PromiseLike<{ error?: unknown; data?: unknown }>;
 
-export async function boundedProviderBody(response: Response, signal: AbortSignal): Promise<unknown> {
+export async function boundedProviderBody(response: Response, signal: AbortSignal, maxBytes = 16384): Promise<unknown> {
   const reader = response.body?.getReader();
   if (!reader) throw Error('Missing body');
   const cancel = () => { void reader.cancel().catch(() => undefined); };
@@ -15,7 +15,7 @@ export async function boundedProviderBody(response: Response, signal: AbortSigna
       if (signal.aborted) break;
       if (part.done) return JSON.parse(text + decoder.decode());
       bytes += part.value.byteLength;
-      if (bytes > 16384) throw Error('Oversized aggregate');
+      if (bytes > maxBytes) throw Error('Oversized aggregate');
       text += decoder.decode(part.value, { stream: true });
     }
     throw Error('Expired read');

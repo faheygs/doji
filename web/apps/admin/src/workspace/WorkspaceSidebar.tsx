@@ -18,25 +18,30 @@ export function WorkspaceSidebar({
   expanded,
   setExpanded,
   nav,
+  mobile = false,
 }: {
   expanded: boolean;
   setExpanded: (value: boolean) => void;
   nav: { path: string; label: string; icon: string; group: string }[];
+  mobile?: boolean;
 }) {
   const location = useLocation();
-  const width = expanded ? 256 : 76;
+  const wide = mobile || expanded;
+  const width = wide ? 256 : 76;
+  const toggleLabel = mobile ? 'Close navigation' : expanded ? 'Collapse navigation' : 'Expand navigation';
   return (
     <Drawer
-      variant="permanent"
+      variant={mobile ? 'temporary' : 'permanent'}
       className="doji-sidebar"
       open={expanded}
+      onClose={() => setExpanded(false)}
       sx={{
-        width,
+        width: mobile ? 0 : width,
         flexShrink: 0,
         '& .MuiDrawer-paper': {
           width,
-          top: 76,
-          height: 'calc(100dvh - 76px)',
+          top: mobile ? 0 : 76,
+          height: mobile ? '100dvh' : 'calc(100dvh - 76px)',
           overflow: 'hidden',
           boxSizing: 'border-box',
         },
@@ -59,8 +64,8 @@ export function WorkspaceSidebar({
                 display: 'block',
                 height: 32,
                 whiteSpace: 'nowrap',
-                opacity: expanded ? 1 : 0,
-                visibility: expanded ? 'visible' : 'hidden',
+                opacity: wide ? 1 : 0,
+                visibility: wide ? 'visible' : 'hidden',
               }}
             >
               {group}
@@ -74,10 +79,11 @@ export function WorkspaceSidebar({
                     (item.path.split('/').filter(Boolean).length > 1 &&
                       location.pathname.startsWith(item.path + '/'));
                   return (
-                    <Tooltip title={expanded ? '' : item.label} placement="right" key={item.path}>
+                    <Tooltip title={wide ? '' : item.label} placement="right" key={item.path}>
                       <ListItemButton
                         component={Link}
                         to={item.path}
+                        onClick={mobile ? () => setExpanded(false) : undefined}
                         selected={selected}
                         aria-label={item.label}
                         aria-current={selected ? 'page' : undefined}
@@ -90,8 +96,8 @@ export function WorkspaceSidebar({
                           className="doji-nav-label"
                           sx={{
                             whiteSpace: 'nowrap',
-                            opacity: expanded ? 1 : 0,
-                            visibility: expanded ? 'visible' : 'hidden',
+                            opacity: wide ? 1 : 0,
+                            visibility: wide ? 'visible' : 'hidden',
                           }}
                           primary={item.label}
                           slotProps={{
@@ -108,12 +114,12 @@ export function WorkspaceSidebar({
       </Box>
       <Divider />
       <Box sx={{ p: 2, flexShrink: 0 }}>
-        <Tooltip title={expanded ? 'Collapse navigation' : 'Expand navigation'} placement="right">
+        <Tooltip title={toggleLabel} placement="right">
           <IconButton
-            aria-label={expanded ? 'Collapse navigation' : 'Expand navigation'}
+            aria-label={toggleLabel}
             aria-expanded={expanded}
             aria-controls="workspace-navigation"
-            onClick={() => setExpanded(!expanded)}
+            onClick={() => setExpanded(mobile ? false : !expanded)}
           >
             <ChevronLeftRounded
               className="doji-nav-toggle"

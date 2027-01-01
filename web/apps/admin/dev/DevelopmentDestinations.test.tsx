@@ -164,7 +164,7 @@ it.each([
   ['/employee/profile', 'Personal information'],
   ['/employee/security', 'Authenticator'],
   ['/employee/settings', 'Appearance'],
-  ['/administration', 'Access preparation'],
+  ['/administration', 'Access & groups'],
   ['/administration/access', 'Access & groups'],
   ['/hr', 'Work in view'],
   ['/hr/onboarding', 'Onboarding'],

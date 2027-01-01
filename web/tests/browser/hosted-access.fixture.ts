@@ -20,6 +20,7 @@ export async function hostedAccessFixture(page: Page) {
     if (url.pathname === '/api/rpc') {
       const call = request.postDataJSON() as { name: string; args: Record<string, unknown> };
       if (!state.allowed) return json({}, 403);
+      if (call.name === 'get_admin_employee_directory_v1') return state.failRead ? json({}, 503) : json({ items: state.employees });
       if (call.name === 'employee_access_snapshot_v1') return state.failRead ? json({}, 503) : json({ items: state.employees, groups: state.groups });
       if (call.name === 'employee_access_directory_v2') {
         const ids = call.args.p_ids as string[] | null;

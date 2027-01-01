@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import type { EmployeeSessionController } from '@doji/portal-data/employee';
@@ -24,67 +24,43 @@ function AdministrationContent({
   controller: EmployeeSessionController;
 }) {
   const { query, rows, permitted } = useDevelopmentTeam(controller);
-  const count = (status: string) =>
-    !permitted || query.isError
-      ? 'Unavailable'
-      : query.isPending
-        ? 'Loading…'
-        : rows.filter((row) => row.status === status).length;
-  const failure = !permitted
-    ? 'Access-management permission required.'
-    : query.isError
-      ? 'The Staging employee read failed.'
-      : undefined;
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const healthPermitted = state.operator?.capabilities.operations_read === true;
   return (
       <Stack spacing={3}>
         <PortalWelcome
-          name={controller.getSnapshot().operator?.display_name ?? 'Employee'}
+          name={state.operator?.display_name ?? 'Employee'}
           label="Administration overview"
           description="Keep your platform in view and your team's access in order."
         />
-        {failure && <Alert severity="warning">{failure}</Alert>}
+        {!permitted && !healthPermitted && <Alert severity="info">Administration access is unavailable.</Alert>}
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: 'repeat(3,minmax(0,1fr))' },
+            gridTemplateColumns: { xs: '1fr', md: 'repeat(2,minmax(0,1fr))' },
             gap: 2,
           }}
         >
-          <Section title="Active employees">
-            <Typography variant="h3">{count('active')}</Typography>
-            <Typography color="text.secondary">In the authorized Staging directory</Typography>
-          </Section>
-          <Section title="Preparing access">
-            <Typography variant="h3">{count('pending')}</Typography>
-            <Typography color="text.secondary">
-              Pending employees · Onboarding readiness unavailable
-            </Typography>
-          </Section>
-          <Section title="Live health">
-            <Typography color="text.secondary">
-              Open the health view for current authorized observations.
-            </Typography>
-            <Button component={Link} to="/administration/health" variant="outlined" sx={{ mt: 2 }}>
-              View platform health
-            </Button>
-          </Section>
+          {permitted && <Section title="Access & groups">
+            <Stack spacing={2}>
+              <Typography color="text.secondary">Manage employee access and group membership.</Typography>
+              {query.isError ? <Alert severity="warning" action={<Button color="inherit" onClick={() => void query.refetch()}>Retry</Button>}>Employee counts are unavailable.</Alert>
+                : query.fetchStatus === 'paused' ? <Typography role="status">You’re offline. Employee counts are unavailable.</Typography>
+                : query.isPending ? <Typography role="status">Loading employees…</Typography>
+                : <Box>
+                  <Typography>{rows.filter(row => row.status === 'active').length} active · {rows.filter(row => row.status === 'pending').length} pending · {rows.filter(row => row.status === 'disabled').length} disabled</Typography>
+                  <Typography variant="caption" color="text.secondary">In the returned directory, limited to 100 employees. Not a whole-team total.</Typography>
+                </Box>}
+              <Button component={Link} to="/administration/access" variant="outlined" sx={{ alignSelf: 'flex-start' }}>Manage access & groups</Button>
+            </Stack>
+          </Section>}
+          {healthPermitted && <Section title="Platform health">
+            <Stack spacing={2}>
+              <Typography color="text.secondary">Review app issues, service readings and recovery history.</Typography>
+              <Button component={Link} to="/administration/health" variant="outlined" sx={{ alignSelf: 'flex-start' }}>View platform health</Button>
+            </Stack>
+          </Section>}
         </Box>
-        <Section title="Access preparation">
-          <Typography sx={{ mb: 2 }}>
-            Review existing employee access. Onboarding and start-time activation remain separate.
-          </Typography>
-          <Button component={Link} to="/administration/access" variant="outlined">
-            Review access & groups
-          </Button>
-        </Section>
-        <Section title="Platform observations">
-          <Typography sx={{ mb: 2 }}>
-            Source observations, their freshness and gaps in coverage.
-          </Typography>
-          <Button component={Link} to="/administration/health" variant="outlined">
-            View platform health
-          </Button>
-        </Section>
       </Stack>
     );
 }

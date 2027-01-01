@@ -129,7 +129,7 @@ test('health overview drills into evidence and fits desktop and small screens', 
   await page.getByRole('tab', { name: 'Overview', exact: true }).click();
   const accessibility = await new AxeBuilder({ page }).include('[role="tabpanel"]').analyze();
   expect(accessibility.violations).toEqual([]);
-  for (const width of [1920, 1366, 768]) {
+  for (const width of [1920, 1366, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), {
@@ -138,10 +138,14 @@ test('health overview drills into evidence and fits desktop and small screens', 
       .toBe(true);
     await expect(page.getByRole('button', { name: 'Details for App errors' })).toBeVisible();
   }
-  // The shared workspace's phone-width header/navigation remains a separate gap.
-  // Verify this view itself reflows when the existing navigation is collapsed.
-  await page.getByRole('button', { name: 'Collapse navigation', exact: true }).click();
-  await page.setViewportSize({ width: 390, height: 844 });
+  const navigation = page.getByRole('button', { name: 'Open navigation', exact: true });
+  await navigation.click();
+  await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(navigation).toBeFocused();
+  await navigation.click();
+  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Platform health' }).click();
+  await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).not.toBeVisible();
   await expect
     .poll(() =>
       page.getByRole('tabpanel').evaluate((element) => element.scrollWidth <= element.clientWidth),
@@ -233,6 +237,17 @@ test('health evidence is never requested without Operations permission', async (
   expect(state.reads).toBe(0);
   expect(state.unexpected).toEqual([]);
   expect(state.errors).toEqual([]);
+});
+
+test('Administration shows only permitted destinations without requesting employee data', async ({ page }) => {
+  const state = await fixture(page);
+  await page.goto(origin + '/#/administration');
+  await expect(page.getByRole('link', { name: 'View platform health' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Manage access & groups' })).toHaveCount(0);
+  expect(state.reads).toBe(0);
+  await page.getByRole('link', { name: 'View platform health' }).click();
+  await expect(page.getByRole('heading', { name: 'Platform health', exact: true })).toBeVisible();
+  expect(state.unexpected).toEqual([]); expect(state.errors).toEqual([]);
 });
 
 test('readiness and cleanup recover automatically without replacing the selected view', async ({
