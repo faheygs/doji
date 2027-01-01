@@ -3,8 +3,10 @@
 ## Scope and state
 
 Owner approved a project-scoped Logs read token and additive Staging backend
-update. Source starts from reviewed main `7021b31483f1edadab048bebfef3c08ee3d84693`
-on `codex/server-signin-health`; not merged or deployed to hosted Pages.
+update. PR [#148](https://github.com/faheygs/doji/pull/148) merged as
+`b1dbe26f2048654df03dc2b365776b55b14d7de2` on January 1, 2027 UTC, from reviewed
+main `7021b31483f1edadab048bebfef3c08ee3d84693`. Hosted verification is recorded
+separately below; a source merge does not establish deployment.
 Only Supabase project `ohrcupagdoilkwhecict` was changed. No production changes,
 native builds, emails, auth-provider changes or member command changes.
 
@@ -73,7 +75,7 @@ budget. Grouping the complete eager graph first, then consolidating small employ
 adapters, reduces the package to 507.7 KiB total / 162.5 KiB sign-in. Commands remain
 outside sign-in preloads; investigation stays separately deferred. Emitted module
 initialization passes. No minifier safety assumptions, limits, screens or controls
-were removed. Exact-head CI/coverage and hosted acceptance remain separate gates.
+were removed. Exact-head CI/coverage and hosted acceptance are separate gates.
 
 The complete web regression run passed 148 files / 762 tests. All 12 exact-package
 browser checks pass, including request/sign-in failure, unavailable data, stale
@@ -82,6 +84,45 @@ also caught a low-contrast completion-history button on a selected row; it now
 inherits that row's text color, preserving MUI behavior and the existing layout.
 Collector/egress checks passed 25 tests, isolated SQL/rollback passed, and the
 retained connected artifact passed its independent budgets and initialization.
+
+## PR and deployment verification
+
+- GitGuardian incident 46006795 matched the SQL log-query literals `/token` and
+  `password`, not a credential. With owner approval, that individual incident was
+  classified as a false positive. No scanner rule or repository exclusion changed;
+  the rerun and subsequent exact-head check passed.
+- The first CI run exposed two test-harness gaps: the exact-package browser test
+  was included in the default preview suite, and Node collector checks were not
+  counted by Jest's Edge-function execution coverage. The dedicated package test
+  remains enabled; a routing-policy assertion and nine collector execution tests
+  now protect those boundaries. No coverage thresholds were changed.
+- Exact-head [Quality gates 53063638363](https://github.com/faheygs/doji/actions/runs/53063638363)
+  passed application, database, web-migration and coverage, including all 17
+  independent 90% budgets. Edge-function coverage was 95.03% lines, 94.35%
+  statements, 90.48% functions and 92.86% branches.
+- All four merged-main gates passed in
+  [run 53065341694](https://github.com/faheygs/doji/actions/runs/53065341694).
+  The automatic [Staging deployment 53066982828](https://github.com/faheygs/doji/actions/runs/53066982828)
+  passed packaging, deployment, release/configuration identity, security-header
+  and same-/cross-origin session checks. Public `release.json` matches the merged
+  SHA and target `staging`. Deployment `b4042958-0643-4cb0-ae19-b685c62abe2e`
+  retains rollback `936781de-ab6c-44f0-9874-a3f90f701475`; its verified receipt is
+  retained with the private qualification evidence.
+- Hosted employee acceptance: after loading the new release once, the overview
+  link opened Requests & sign-ins under Backend & cleanup. It displayed real
+  Staging request counts and explicit no-traffic states. Without another reload,
+  Refresh, navigation or remount, the source window advanced from 01:09:44 to
+  01:11:44 UTC and request counts updated. Live updates returned to connected.
+- One invalid sign-in for a fresh nonexistent synthetic address returned HTTP 400
+  at 01:13:04 UTC. The same untouched hosted panel's window ending 01:13:44 showed
+  Password sign-ins: Rejected requests, 0 successful, 1 rejected, 0 rate limited,
+  0 server errors. Other lanes retained their independent results. No account,
+  credentials or member data were created or changed; no email was sent.
+- Post-deployment read-only verification confirmed existing member/Auth functions
+  and policies remained unchanged. Live collector failure/recovery was qualified
+  in Dev; service-outage, stale and recovery semantics passed the exact-package
+  tests. Hosted acceptance did not disrupt real Auth or inject a service outage.
+  Production and native builds were not changed.
 
 ## Credential, capacity and rollback
 

@@ -7,16 +7,18 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
-Server request/sign-in monitoring is connected to the Staging health cache; Dev
-UI is prepared on `codex/server-signin-health`, not merged or hosted. Live checks
-confirmed a synthetic rejected sign-in and collector configuration failure/recovery.
-Existing member/auth contracts and policies remain fingerprint-verified unchanged.
-The new log token expires after seven days. Signed-in Dev verified the overview
-link and automatic access-denied → recovered display in the same open panel.
-The web package now passes at 507.7 KiB total / 162.5 KiB sign-in, with unchanged
-limits and deferred command/investigation boundaries. PR checks and hosted promotion
-remain pending.
-See [qualification and remaining gates](releases/SERVER_SIGNIN_HEALTH_STAGING_2026-12-31.md).
+Server request/sign-in monitoring is verified in Dev and hosted Staging after
+PR #148 / main `b1dbe26`. All four PR/main gates and the Staging deployment passed;
+the package is 507.7 KiB total / 162.5 KiB sign-in within unchanged limits.
+The hosted overview link, advancing readings and a synthetic rejected sign-in
+updated the open detail panel without refresh. Rejections remain separate from
+service failures; lanes with no traffic are explicitly unverified. Live collector
+failure/recovery passed in Dev, with outage/stale/recovery fixtures tested against
+the exact package. Existing member/auth contracts and policies remain unchanged.
+Coverage is bounded Supabase gateway/Auth logs, not Worker or whole-app health.
+The project-scoped log token expires after seven days and needs separately approved
+renewal. No native builds or production changes.
+See [qualification and coverage limits](releases/SERVER_SIGNIN_HEALTH_STAGING_2026-12-31.md).
 
 Dev Platform Health now surfaces existing account/profile and submission problem
 histories on the overview. Exact-attempt links open expanded evidence; unconfirmed
