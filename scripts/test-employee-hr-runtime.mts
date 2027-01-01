@@ -10,6 +10,7 @@ test('HR schemas remain deeply frozen when consumed by the server',()=>{
  for(const contract of Object.values(employeeHrContracts)){
   for(const value of [contract,contract.fields,contract.types,contract.defaults]) assert.equal(Object.isFrozen(value),true);
  }
+ assert.ok(employeeHrContracts.employee_hr_command_v1);
  assert.deepEqual(employeeHrContracts.employee_hr_command_v1.fields,['p_input']);
 });
 test('HR routes are explicitly gated and never accept GET or arbitrary names',()=>{
