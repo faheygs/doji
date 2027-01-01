@@ -4,7 +4,7 @@ import { observation } from '../connected/OperationsTables';
 
 export function PlatformGatewayHealth({ data, failed }: { data: GatewayHealth | undefined; failed: boolean }) {
   const current = !failed && gatewayCurrent(data);
-  return <Paper component="section" aria-label="Request speed and gateway health" variant="outlined" sx={{ p: 2 }}><Stack spacing={2}>
+  return <Paper component="section" aria-label="Request speed and gateway health" variant="outlined" sx={{ p: 2, minWidth: 0, overflowWrap: 'anywhere' }}><Stack spacing={2}>
     <Typography component="h2" variant="h6">Request speed & gateway health</Typography>
     {!current && <Alert severity="warning">{data?.status === 'disabled' ? 'Not enabled.' : data?.failure === 'access_denied'
       ? 'Log access was denied. Check the Staging token and its expiry.' : data?.status === 'ready' ? 'Gateway readings are outdated.' : 'Gateway readings are unavailable.'} Current health is not verified.</Alert>}
