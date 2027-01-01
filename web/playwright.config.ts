@@ -8,6 +8,7 @@ export default defineConfig({
     'hosted-staging-release.spec.ts',
     'hosted-platform-health.spec.ts',
     'hosted-completion-health.spec.ts',
+    'hosted-server-health.spec.ts',
     'business-portal-migration.spec.ts',
     'public-migration.spec.ts',
     'business-access-design.spec.ts',
