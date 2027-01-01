@@ -25,7 +25,9 @@ const source = scripts.map((file) => readFileSync(new URL(file, assets), 'utf8')
 assert.ok(!scripts.some(file => file.startsWith('employee-access-') || file.startsWith('employee-private-access-')),
   'Staging-only Access commands and private hints must not ship in the retained connected entry');
 assert.ok(!source.includes('staff:access:'), 'Do not bundle Staging access subscriptions in the retained entry');
-assert.doesNotMatch(source, /employee_hr_command_v1|Ready for setup|New onboarding record/,
+assert.ok(!scripts.some(file => file.startsWith('employee-hr-') || file.startsWith('HrWorkspace-')),
+  'The retained entry must not import the deferred Staging HR implementation');
+assert.doesNotMatch(source, /Ready for setup|New onboarding record|Onboarding record could not be verified/,
   'Do not bundle Staging HR commands or screens in the retained production entry');
 assert.ok(!source.includes('protected for review') && !source.includes('Invalid bounded count'),
   'Do not bundle Staging progress panels or their parser in the retained entry');
