@@ -663,6 +663,14 @@ reads do not. Gateway/auth lanes exclude Worker cache hits and client-side failu
 The new payload reuses mounted health-query reconciliation after the existing
 visible/online summary read; no additional portal poll, event channel or member
 subscription is added. Existing employee authorization still gates the cache.
+Staging gateway health adds two fixed Cloudflare aggregate reads to this same
+background collector, sharing a five-second deadline with no retry. Queries cover
+five minutes ending one minute before capture, at most 32 groups and 16 KiB each;
+the service-only write has a 1.5-second deadline. One private observation and three
+latest lane states bound storage. Gateway/reads overlap; collector recovery only
+confirms collection, never an app recovery. Source age expires after three minutes.
+The existing visible/online summary reconciliation carries updates to mounted
+portal details; its source-time expiry uses no extra network request or subscription.
 The Staging-only `platform_progress_v1` snapshot insert hook adds latest/next
 exact-occurrence readiness and oldest-first cleanup samples (100 rows per queue,
 plus one overflow sentinel). Private indexed reads run inside the existing capture

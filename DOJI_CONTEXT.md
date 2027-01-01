@@ -452,6 +452,11 @@ server failures using bounded server-log aggregates. Rejected credentials alone
 do not establish an outage. Missing traffic or collection failures cannot confirm
 recovery; another service's success cannot close an unresolved lane. This reads
 existing logs through the employee health cache and never changes member login.
+Staging gateway health adds Worker wall time and cached-read durations/results
+from existing aggregate logs. Worker time can include background work; it is not
+phone latency. Overlapping lane counts must not be added. Collection failure,
+stale data and no traffic never establish service recovery; later measured success
+recovers only its own lane. No member request or logging behavior changes.
 
 Platform Health records independent readiness and cleanup incidents from the existing
 Staging observation cache. A deferred cleanup run or missing reading cannot confirm

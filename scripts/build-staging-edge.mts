@@ -127,6 +127,7 @@ globalThis.fetch = stagingFetch({
   push: ${name === 'relay-domain-events' ? 'stagingPushPolicy((name) => Deno.env.get(name))' : 'undefined'},
   sentryMonitorToken: ${name === 'operational-health' ? "Deno.env.get('SENTRY_MONITOR_HISTORY_ENABLED') === 'true' ? Deno.env.get('STAGING_SENTRY_MONITOR_READ_TOKEN') : undefined" : 'undefined'},
   healthLogsToken: ${name === 'operational-health' ? "Deno.env.get('SERVER_HEALTH_ENABLED') === 'true' ? Deno.env.get('STAGING_HEALTH_LOGS_READ_TOKEN') : undefined" : 'undefined'},
+  gatewayHealthToken: ${name === 'operational-health' ? "Deno.env.get('GATEWAY_HEALTH_ENABLED') === 'true' ? Deno.env.get('STAGING_GATEWAY_HEALTH_READ_TOKEN') : undefined" : 'undefined'},
   email: ${name === 'relay-domain-events' ? 'undefined' : `Deno.env.get('STAGING_EMAIL_ENABLED') === 'true'
     ? stagingEmailPolicy(Deno.env.get('STAGING_RESEND_API_KEY'),
         Deno.env.get('ADMIN_FROM_EMAIL'), Deno.env.get('STAGING_EMAIL_RECIPIENTS'))

@@ -12,6 +12,22 @@ allowance, account membership or availability is guaranteed by this inventory;
 dated capacity checks below qualify only their specified release.
 Existing plans are not permission to incur new costs.
 
+Staging request-speed/gateway health reads existing Cloudflare Workers observability
+aggregates for `doji-orchestrator-staging` only. Source owners are
+`operational-health/gateway-health.ts`, `_shared/gateway-health-contract.ts` and
+`gateway_health_v1`. The **Doji Staging Gateway Health Read** token has Individual
+Workers Metadata Read-Only on that Worker, expires January 7, 2027, and is stored
+in Staging Edge `STAGING_GATEWAY_HEALTH_READ_TOKEN`; its recovery copy is Windows
+DPAPI-encrypted at `%LOCALAPPDATA%/Doji/staging-gateway-health-token.xml`.
+Two fixed aggregate queries share five seconds per existing minute check, each
+limited to 16 KiB; no raw logs, new logging, browser credentials or extra timer.
+`GATEWAY_HEALTH_ENABLED` and the private SQL gate default off; Staging alone is
+enabled. January 1's plan check showed 0.18/50 GB ingestion and 0.04/10 GB-month
+storage, with $0 projected overage; these included allowances are not hard cost caps.
+Recheck capacity and renew scoped access before expiry or wider release. Rollback
+disables the gate, restores the captured collector and detaches the new cache hook
+while retaining history. See [qualification](releases/GATEWAY_HEALTH_STAGING_2027-01-01.md).
+
 Staging server/sign-in health uses Supabase Management API Logs read-only access,
 scoped to `ohrcupagdoilkwhecict`. `operational-health/server-health.ts` owns one
 fixed five-minute aggregate query per existing minute check (five-second deadline,

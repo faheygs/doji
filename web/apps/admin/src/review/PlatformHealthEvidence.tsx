@@ -8,6 +8,7 @@ import { PlatformHealthProgress } from './PlatformHealthProgress';
 import { PlatformHealthIncidents } from './PlatformHealthIncidents';
 import { PlatformCompletionHealth } from './PlatformCompletionHealth';
 import { PlatformServerHealth } from './PlatformServerHealth';
+import { PlatformGatewayHealth } from './PlatformGatewayHealth';
 
 export function PlatformHealthEvidence(props: {
   section: 4 | 5 | 6;
@@ -22,6 +23,7 @@ export function PlatformHealthEvidence(props: {
       {props.section === 4 && !props.loading && (
         <>
           <PlatformServerHealth data={props.data?.server_health} failed={props.failed} />
+          <PlatformGatewayHealth data={props.data?.gateway_health} failed={props.failed} />
           <PlatformHealthProgress data={props.data} failed={props.failed} />
           <PlatformCompletionHealth
             data={props.data?.completion}

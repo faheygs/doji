@@ -23,7 +23,7 @@ begin
  values(actor,'authenticated','authenticated',actor||'@test.invalid',now(),jsonb_build_object(
  'terms_version','2026-08-20','privacy_version','2026-08-20','terms_accepted_at',now(),'privacy_accepted_at',now()));
  insert into public.profiles(id,username,display_name,created_at)
- values(actor,'health'||left(replace(actor::text,'-',''),12),'Synthetic monitoring test',now()-interval '7 days');
+ values(actor,'completion_health_owner','Synthetic monitoring test',now()-interval '7 days');
  update sparks_economy_v2_private.settings set enabled_from=now()-interval '1 hour';
  insert into public.challenges(id,title,description,type,category,difficulty)
  values(challenge,'Synthetic health check','Rolled back','photo','creative',1);
@@ -100,7 +100,8 @@ do $$declare actor uuid;event uuid:=(select f.event from completion_fixture f);d
   insert into auth.users(id,aud,role,email,email_confirmed_at,raw_user_meta_data)
   values(actor,'authenticated','authenticated',actor||'@test.invalid',now(),jsonb_build_object(
    'terms_version','2026-08-20','privacy_version','2026-08-20','terms_accepted_at',now(),'privacy_accepted_at',now()));
-  insert into public.profiles(id,username,display_name) values(actor,'health'||left(replace(actor::text,'-',''),12),'Synthetic bounded read');
+  -- Random hexadecimal names can accidentally match the unchanged UGC filter.
+  insert into public.profiles(id,username,display_name) values(actor,'completion_health_'||n,'Synthetic bounded read');
   insert into public.user_events(user_id,daily_event_id,status,completed_at,expires_at)
   values(actor,event,'completed',clock_timestamp(),now()+interval '10 minutes');
  end loop;
