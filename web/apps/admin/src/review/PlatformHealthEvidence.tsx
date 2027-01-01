@@ -7,6 +7,7 @@ import type { DeviceHistoryTarget } from './device-problems';
 import { PlatformHealthProgress } from './PlatformHealthProgress';
 import { PlatformHealthIncidents } from './PlatformHealthIncidents';
 import { PlatformCompletionHealth } from './PlatformCompletionHealth';
+import { PlatformServerHealth } from './PlatformServerHealth';
 
 export function PlatformHealthEvidence(props: {
   section: 4 | 5 | 6;
@@ -20,6 +21,7 @@ export function PlatformHealthEvidence(props: {
     <Stack spacing={2}>
       {props.section === 4 && !props.loading && (
         <>
+          <PlatformServerHealth data={props.data?.server_health} failed={props.failed} />
           <PlatformHealthProgress data={props.data} failed={props.failed} />
           <PlatformCompletionHealth
             data={props.data?.completion}

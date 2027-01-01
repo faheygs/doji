@@ -155,8 +155,10 @@ changes fence results, and confirmed receipts do not generate a new decision.
 Do not enable another environment without its package, capacity and live qualification.
 Connected artifacts retain the unchanged sign-in/core/feature/total budgets.
 Shared-UI chunk grouping must preserve recursive dependencies and deferred routes.
-Staging consolidates only initial-entry dependencies; route-only controls and
-investigation views remain deferred. The retained connected build keeps its own grouping.
+Staging claims the complete initial-entry graph before grouping small employee
+adapters into one authenticated chunk. Preserve recursive dependencies and verify
+that commands never enter sign-in preloads. Route-only controls and investigation
+views remain deferred. The retained connected build keeps its own grouping.
 Staging alone uses pinned Terser with three safe compression passes; preserve the
 existing byte budgets and the retained entry's minifier.
 Run the emitted-module initialization check as well as source tests and a real

@@ -4,6 +4,11 @@ These SQL sources and retaining inverses are used by the local database harness
 and controlled release packaging. They are not documentation drafts and are
 **not an ordered migration directory**.
 
+- `server_health_v1.sql`: separately gated Staging-only private aggregate cache
+  and latest request/sign-in failure/recovery states. No member/auth functions or
+  permissions change. Its paired rollback disables capture and detaches the hook,
+  retaining evidence. See [qualification](../../docs/releases/SERVER_SIGNIN_HEALTH_STAGING_2026-12-31.md).
+
 - `account_monitoring_v1.sql`: separately gated Staging-only extension of existing
   diagnostic ingestion/history. Fixed account/session/profile phases, unchanged
   member/auth contracts and existing storage/rate limits. Rollback restores public

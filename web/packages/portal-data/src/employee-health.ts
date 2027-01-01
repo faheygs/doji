@@ -5,6 +5,7 @@ import { platformProgress } from './platform-progress';
 import { completionHealth } from './completion-health';
 import { completionInvestigation } from './completion-investigation';
 import { monitorHistory } from './monitor-history';
+import { serverHealth } from './server-health';
 import {
   mobileWorkflowRead,
   mobileWorkflowCountsRead,
@@ -89,6 +90,8 @@ export function healthSnapshot(value: unknown) {
     : [];
   return {
     generated_at: date(value.generated_at),
+    server_health: import.meta.env?.MODE === 'connected' ? { status: 'disabled' as const }
+      : serverHealth(record(value.workflows) ? value.workflows.server_health : undefined),
     health_events_enabled: boolean(value.health_events_enabled),
     workflows: workflowSnapshot(value.workflows),
     ...(import.meta.env?.MODE === 'connected'

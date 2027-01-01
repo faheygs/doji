@@ -158,7 +158,7 @@ export function CompletionInvestigation({
                           {rows.slice(currentPage * size, currentPage * size + size).map((row) => (
                             <TableRow key={row.id} selected={selected === row.id}>
                               <TableCell>
-                                <Button variant="text" onClick={() => setSelected(row.id)}>
+                                <Button variant="text" color={selected === row.id ? 'inherit' : 'primary'} onClick={() => setSelected(row.id)}>
                                   {completionReasons[row.reason]}
                                 </Button>
                               </TableCell>

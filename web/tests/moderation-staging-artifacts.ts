@@ -21,6 +21,8 @@ assert.match(source, /employee_access_command_v1/);
 assert.match(source, /staff:access:/);
 assert.match(source, /Submission failures and recovery/);
 assert.match(source, /Reported app problems/);
+assert.match(source, /Requests & sign-ins/);
+assert.match(source, /Server request outcomes/);
 assert.doesNotMatch(source, /Sign-in, signup, session renewal and avatar-save success\./,
   'The redesigned coverage view must not also ship the unused older coverage screen');
 assert.doesNotMatch(source, /Impersonate user|Impersonate User|Develop with staging|\/api\/dev\//);
@@ -50,6 +52,12 @@ const initialBytes = [...initial].reduce((sum, asset) => {
   assert.ok(files.includes(name));
   return sum + gzipSync(readFileSync(resolve(directory, 'assets', name))).length;
 }, 0);
+const commands = scripts.filter(name => name.startsWith('employee-commands-'));
+assert.equal(commands.length, 1, 'Small employee adapters share one authenticated chunk');
+assert.ok(![...initial].some(asset => asset.endsWith(commands[0]!)),
+  'Employee command implementations must not enter the sign-in graph');
+assert.ok(scripts.some(name => name.startsWith('PlatformHealthEvidence-')),
+  'Health investigation remains a separate deferred view');
 const initialSource = [...initial]
   .map((asset) => readFileSync(resolve(directory, 'assets', asset.split('/').at(-1)!), 'utf8'))
   .join('\n');

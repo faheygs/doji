@@ -176,6 +176,7 @@ jobs:
       - run: npm run test:database
       - run: npm run test:health-events:database
       - run: node scripts/test-platform-progress-database.mts
+      - run: node scripts/test-server-health-database.mts
       - run: node scripts/test-completion-health-database.mts
       - run: node scripts/test-submission-reporting-database.mts
       - run: npm run test:admin-development

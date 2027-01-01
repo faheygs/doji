@@ -31,16 +31,22 @@ export default defineConfig(({ mode }) => ({
                 groups: [
                   {
                     name: 'shared-ui',
-                    test:
-                      mode === 'moderation-staging'
-                        ? /node_modules[\\/]/
-                        : /node_modules\/(?:react(?:-dom)?\/|@emotion\/|@mui\/(?:system|utils|styled-engine|material)\/)/,
-                    // Consolidate initial UI dependencies without eagerly loading route-only controls.
-                    // Keep their dependency closure together to preserve initialization order.
+                    // Claim the complete eager graph first so deferred adapters cannot
+                    // pull shared validators into a command chunk imported by sign-in.
                     ...(mode === 'moderation-staging'
-                      ? { tags: ['$initial'], minShareCount: 1 }
-                      : { minShareCount: 8 }),
+                      ? { tags: ['$initial'], minShareCount: 1, priority: 10 }
+                      : {
+                          test: /node_modules\/(?:react(?:-dom)?\/|@emotion\/|@mui\/(?:system|utils|styled-engine|material)\/)/,
+                          minShareCount: 8,
+                        }),
                   },
+                  ...(mode === 'moderation-staging' ? [{
+                    name: 'employee-commands',
+                    // These small adapters share an authenticated workspace. Keep
+                    // their recursive dependencies and all feature gates intact.
+                    test: /portal-data[\\/]src[\\/](?:announcement-command|announcements|decision-recovery|employee-access|privacy-command|privacy-data|privacy-record|privacy-create|safety-report|safety-target)\.ts$/,
+                    priority: 0,
+                  }] : []),
                 ],
               },
             },

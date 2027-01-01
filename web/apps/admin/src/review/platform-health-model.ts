@@ -1,6 +1,7 @@
 import type { EmployeeHealth } from '@doji/portal-data/employee-health';
 import type { evaluate, HealthState } from '../../../../../website/admin-portal/health-model.mts';
 import { progressChecks } from './platform-progress-checks';
+import { serverHealthCurrent } from '../../../../packages/portal-data/src/server-health';
 
 export type HealthSection = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type HealthCheck = {
@@ -85,6 +86,16 @@ export function healthChecks(
     };
   });
   const workflows = data?.workflows;
+  const server = data?.server_health;
+  const serverCurrent = serverHealthCurrent(server, now);
+  const serverRows = server?.status === 'ready' ? server.rows : [];
+  const serverProblems = serverRows.filter(row => ['failed', 'throttled'].includes(row.outcome)).reduce((sum, row) => sum + row.count, 0);
+  const rejected = serverRows.filter(row => row.outcome === 'rejected').reduce((sum, row) => sum + row.count, 0);
+  const unrecovered = server?.history?.some(row => !row.recovered_at) === true;
+  checks.push({ id: 'server-requests', name: 'Requests & sign-ins', section: 3, action: 'Review server outcomes',
+    state: !serverCurrent ? 'unknown' : serverProblems || rejected || unrecovered ? 'watch' : !serverRows.length || serverRows.some(row => row.outcome === 'unknown') ? 'unknown' : 'healthy',
+    label: !serverCurrent ? 'Not verified' : serverProblems ? `${serverProblems} errors or rate limits` : unrecovered ? 'No recovery observed' : rejected ? `${rejected} rejected requests` : !serverRows.length ? 'No recorded requests' : 'No errors observed',
+    detail: 'Bounded gateway and authentication logs. Rejections are separate from service failures; missing traffic is not an all-clear.', observedAt: server?.attempted_at });
   const workflowCurrent = fresh(workflows?.observed_at, now) && workflows?.enabled === true;
   const failures =
     workflows?.hours

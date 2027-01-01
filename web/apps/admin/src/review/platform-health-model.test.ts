@@ -3,6 +3,8 @@ import { healthHistory, healthSnapshot } from '@doji/portal-data/employee-health
 import { evaluate } from '../../../../../website/admin-portal/health-model.mts';
 import { healthFixture, historyFixture } from '../../../../tests/health-fixture';
 import { healthChecks, needsAttention } from './platform-health-model';
+import { serverHealth } from '../../../../packages/portal-data/src/server-health';
+import { serverHealthFixture } from '../../../../tests/server-health-fixture';
 
 const now = Date.parse('2026-12-17T18:00:00Z');
 function fixture() {
@@ -16,6 +18,16 @@ function fixture() {
   return { data, assessment };
 }
 describe('Platform health overview evidence', () => {
+  it('does not clear an unresolved lane just because other requests succeeded', () => {
+    const { data, assessment } = fixture();
+    const server = serverHealthFixture(now);
+    data.server_health = serverHealth({ ...server, rows: [{ ...server.rows[0], lane: 'requests', outcome: 'success' }] });
+    expect(healthChecks(assessment, data, now).find(row => row.id === 'server-requests'))
+      .toMatchObject({ state: 'watch', label: 'No recovery observed', section: 3 });
+    data.server_health = serverHealth({ ...server, rows: [], history: [] });
+    expect(healthChecks(assessment, data, now).find(row => row.id === 'server-requests'))
+      .toMatchObject({ state: 'unknown', label: 'No recorded requests' });
+  });
   it('routes failures to evidence without inventing a whole-app outage', () => {
     const { data, assessment } = fixture();
     const checks = healthChecks(assessment, data, now);

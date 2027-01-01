@@ -12,6 +12,23 @@ allowance, account membership or availability is guaranteed by this inventory;
 dated capacity checks below qualify only their specified release.
 Existing plans are not permission to incur new costs.
 
+Staging server/sign-in health uses Supabase Management API Logs read-only access,
+scoped to `ohrcupagdoilkwhecict`. `operational-health/server-health.ts` owns one
+fixed five-minute aggregate query per existing minute check (five-second deadline,
+16 KiB response, no retries). `server_health_v1` keeps one observation and at most
+five latest failure/recovery states; employee reads reuse the authorized cache.
+No raw identities, IPs, paths, messages, credentials or member content are retained.
+`STAGING_HEALTH_LOGS_READ_TOKEN` is in Staging Edge secrets; its Windows recovery
+copy is DPAPI-encrypted outside Git. The approved token expires after seven days:
+renewal requires approved access, otherwise the UI becomes unavailable, not healthy.
+`SERVER_HEALTH_ENABLED` and the private SQL gate default off and are enabled only
+in Staging. No logging configuration or paid capacity was added. The provider's
+log-query allowance and collection volume must be reviewed before wider release.
+Rollback disables that gate, restores the captured collector and detaches only
+the cache hook, retaining evidence. Worker cache hits and requests that never
+reach Supabase remain outside this coverage. See the
+[qualification and remaining gates](releases/SERVER_SIGNIN_HEALTH_STAGING_2026-12-31.md).
+
 Hosted moderation reuses the existing `doji-admin-staging` Cloudflare Pages project,
 Staging employee WorkOS application, Supabase project and isolated Ably application.
 Source owners are `web/apps/admin/src/review`, the admin package scripts and

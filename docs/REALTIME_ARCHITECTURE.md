@@ -652,6 +652,17 @@ must verify request/provider volume before enabling the gates.
 
 Monitoring and portal display are different contracts. Missing/stale/failed reads
 are unavailable, not healthy or zero. No traffic is not measured zero latency.
+The Staging-only server/sign-in extension runs one fixed Supabase log aggregate
+before the existing cache capture, outside the collector's member-recovery response.
+Its five-second read and 1.5-second write deadlines never replay writes. The
+five-minute window ends one minute before capture for ingestion; source time is
+preserved and expires after three minutes. One private observation and five latest
+lane states bound storage. Only later same-lane success in a window without
+failures/unknown outcomes confirms recovery; empty, rejected-only or unavailable
+reads do not. Gateway/auth lanes exclude Worker cache hits and client-side failures.
+The new payload reuses mounted health-query reconciliation after the existing
+visible/online summary read; no additional portal poll, event channel or member
+subscription is added. Existing employee authorization still gates the cache.
 The Staging-only `platform_progress_v1` snapshot insert hook adds latest/next
 exact-occurrence readiness and oldest-first cleanup samples (100 rows per queue,
 plus one overflow sentinel). Private indexed reads run inside the existing capture

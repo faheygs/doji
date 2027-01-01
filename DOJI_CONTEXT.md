@@ -447,6 +447,12 @@ and a Team directory with focused access editing. History is a status filter in
 the same domain table. Use bounded MUI pagination and distinct empty/error/loading
 states; unknown totals and missing monitoring never become zero or healthy.
 
+Staging request/sign-in health distinguishes rejected requests, rate limits and
+server failures using bounded server-log aggregates. Rejected credentials alone
+do not establish an outage. Missing traffic or collection failures cannot confirm
+recovery; another service's success cannot close an unresolved lane. This reads
+existing logs through the employee health cache and never changes member login.
+
 Platform Health records independent readiness and cleanup incidents from the existing
 Staging observation cache. A deferred cleanup run or missing reading cannot confirm
 recovery. Cleanup explanations include both report-evidence and moderation holds

@@ -5,6 +5,8 @@
 
 ## Administration Staging qualification
 
+- [Server request and sign-in health](SERVER_SIGNIN_HEALTH_STAGING_2026-12-31.md)
+
 - [Account/session and profile-save monitoring](ACCOUNT_MONITORING_STAGING_2026-12-18.md)
 
 - [Submission failure/recovery reporting](SUBMISSION_REPORTING_STAGING_2026-12-18.md)
