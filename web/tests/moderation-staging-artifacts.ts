@@ -18,6 +18,8 @@ assert.match(source, /admin-staging\.dojipro\.com/);
 assert.match(source, /moderationWorkflowEnabled/);
 assert.match(source, /staff:workflow:/);
 assert.match(source, /employee_access_command_v1/);
+assert.match(source, /employee_hr_command_v1/);
+assert.match(source, /Ready for setup/);
 assert.match(source, /staff:access:/);
 assert.match(source, /Submission failures and recovery/);
 assert.match(source, /Reported app problems/);

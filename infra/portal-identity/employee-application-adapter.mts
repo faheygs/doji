@@ -2,6 +2,7 @@
 // supplied by the portal. The database reauthorizes each fixed atomic operation.
 import { employeeRouteContracts } from './employee-route-contracts.mts';
 import { employeeAccessContracts, employeeAccessSql } from './employee-access-contracts.mts';
+import { employeeHrContracts, employeeHrSql } from './employee-hr-contracts.mts';
 import { employeeWorkflowContracts, employeeWorkflowSql } from './employee-workflow-contracts.mts';
 import { employeeModerationContracts, employeeModerationSql } from './employee-moderation-contracts.mts';
 import {
@@ -25,6 +26,7 @@ const contracts = Object.freeze({
   ...employeeHealthContracts,
   ...employeeModerationContracts,
   ...employeeAccessContracts,
+  ...employeeHrContracts,
 });
 export const employeeOperations = Object.freeze(
   Object.fromEntries(Object.entries(contracts).map(([name, c]) => [name, c.fields])),
@@ -39,6 +41,7 @@ export function createEmployeeApplicationAdapter(
     mobileWorkflowReadsEnabled?: boolean;
     moderationWorkflowEnabled?: boolean;
     employeeAccessEnabled?: boolean;
+    employeeHrEnabled?: boolean;
     identity?: { clientId: string; issuerClientId?: string };
   } = {},
 ) {
@@ -58,6 +61,8 @@ export function createEmployeeApplicationAdapter(
   const moderationWorkflowEnabled = options.moderationWorkflowEnabled === true;
   const employeeAccessEnabled = options.employeeAccessEnabled === true;
   async function command(actor: EmployeeActor, input: EmployeeCommand, signal: AbortSignal) {
+    const hr = !!input && Object.hasOwn(employeeHrContracts, input.name);
+    if (hr && options.employeeHrEnabled !== true) throw fail(403);
     const access = !!input && Object.hasOwn(employeeAccessContracts, input.name);
     if (access && !employeeAccessEnabled) throw fail(403);
     const moderation = !!input && Object.hasOwn(employeeModerationContracts, input.name);
@@ -152,7 +157,7 @@ export function createEmployeeApplicationAdapter(
     try {
       return await execute(
         'doji_employee_application',
-        access ? employeeAccessSql : moderation
+        hr ? employeeHrSql : access ? employeeAccessSql : moderation
           ? employeeModerationSql
           : history
           ? employeeHistorySql
@@ -183,6 +188,7 @@ export function createEmployeeApplicationAdapter(
         42501: 403,
         22023: 400,
         '22P02': 400,
+        ...(hr ? { '22007': 400, '22008': 400, '23514': 400 } : {}),
         PT409: 409,
         55000: 409,
         ...(announcementWrite ? { '40001': 409, P0001: 400 } : {}),

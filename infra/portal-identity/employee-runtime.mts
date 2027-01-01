@@ -40,6 +40,7 @@ export interface EmployeeRuntimeConfig extends Omit<
   staffWorkflowEnabled?: boolean;
   moderationWorkflowEnabled?: boolean;
   employeeAccessEnabled?: boolean;
+  employeeHrEnabled?: boolean;
   moderationRecoveryEnabled?: boolean;
   healthEventsEnabled?: boolean;
   healthSnapshotEnabled?: boolean;
@@ -80,6 +81,7 @@ export function createEmployeeRuntime(
     policy.realm !== 'employee' ||
     (policy.moderationWorkflowEnabled === true && policy.origin !== employeeStagingOrigin) ||
     (policy.employeeAccessEnabled === true && policy.origin !== employeeStagingOrigin) ||
+    (policy.employeeHrEnabled === true && policy.origin !== employeeStagingOrigin) ||
     (policy.healthSnapshotEnabled === true && policy.healthEventsEnabled === true) ||
     !isEmployeeOrigin(policy.origin) ||
     (policy.origin === employeeStagingOrigin
@@ -118,6 +120,7 @@ export function createEmployeeRuntime(
     mobileWorkflowReadsEnabled: policy.mobileWorkflowReadsEnabled === true,
     moderationWorkflowEnabled: policy.moderationWorkflowEnabled === true,
     employeeAccessEnabled: policy.employeeAccessEnabled === true,
+    employeeHrEnabled: policy.employeeHrEnabled === true,
   });
   const application = createEmployeeResources(withEmployeeRecovery(adapter, execute, policy), {
     staffWorkflowEnabled: policy.staffWorkflowEnabled === true,

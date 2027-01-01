@@ -207,8 +207,16 @@ export function createEmployeeSession(
     touch: scheduleExpiry,
   };
   return Object.freeze({
-    // The retained connected entry has no redesigned Access UI. Do not ship its
-    // Staging-only command implementation in that independently tested artifact.
+    // HR is enabled only by the independently qualified Staging configuration.
+    employeeHrEnabled: import.meta.env.MODE !== 'connected' && config.employeeHrEnabled === true,
+    async hrCommand(input: import('./employee-hr').HrInput, signal: AbortSignal) {
+      if (import.meta.env.MODE === 'connected' || config.employeeHrEnabled !== true) throw Error('HR is unavailable.');
+      const checkpoint = sessionCheckpoint();
+      const { createHrCommand } = await import('./employee-hr');
+      checkpoint();
+      return createHrCommand(commandContext)(input, signal);
+    },
+    // Keep the redesigned Access command out of the retained connected entry.
     employeeAccessEnabled: import.meta.env.MODE !== 'connected' && config.employeeAccessEnabled === true,
     async accessCommand(input: import('./employee-access').AccessInput, signal: AbortSignal) {
       if (import.meta.env.MODE === 'connected' || config.employeeAccessEnabled !== true) throw Error('Employee access management is unavailable.');

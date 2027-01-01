@@ -68,6 +68,14 @@ unchanged bindings and a healthy rollback deployment. Recovery history/evidence
 must survive rollback. Production promotion is held while other portal sections
 remain unfinished; the new artifact contains no production package.
 
+Staging HR preparation reuses the employee runtime, private Postgres schema and
+existing directory-hint Ably channel. `employee-hr-contracts.mts` and
+`employee_hr_v1.sql` own bounded 50-record reads and atomic versioned saves. No
+provider account, mail, secret or permission expansion is introduced. Dev is
+enabled; hosted HR remains gated. Release requires signed-in workflow/retry and
+cross-tab qualification. Rollback disables HR, revokes its bridge and restores
+the captured employee runtime while retaining HR records/receipts.
+
 Staging access management reuses that employee runtime, restricted SQL login and
 isolated Ably application. `employee_access_v1` and `employee-access-contracts.mts`
 own atomic role replacement, audit receipts and membership-only groups. Exact

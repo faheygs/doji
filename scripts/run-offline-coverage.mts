@@ -22,6 +22,7 @@ const files = [
   'test-employee-history-adapter.mts',
   'test-employee-resources.mts',
   'test-employee-access-runtime.mts',
+  'test-employee-hr-runtime.mts',
   'test-employee-proxy.mts',
   'test-admin-staging-build.mts',
   'test-staging-edge.mts',

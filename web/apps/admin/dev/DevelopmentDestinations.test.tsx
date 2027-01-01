@@ -166,10 +166,10 @@ it.each([
   ['/employee/settings', 'Appearance'],
   ['/administration', 'Access & groups'],
   ['/administration/access', 'Access & groups'],
-  ['/hr', 'Work in view'],
+  ['/hr', 'HR'],
   ['/hr/onboarding', 'Onboarding'],
-  ['/hr/onboarding/new', 'Work & prepared access'],
-  ['/hr/my-work', 'My work'],
+  ['/hr/onboarding/new', 'New onboarding record'],
+  ['/hr/my-work', 'My onboarding work'],
   ['/business', 'Work in view'],
 ])('restores the designed destination at %s without simulated writes', async (path, heading) => {
   const { command } = mount(path!);

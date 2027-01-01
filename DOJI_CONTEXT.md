@@ -496,6 +496,13 @@ member lookup preserves existing selections beyond the current page.
 Unknown outcomes retain the identical command for explicit
 retry within the current session; automatic reads never execute a change.
 
+HR preparation uses separate private records under existing `admin.manage`
+authorization. Existing employee identity names/emails are read-only; work team,
+title and reporting line are versioned atomic edits. Onboarding has an owner and
+preparing/ready-for-setup/cancelled states; ready never creates or activates an
+account. Saves require no reason, retain actor/time receipts and prevent reporting
+cycles. This Staging-only foundation does not change member or identity behavior.
+
 Local admin development has a distinct staging-only credential/persona path,
 not an MFA bypass for hosted sessions. Active staging employee records retain real
 database permissions, developer/persona audit attribution and revocation checks.
