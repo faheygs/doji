@@ -71,10 +71,13 @@ remain unfinished; the new artifact contains no production package.
 Staging HR preparation reuses the employee runtime, private Postgres schema and
 existing directory-hint Ably channel. `employee-hr-contracts.mts` and
 `employee_hr_v1.sql` own bounded 50-record reads and atomic versioned saves. No
-provider account, mail, secret or permission expansion is introduced. Dev is
-enabled; hosted HR remains gated. Release requires signed-in workflow/retry and
-cross-tab qualification. Rollback disables HR, revokes its bridge and restores
-the captured employee runtime while retaining HR records/receipts.
+provider account, mail, secret or permission expansion is introduced. Dev and
+hosted Staging are enabled and qualified through employee login and cross-tab
+updates after PR #154; production remains disabled. Existing server-secret storage
+is unchanged. Wider release requires separately approved capacity/isolation and
+workflow qualification. Rollback restores the retained Pages deployment, disables
+HR, revokes its bridge and restores the captured employee runtime while retaining
+HR records/receipts. See [qualification](releases/HR_FOUNDATION_STAGING_2027-01-01.md).
 
 Staging access management reuses that employee runtime, restricted SQL login and
 isolated Ably application. `employee_access_v1` and `employee-access-contracts.mts`
