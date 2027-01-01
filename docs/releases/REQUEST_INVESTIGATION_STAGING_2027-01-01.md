@@ -90,7 +90,7 @@ the cache hook is needed. It retains observations/history; deploy no other handl
   `web-candidate-v4`; the identical intermediate package and temporary analysis/
   browser outputs were removed. Rollback evidence remains retained.
 
-## Remaining release gates
+## Administration UI qualification
 
 Administration UI closeout simplifies the overview to Access & groups and Platform
 health. Counts describe the returned, at-most-100 employee directory, not total
@@ -107,11 +107,52 @@ Instrumented collector/contract execution covers failure classification, deadlin
 late reads and uncertain writes; its nine cases pass with 100% line coverage.
 The existing business submission regression now waits for the confirmed pending
 state before asserting its request count; five repeated instrumented runs passed.
-The employee-login Dev server is running; its expired session requires sign-in for
-the final live UI check. No further backend installation was performed for UI work.
+Employee-login Dev verification displayed the real Staging directory counts and
+both destinations. Group cards and their existing member-transfer screen loaded
+without permission or membership edits. Request history remained expanded while
+the observation window advanced without refresh. No further backend installation
+was performed for UI work.
 
-Source is not merged and the hosted portal is not deployed. Packaging is qualified;
-exact-head PR checks and separately approved hosted verification remain. Root types
-and source-size checks passed. Dev live acceptance and packaged synthetic tests
-are separate from the remaining PR and hosted-release gates. No business source
-or member behavior was changed.
+PR #152 merged as `3900dfa` after application, database, web-migration, coverage
+and GitGuardian passed on exact head `b44ba43`. The corrected full run passed
+5,982 root tests, 845 browser tests and all 17 independent coverage budgets.
+Main run `53167825458` passed all four gates. No business workflow or member
+behavior was changed.
+
+## Hosted Staging closeout
+
+Staging workflow `53169588129` completed successfully on attempt 2, serving exact
+source `3900dfadaf704dfba43b4184148f1e6fd2de2f80`. Its verified deployment is
+`5bd24157-f59f-461b-8985-6d489eedf898` on `doji-admin-staging` only.
+
+Attempt 1 uploaded successfully but failed its immediate release-identity read.
+Inspection confirmed the expected source was subsequently live; package hashes,
+entrypoint, security headers, exact runtime configuration and anonymous same-origin
+401 / cross-origin 403 session checks passed before retrying only the failed job
+with the unchanged artifact. The initial read failure's cause remains unproven.
+No check was bypassed or relaxed. Both receipts and the exact hosted package are
+retained in the private qualification directory. The original rollback deployment
+is `97bf1069-6d44-4992-abc9-378f0dc2e4a1`; the retry's immediate predecessor contains
+the same new source, not the prior release.
+
+Signed-in employee verification at `admin-staging.dojipro.com` confirmed:
+
+- The overview's two destinations, bounded 5 active / 0 pending / 2 disabled
+  employee counts, employee search, group cards and member-transfer page. No roles,
+  memberships or employee data were changed.
+- The health overview link opened the request investigation. A real feed-preview
+  observation showed one successful request at 617 ms with inspectable details.
+- Expanded history separated a slow-request episode from collection failure.
+  The former recovered at 16:47:44 UTC with one successful request, slowest 308 ms;
+  collection recovery was at 12:55:44 UTC. These are observed history, not induced
+  member failures or a claim that every request is covered.
+- The same open panel's window advanced from 17:03:45 to 17:05:44 UTC without
+  refresh or navigation; operation details and history remained expanded. No
+  browser console errors were returned. Failure/stale/recovery and permission
+  paths also passed the exact-package synthetic tests; no new hosted outage was
+  induced for this UI closeout.
+
+Administration UI and the approved investigation are qualified in Dev and hosted
+Staging. No further monitoring features, backend installations, native builds,
+emails or production changes were added by this closeout. Production remains
+separately gated, including backend parity and renewal of the expiring read grants.
