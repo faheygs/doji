@@ -27,7 +27,12 @@ it('pages bounded rows and searches without exposing access controls',async()=>{
  const f=await setup();await screen.findByText('Synthetic teammate');
  f.state.rows=Array.from({length:21},(_,i)=>({...directoryPerson,id:`10000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`,name:`Teammate ${i+1}`}));
  await f.update();await waitFor(()=>expect(screen.getAllByRole('row')).toHaveLength(21));
- fireEvent.click(screen.getByRole('button',{name:'Go to next page'}));expect(await screen.findByText('Teammate 21')).toBeVisible();expect(screen.getAllByRole('row')).toHaveLength(2);
+ const next=screen.getByRole('button',{name:'Go to next page'});
+ await waitFor(()=>expect(next).toBeEnabled());fireEvent.click(next);
+ expect(await screen.findByText('Teammate 21')).toBeVisible();expect(screen.getAllByRole('row')).toHaveLength(2);
+ // Opening the view must not schedule a search reset over a subsequent page change.
+ await act(async()=>{await new Promise(resolve=>setTimeout(resolve,300));});
+ expect(screen.getByText('Teammate 21')).toBeVisible();
  fireEvent.change(screen.getByRole('textbox',{name:'Search employees'}),{target:{value:'No match'}});
  expect(await screen.findByText('No matching employees.')).toBeVisible();expect(screen.queryByRole('button',{name:'Save'})).not.toBeInTheDocument();await f.close();
 });

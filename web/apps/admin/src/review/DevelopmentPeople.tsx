@@ -9,7 +9,11 @@ import { EmployeeWorkInformation } from './EmployeeWorkInformation';
 export function DevelopmentDirectory({controller}:{controller:EmployeeSessionController}){
  const [params,setParams]=useSearchParams(),hierarchy=params.get('view')==='hierarchy',manager=params.get('manager');
  const [search,setSearch]=useState(''),[term,setTerm]=useState(''),[cursors,setCursors]=useState<(string|null)[]>([null]);
- useEffect(()=>{const timer=setTimeout(()=>{setTerm(search.trim());setCursors([null]);},250);return()=>clearTimeout(timer);},[search]);
+ useEffect(()=>{
+  if(search.trim()===term)return;
+  const timer=setTimeout(()=>{setTerm(search.trim());setCursors([null]);},250);
+  return()=>clearTimeout(timer);
+ },[search,term]);
  const {query,permitted,data}=useDirectory(controller,{search:term,after:cursors.at(-1)??null,view:hierarchy?'reports':'all',manager});
  const managerRead=useWorkInformation(controller,hierarchy&&manager?manager:'');
  const rows=data?.items??[],navigating=(query.isPending&&query.fetchStatus!=='paused')||search.trim()!==term;
