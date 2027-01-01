@@ -1,10 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmployeeApplicationAdapter } from '../infra/portal-identity/employee-application-adapter.mts';
-import { employeeHrSql } from '../infra/portal-identity/employee-hr-contracts.mts';
+import { employeeHrSql, employeeHrContracts } from '../infra/portal-identity/employee-hr-contracts.mts';
 import { employeeDirectRoute } from '../infra/portal-identity/employee-direct-routes.mts';
 import { testEmployee as actor } from './employee-test-fixtures.mts';
 const signal=()=>AbortSignal.timeout(1000);
+test('HR schemas remain deeply frozen when consumed by the server',()=>{
+ assert.equal(Object.isFrozen(employeeHrContracts),true);
+ for(const contract of Object.values(employeeHrContracts)){
+  for(const value of [contract,contract.fields,contract.types,contract.defaults]) assert.equal(Object.isFrozen(value),true);
+ }
+ assert.deepEqual(employeeHrContracts.employee_hr_command_v1.fields,['p_input']);
+});
 test('HR routes are explicitly gated and never accept GET or arbitrary names',()=>{
  assert.throws(()=>employeeDirectRoute('/hr/page','POST',{}));
  assert.throws(()=>employeeDirectRoute('/hr/command','GET',{employeeHrEnabled:true}));

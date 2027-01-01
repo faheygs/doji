@@ -4,7 +4,8 @@ export const employeeHrSql =
 export const employeeHrRoutes: Readonly<Record<string, string>> = Object.freeze({
   '/hr/page': 'employee_hr_page_v1', '/hr/record': 'employee_hr_record_v1', '/hr/command': 'employee_hr_command_v1',
 });
-export const employeeHrContracts: Readonly<Record<string, EmployeeRouteContract>> = {
+// Freeze only this new value; browser route consumers do not need SQL schemas.
+export const employeeHrContracts = /* @__PURE__ */ freezeContracts({
   employee_hr_page_v1: {
     fields: ['p_kind', 'p_search', 'p_after', 'p_view', 'p_manager', 'p_status', 'p_owner'],
     types: ['text', 'text', 'uuid', 'text', 'uuid', 'text', 'uuid'],
@@ -12,8 +13,10 @@ export const employeeHrContracts: Readonly<Record<string, EmployeeRouteContract>
   },
   employee_hr_record_v1: { fields: ['p_kind', 'p_id'], types: ['text', 'uuid'], defaults: {} },
   employee_hr_command_v1: { fields: ['p_input'], types: ['jsonb'], defaults: {} },
-};
-for (const contract of Object.values(employeeHrContracts)) {
-  Object.freeze(contract.fields); Object.freeze(contract.types); Object.freeze(contract.defaults); Object.freeze(contract);
+});
+function freezeContracts(contracts: Record<string, EmployeeRouteContract>): Readonly<Record<string, EmployeeRouteContract>> {
+  for (const contract of Object.values(contracts)) {
+    Object.freeze(contract.fields); Object.freeze(contract.types); Object.freeze(contract.defaults); Object.freeze(contract);
+  }
+  return Object.freeze(contracts);
 }
-Object.freeze(employeeHrContracts);

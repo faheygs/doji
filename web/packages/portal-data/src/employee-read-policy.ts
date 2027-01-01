@@ -3,8 +3,7 @@ import { validAuditExportPath } from './audit-export';
 import { validIdeaArchivePath } from './idea-archive-path';
 import { validAnnouncementPath } from './announcement-path';
 const postReads = new Set([
-  '/hr/page',
-  '/hr/record',
+  ...(import.meta.env.MODE === 'connected' ? [] : ['/hr/page', '/hr/record']),
   '/administration/access',
   '/administration/history',
   '/administration/employees',

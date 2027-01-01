@@ -41,33 +41,33 @@ const direct: Readonly<Record<string, string>> = Object.freeze({
   '/staff-workflow/assignees': 'get_admin_case_assignees_v1',
 });
 export function employeeDirectRoute(path: string, method: string, config: EmployeeFeatureGates) {
-  if (Object.hasOwn(employeeHrRoutes, path)) {
-    if (method !== 'POST') throw Object.assign(Error('Invalid portal request.'), { status: 400 });
-    if (config.employeeHrEnabled !== true) throw Object.assign(Error('HR is not enabled.'), { status: 403 });
-    return employeeHrRoutes[path]!;
-  }
-  if (Object.hasOwn(employeeAccessRoutes, path)) {
-    if (method !== 'POST') throw Object.assign(Error('Invalid portal request.'), { status: 400 });
-    if (config.employeeAccessEnabled !== true)
-      throw Object.assign(Error('Employee access management is not enabled.'), { status: 403 });
-    return employeeAccessRoutes[path]!;
-  }
-  if (path === '/moderation/recovery') {
-    if (method !== 'POST') throw Object.assign(Error('Invalid portal request.'), { status: 400 });
-    if (config.moderationRecoveryEnabled !== true)
-      throw Object.assign(Error('Decision recovery is not enabled.'), { status: 403 });
-    return 'employee_moderation_recovery_v1';
-  }
-  if (Object.hasOwn(employeeModerationRoutes, path)) {
-    if (method !== 'POST') throw Object.assign(Error('Invalid portal request.'), { status: 400 });
-    if (config.moderationWorkflowEnabled !== true)
-      throw Object.assign(Error('Moderation workflow is not enabled.'), { status: 403 });
-    return employeeModerationRoutes[path]!;
-  }
-  if (!Object.hasOwn(direct, path)) return null;
   const deny = (message: string, status: number): never => {
     throw Object.assign(Error(message), { status });
   };
+  if (Object.hasOwn(employeeHrRoutes, path)) {
+    if (method !== 'POST') deny('Invalid portal request.', 400);
+    if (config.employeeHrEnabled !== true) deny('HR is not enabled.', 403);
+    return employeeHrRoutes[path]!;
+  }
+  if (Object.hasOwn(employeeAccessRoutes, path)) {
+    if (method !== 'POST') deny('Invalid portal request.', 400);
+    if (config.employeeAccessEnabled !== true)
+      deny('Employee access management is not enabled.', 403);
+    return employeeAccessRoutes[path]!;
+  }
+  if (path === '/moderation/recovery') {
+    if (method !== 'POST') deny('Invalid portal request.', 400);
+    if (config.moderationRecoveryEnabled !== true)
+      deny('Decision recovery is not enabled.', 403);
+    return 'employee_moderation_recovery_v1';
+  }
+  if (Object.hasOwn(employeeModerationRoutes, path)) {
+    if (method !== 'POST') deny('Invalid portal request.', 400);
+    if (config.moderationWorkflowEnabled !== true)
+      deny('Moderation workflow is not enabled.', 403);
+    return employeeModerationRoutes[path]!;
+  }
+  if (!Object.hasOwn(direct, path)) return null;
   if (method !== 'POST') deny('Invalid portal request.', 400);
   if (
     ['/staff-workflow/personal', '/announcements/lifecycle'].includes(path) &&
