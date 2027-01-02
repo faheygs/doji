@@ -7,22 +7,20 @@ Fahey. Repository access does not authorize cloud changes, spending or member ac
 
 ## Current surfaces
 
-Employee directory and My work information are connected in employee-login Dev
-through the Staging-only `employee_people_v1` bridge. Reads project active
-employees' work fields only; private HR/onboarding and access records remain
-restricted. The narrow runtime and retaining rollback passed isolated permission,
-paging and rollback checks; deployed source matches the candidate. Live employee-login
-directory, work-detail and reporting-line updates passed without refreshing; synthetic
-work edits were restored. My work's self read passed. The owner explicitly skipped
-the remaining ordinary-employee browser/private-HR, changing-self and open-session
-revocation checks after test sign-in remained blocked; these are not passing results.
-The dedicated test employee has no roles or group memberships, confirmed in hosted
-Staging. Its owner-run password reset remains unconfirmed; the existing TOTP factor
-is unchanged. No emails were sent. Live installed-contract
-denial/grant checks passed before that grant. The hosted Staging browser flag is
-prepared for protected-PR promotion; deployment and live acceptance are still pending.
-Production remains disabled. PR #155's four main checks passed;
-its docs-only Staging pipeline skipped package/deploy.
+Employee directory and My work information are connected in Dev and hosted
+Staging after PR #156 / main `3c50197`. All four PR/main gates and the Staging
+deployment passed. The `employee_people_v1` bridge projects active professional
+fields only; private HR/onboarding and access reads remain restricted. Hosted
+search, work details and reporting lines passed, including cross-tab updates and
+restoration without refreshing. My work's server-derived self read passed.
+Synthetic work edits were restored. The owner explicitly skipped ordinary-employee
+browser/private-HR denial, changing-self and open-session revocation checks;
+isolated permission tests are not substitutes for those skipped live checks.
+The dedicated test employee has no roles or group memberships, reconfirmed after
+hosted verification. Gavin and Kedd remain untouched. Personal profile saving,
+onboarding checklist and security self-service remain explicitly unconnected.
+Production remains disabled; this is not full production-parity qualification.
+Business is next. No emails, account changes or native builds occurred in promotion.
 See [directory qualification](releases/EMPLOYEE_DIRECTORY_STAGING_2027-01-01.md).
 
 HR onboarding preparation, employee work details and reporting lines are qualified
@@ -31,8 +29,8 @@ and the Staging deployment passed. Hosted employee-login checks verified automat
 onboarding/table/reporting-line updates, required-owner validation, reporting-loop
 rejection and stale-draft protection. Existing contracts and employee identity/access
 fingerprints remain unchanged. Records do not create accounts, activate access or
-send messages. Production stays unchanged; Employee experience is next, Business
-last. See [HR qualification](releases/HR_FOUNDATION_STAGING_2027-01-01.md).
+send messages. Production stays unchanged.
+See [HR qualification](releases/HR_FOUNDATION_STAGING_2027-01-01.md).
 
 Slow/failed request investigation is connected in employee-login Dev against the
 approved Staging-only monitoring extension. It projects existing routed-read and

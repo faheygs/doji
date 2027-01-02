@@ -79,15 +79,16 @@ workflow qualification. Rollback restores the retained Pages deployment, disable
 HR, revokes its bridge and restores the captured employee runtime while retaining
 HR records/receipts. See [qualification](releases/HR_FOUNDATION_STAGING_2027-01-01.md).
 
-Employee directory preparation uses the same Staging Postgres, employee runtime
+Employee directory uses the same Staging Postgres, employee runtime
 and isolated Ably account, owned by `employee-directory-contracts.mts` and
 `employee_people_v1.sql`. Server secret storage is unchanged; no new key or service
 is created. The existing `staff:access:*` key scope covers the exact employee-safe
 `staff:access:people` channel. Capacity is 20 employees per page and one ID-only
-hint per relevant work update, on the existing socket. Dev's live directory and
-reporting-line updates passed; the owner waived ordinary-employee/self-change
-browser acceptance, recorded as skipped. Hosted Staging exposure is prepared for
-protected promotion and live verification; production remains disabled.
+hint per relevant work update, on the existing socket. Dev and hosted Staging
+directory, work-detail and reporting-line updates passed without refreshing after
+PR #156. The owner waived ordinary-employee/self-change browser acceptance,
+recorded as skipped. Production remains disabled; see the
+[qualification and limits](releases/EMPLOYEE_DIRECTORY_STAGING_2027-01-01.md).
 Rollback disables the directory, revokes its
 bridge, removes only its new triggers and restores the captured employee runtime;
 HR records and employee accounts remain intact.
